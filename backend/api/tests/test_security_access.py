@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from accounts.tests.factories import create_user, create_writer
+from chapters.models import Chapter, ChapterStatus
 from chapters.tests.factories import create_chapter
 from novels.models import ModerationState, Novel
 from novels.tests.factories import create_novel, novel_payload
@@ -127,6 +128,28 @@ class MassAssignmentTests(TestCase):
         self.assertEqual(novel.state, ModerationState.ACTIVE)
         self.assertEqual((novel.total_likes, novel.total_reads), (0, 0))
         self.assertIsNone(novel.last_published_at)
+
+    def test_tc_028_02_chapter_server_owned_fields_are_ignored(self):
+        """TC-028-02: novel, position, status, dates and state cannot be set through POST / PATCH chapters."""
+        writer = create_writer()
+        own, victims = create_novel(writer), create_novel(create_writer())
+        client = APIClient()
+        client.force_login(writer)
+        forged = {"novel": victims.id, "position": 99, "status": "DRAFT", "state": "BANNED", "id": 515151,
+                  "published_at": "2020-01-01T00:00:00Z", "publish_at": "2030-01-01T00:00:00Z"}
+
+        created = client.post(f"/api/v1/novels/{own.id}/chapters/",
+                              {"title": "x", "content_html": "<p>x</p>", **forged}, format="json")
+        chapter = Chapter.objects.get(pk=created.json()["id"])
+        client.patch(f"/api/v1/chapters/{chapter.id}/", forged, format="json")
+        chapter.refresh_from_db()
+
+        self.assertNotEqual(chapter.pk, 515151)
+        self.assertEqual((chapter.novel, chapter.position), (own, 1))
+        self.assertEqual((chapter.status, chapter.state), (ChapterStatus.PUBLISHED, ModerationState.ACTIVE))
+        self.assertIsNone(chapter.publish_at)
+        self.assertGreater(chapter.published_at.year, 2020)
+        self.assertEqual(victims.chapters.count(), 0)
 
     def test_tc_028_02_user_cannot_raise_own_privileges(self):
         """TC-028-02: PATCH /me/ ignores is_admin, is_staff, is_superuser, email and active_role."""

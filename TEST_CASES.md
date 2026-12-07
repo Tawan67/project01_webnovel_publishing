@@ -22,7 +22,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 
 | req_id | Title | Phase |
 |---|---|---|
-| G | Global conventions | 1 |
+| G | Global conventions | 1 (TC-G-02: 5, with scheduling) |
 | 001 | Web novel publishing website | 1 |
 | 002 | Google OAuth 2.0 sign-in + redirect back | 1 |
 | 003 | Role switch; writer creates novels & chapters | 1 |
@@ -59,7 +59,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | TC | Level | Scenario | Expected |
 |---|---|---|---|
 | TC-G-01 | A | Any response containing a datetime | Value is ISO 8601 UTC ending in `Z` |
-| TC-G-02 | U | Convert schedule input `day_offset=0, hour=20, minute=0` (UTC+7) at a fixed "now" | Stored as 13:00 UTC the same day |
+| TC-G-02 | U | Convert schedule input `day_offset=0, hour=20, minute=0` (UTC+7) at a fixed "now" (Phase 5, req_022) | Stored as 13:00 UTC the same day |
 | TC-G-03 | E | Chapter published at `2026-12-07T13:00:00Z` | Frontend shows 7 Dec 2026, 20:00 |
 | TC-G-04 | A | `POST` / `PATCH` / `DELETE` without `X-CSRFToken` while signed in | 403 |
 
@@ -391,23 +391,23 @@ Google is always mocked in tests — never call real Google.
 | TC | Level | OWASP | Scenario | Expected |
 |---|---|---|---|---|
 | TC-028-01 | A | A01 | Every write endpoint as guest / wrong role / non-owner (matrix); the matrix lists every write route found in the URL config | 401 / 403 `WRITER_ROLE_REQUIRED` / 403 `NOT_OWNER`; a write route missing from the matrix fails the test |
-| TC-028-02 | A | A01 | Send server-owned fields (`writer`, `state`, `total_likes`, `is_admin`, `email`, `active_role` on `PATCH /me/`) | Ignored; values unchanged |
+| TC-028-02 | A | A01 | Send server-owned fields (`writer`, `state`, `total_likes`, `is_admin`, `email`, `active_role` on `PATCH /me/`; chapter `novel`, `position`, `status`, `published_at`, `state`) | Ignored; values unchanged |
 | TC-028-03 | A | A01 | Related link with `javascript:`, `data:`, `file:` or `ftp:` URL | 400 `VALIDATION_ERROR` |
 | TC-028-04 | A | A02 | Any API response | Has `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` |
 | TC-028-05 | A | A02 | Unknown URL under `/api/`; request with `Accept: text/html` | JSON 404 `NOT_FOUND`; JSON response, never an HTML page |
 | TC-028-06 | U | A02 | Start with `DJANGO_DEBUG=0` and no `DJANGO_SECRET_KEY` | Startup fails (`ImproperlyConfigured`) |
 | TC-028-07 | A | A04 | Public novel detail; another user's data | `writer` has only `id`, `display_name`, `avatar_url` (no email) |
-| TC-028-08 | A | A05 | SQL injection payloads in path, query params and JSON body | No 500; payload stored / returned as plain text; ids in the path → 404; tables intact |
+| TC-028-08 | A | A05 | SQL injection payloads in path, query params and JSON body (novels, chapters, profile) | No 500; payload stored / returned as plain text; ids in the path → 404; tables intact |
 | TC-028-09 | U | A05 | Scan app code (not migrations / tests) | No `.raw(`, `.extra(`, `cursor(`, `RawSQL(` |
 | TC-028-10 | A | A06 | Guest over the per-minute limit; another IP; health check | 429 `THROTTLED` with `details.retry_after` and `Retry-After` header; other IP not affected; `/health/` never limited |
-| TC-028-11 | A | A06 | `synopsis` > 5000 chars; > 10 related links | 400 `VALIDATION_ERROR` |
+| TC-028-11 | A | A06 | `synopsis` > 5000 chars; > 10 related links; chapter `title` > 300 or `content_html` > 200 000 chars | 400 `VALIDATION_ERROR` |
 | TC-028-12 | A | A07 | Sign in with Google; reuse old session after logout; deactivate a signed-in user | Session key changes on sign-in; old session → 401; deactivated user → 401 |
 | TC-028-13 | A | A07 | Cookies from `/auth/csrf/` and sign-in | `sessionid`: `HttpOnly`, `SameSite=Lax`; `csrftoken`: `SameSite=Lax`, readable by JS |
-| TC-028-14 | A | A09 | 401 / 403 / 429, sign-in, sign-out, role switch, novel delete | `security` log entry with event, user id, IP, method, path; no email in the log |
+| TC-028-14 | A | A09 | 401 / 403 / 429, sign-in, sign-out, role switch, novel delete, chapter delete | `security` log entry with event, user id, IP, method, path; no email in the log |
 | TC-028-15 | A | A10 | A view raises an unexpected exception | 500 `INTERNAL_ERROR` in the error shape; no stack trace or internal message in the body |
 | TC-028-16 | CI | A03 | `pip-audit -r backend/requirements.txt` (backend job), `npm audit` (frontend and e2e jobs) | No known vulnerabilities; otherwise the job fails |
 | TC-028-17 | A | A07 | 5 wrong passwords on `/admin/login/` from one IP, then the right password; another IP | 6th attempt → 429 even with the right password; other IP can still sign in; lockout logged |
-| TC-028-18 | E | A02 | Load the SPA through nginx | `Content-Security-Policy` (with `frame-ancestors 'none'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` present; page renders with no CSP violations; `Server` header has no nginx version |
+| TC-028-18 | E | A02 | Load the SPA through nginx (home, client-side routes, chapter reader, editor preview) | `Content-Security-Policy` (with `frame-ancestors 'none'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` present; page renders with no CSP violations; `Server` header has no nginx version |
 | TC-028-19 | U | A06 | Settings with `REDIS_URL` set / not set | Default cache is Redis / local memory |
 
 Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `state` (callback tests in req_002), CSRF (TC-G-04), password URLs absent (TC-002-09).

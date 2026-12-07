@@ -55,6 +55,18 @@ class SqlInjectionTests(TestCase):
         self.assertEqual(Novel.objects.count(), len(SQL_PAYLOADS))
         self._tables_intact()
 
+    def test_tc_028_08_payloads_in_chapter_body_are_stored_as_text(self):
+        """TC-028-08: payloads in chapter title / content are plain text (content is also HTML-sanitised)."""
+        novel = create_novel(self.writer)
+        for payload in SQL_PAYLOADS:
+            with self.subTest(payload=payload):
+                created = self.client.post(f"/api/v1/novels/{novel.id}/chapters/",
+                                           {"title": payload, "content_html": f"<p>{payload}</p>"}, format="json")
+                self.assertEqual(created.status_code, 201)
+                self.assertEqual(created.json()["title"], payload)
+                self.assertTrue(created.json()["content_html"].startswith("<p>"))
+        self._tables_intact()
+
     def test_tc_028_08_payloads_in_path_return_404(self):
         """TC-028-08: ids in the path are integers; anything else → 404, never a query error."""
         create_novel(self.writer)
