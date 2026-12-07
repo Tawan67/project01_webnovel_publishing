@@ -4,6 +4,17 @@ A web app for translating and publishing web novels. Backend: Django + PostgreSQ
 
 This file holds the project's context and rules. Read it before starting any task.
 
+### Project docs (source of truth)
+| File | Content |
+|---|---|
+| `PRD.md` | Requirements `req_001`–`req_027` with acceptance criteria |
+| `ROADMAP.md` | 5 phases; which reqs go in which phase |
+| `API_SPEC.md` | Every endpoint: method, path, request body, response JSON, error codes |
+| `DB_DIAGRAM.md` | Models, relationships, constraints (Mermaid) |
+| `TEST_CASES.md` | Test cases `TC-<req>-<nn>` for every requirement |
+
+- When behavior changes, update the matching doc **in the same change**. If code and docs disagree, ask which is right — don't guess.
+
 ---
 
 ## 1. Tech Stack
@@ -30,12 +41,20 @@ This file holds the project's context and rules. Read it before starting any tas
 | Vite | ^8.4.0 | + `@vitejs/plugin-react` ^6.3.0 |
 | Language | JavaScript (JSX) | **Not TypeScript** (`@types/react` is only there for editor support) |
 | Linter | oxlint ^1.94.0 | config in `.oxlintrc.json` (plugins: react, oxc) |
+| Unit tests | Vitest ^5.1.2 + Testing Library (`@testing-library/react` ^16.3.3, `jest-dom` ^6.9.1) + jsdom ^31.0.1 | config in `vite.config.js` (`test` block), setup in `src/test/setup.js` |
 | Styling | Plain CSS (`App.css`, `index.css`) | **No Tailwind** |
 | Node (build) | 22 (`node:22-alpine`) | |
 | Web server (prod) | nginx:alpine | serves `dist/` and proxies `/api/` → `backend:8000` |
 
 - Not Next.js — a plain Vite SPA (no router yet).
 - In dev, Vite proxies `/api` → `http://localhost:8000`.
+
+### E2E tests (`e2e/`)
+| Part | Version | Notes |
+|---|---|---|
+| Playwright | `@playwright/test` ^1.65.2 | Chromium only; config in `e2e/playwright.config.js`; own `package.json` |
+
+- Runs against the full stack from `docker compose up` (`http://localhost:8080`), timezone `Asia/Bangkok`. Override with `E2E_BASE_URL`.
 
 ### Infrastructure
 - `docker-compose.yml` has 3 services: `db` (with healthcheck), `backend`, `frontend`.
@@ -82,8 +101,37 @@ npm run dev        # dev server (HMR), proxies /api to localhost:8000
 npm run lint       # oxlint
 npm run build      # build to dist/
 npm run preview    # preview the build
+npm test           # Vitest, run once
+npm run test:watch # Vitest, watch mode
 ```
-- No frontend test framework yet — ask before adding one (e.g. Vitest).
+
+### E2E tests (Playwright)
+```bash
+docker compose up -d --build      # start the stack first → http://localhost:8080
+cd e2e
+npm ci
+npx playwright install chromium   # first time only (downloads the browser)
+npm test                          # run all E2E tests
+npm run test:ui                   # interactive UI mode
+npm run report                    # open the last HTML report
+```
+
+### Run what CI runs (before pushing)
+```bash
+# backend (Postgres must be running)
+cd backend
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test --verbosity 2
+
+# frontend
+cd frontend
+npm ci && npm run lint && npm test && npm run build
+
+# e2e (stack running via docker compose)
+cd e2e
+npm test
+```
 
 ---
 
@@ -136,18 +184,66 @@ npm run preview    # preview the build
 
 1. **Always plan before changing code** — state which files will change and how, then wait for confirmation before starting (except for typos / very small fixes).
 2. **Never edit `.env`** and never print its values — if a new variable is needed, give its name and let the project owner add it.
-3. Don't commit, push or create branches unless asked.
+3. Don't commit, push or create branches unless asked. When asked, work on a feature branch (`feature/<short-name>`, `fix/<short-name>`) and merge into `master` through a pull request — never push straight to `master`.
 4. Don't add, remove or upgrade dependencies (pip / npm) without asking first.
 5. Don't run commands that delete data (`docker compose down -v`, `flush`, deleting migrations, `DROP`) without asking first.
-6. Don't change `docker-compose.yml`, `Dockerfile` or `nginx.conf` without explaining why first.
-7. Don't touch `node_modules/`, `.venv/`, `dist/`, `__pycache__/`.
+6. Don't change `docker-compose.yml`, `Dockerfile`, `nginx.conf` or `.github/workflows/ci.yml` without explaining why first.
+7. Don't touch `node_modules/`, `.venv/`, `dist/`, `__pycache__/`, `e2e/test-results/`, `e2e/playwright-report/`.
 8. After making changes, verify:
    - Backend: `python manage.py test` passes; migrations exist if models changed.
    - Frontend: `npm run lint` passes; `npm run build` passes.
-9. End with a short summary: which files changed, what was tested, and anything left open.
+   - The test cases in `TEST_CASES.md` for the reqs you touched are implemented and pass.
+9. Never delete, skip or weaken a failing test to make CI green — fix the code, or ask if the test itself looks wrong.
+10. End with a short summary: which files changed, what was tested, and anything left open.
 
 ---
 
-## 5. Notes
+## 5. Testing
+
+### Where tests live
+- Each Django app has a `tests/` package: `<app>/tests/test_<topic>.py` (e.g. `novels/tests/test_tags.py`). Delete the default `tests.py` when creating `tests/`.
+- Shared helpers (create user / writer / admin / novel / chapter) in `<app>/tests/factories.py` — plain functions, no extra library unless approved.
+- Frontend unit tests (Vitest): next to the file, `Component.test.jsx`. Use Testing Library queries by role / label (what the user sees), not CSS classes. Mock `fetch` to `/api/v1/...` — unit tests never hit the real backend.
+- E2E tests (Playwright): `e2e/tests/<feature>.spec.js`. Test title starts with the TC id: `test("TC-010-05 chapter image never wider than the screen", ...)`. Use only test data the test itself creates (via the API), and mock Google sign-in.
+
+### Linking tests to requirements
+- Every test case in `TEST_CASES.md` has an id `TC-<req>-<nn>`; its test is named `test_tc_<req>_<nn>_<short_description>`:
+  ```python
+  def test_tc_020_05_tag_change_within_cooldown_returns_409(self):
+      """TC-020-05: second tag change within 7 days is rejected."""
+  ```
+- New requirement or changed behavior → add / update the TCs in `TEST_CASES.md` **first**, then write the tests, then the code.
+- A requirement is done only when all its TCs pass in CI.
+
+### Rules for writing tests
+- Use Django `TestCase` (each test in a rolled-back transaction) and DRF `APIClient` for API tests.
+- Test against PostgreSQL (same as production) — never switch tests to SQLite.
+- **Never call external services.** Mock Google OAuth (allauth callback / social login) in every auth test.
+- **Time-dependent logic** (schedules, cooldowns, ban expiry, 24 h read de-duplication, 30-day windows): patch `django.utils.timezone.now` to a fixed time; never `sleep`. Check UTC ↔ UTC+7 conversions explicitly.
+- **Files** (covers, images, `.docx`): build small files in memory (Pillow / python-docx) and use `@override_settings(MEDIA_ROOT=<temp dir>)` so nothing is written to the real media folder.
+- **Permissions:** for every write endpoint, test guest (401), wrong role / not owner (403) and the allowed user.
+- **Errors:** assert the error `code` from `API_SPEC.md`, not only the HTTP status.
+- One behavior per test; arrange → act → assert; no test depends on another test's data.
+
+---
+
+## 6. CI (GitHub Actions)
+
+- Workflow: `.github/workflows/ci.yml`. Runs on every push to `master` and every pull request.
+- Jobs:
+  | Job | Steps |
+  |---|---|
+  | `backend` | Python 3.12 + Postgres 17 service → `pip install` → `manage.py check` → `makemigrations --check --dry-run` → `manage.py test` |
+  | `frontend` | Node 22 → `npm ci` → `npm run lint` → no hardcoded `localhost:8000` in `src/` → `npm test` (Vitest) → `npm run build` |
+  | `e2e` | After the other two pass: writes a throwaway `.env` → `docker compose up -d --build` → waits for `/api/health/` → Playwright (Chromium). On failure: uploads the Playwright report and prints Docker logs |
+- CI uses its own throwaway env values (`DJANGO_SECRET_KEY=ci-insecure-secret`, DB `appdb` / `appuser`); the `e2e` job writes them to a temporary `.env` inside the CI runner. The real `.env` is never committed, and real secrets never go in the workflow file — use GitHub Secrets if a job ever needs one.
+- A red CI blocks merging to `master` (once branch protection is on). Fix the cause; don't disable steps.
+- When new tools are approved, add them to CI in the same change, e.g.:
+  - Coverage → `coverage run manage.py test` + `coverage report --fail-under=80` (target once Phase 1 is done).
+- Changing `ci.yml` follows the same rule as Docker files: explain why first.
+
+---
+
+## 7. Notes
 - `DEBUG` is enabled only with `DJANGO_DEBUG=1` (off by default).
 - `frontend/src/App.jsx` is still the Vite starter template.

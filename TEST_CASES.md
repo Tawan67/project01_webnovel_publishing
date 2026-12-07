@@ -1,0 +1,384 @@
+# Test Cases — Web Novel Publishing Platform
+
+Based on PRD v0.9, `API_SPEC.md` and `DB_DIAGRAM.md`. Every requirement (req_001–req_027) has test cases here.
+A requirement is **done** only when all of its test cases are implemented and pass in CI (see `CLAUDE.md` → Testing).
+
+## Legend
+
+| Level | Meaning | Tool |
+|---|---|---|
+| **U** | Unit — model, service, helper; or a React component | Django `TestCase`; Vitest + Testing Library |
+| **A** | API — HTTP request → response / DB state | Django `TestCase` + DRF `APIClient` |
+| **E** | End-to-end — real browser on the full stack | Playwright (`e2e/`) |
+| **M** | Manual check | — |
+
+- **TC id:** `TC-<req>-<nn>`, e.g. `TC-012-03`. Global conventions use `TC-G-<nn>`.
+- **Backend test name:** `test_tc_<req>_<nn>_<short_description>`, e.g. `test_tc_012_03_unlike_decrements_total`.
+- **Vitest / Playwright test title:** starts with the TC id, e.g. `"TC-010-05 chapter image never wider than the screen"`.
+- **Phase:** from `ROADMAP.md` — write the tests in the same phase as the feature.
+- Unless stated, "user" = signed-in Reader, "writer" = signed-in user with `active_role = WRITER`, "owner" = writer who owns the novel, "admin" = `is_admin = true`.
+
+## Summary
+
+| req_id | Title | Phase |
+|---|---|---|
+| G | Global conventions | 1 |
+| 001 | Web novel publishing website | 1 |
+| 002 | Google OAuth 2.0 sign-in + redirect back | 1 |
+| 003 | Role switch; writer creates novels & chapters | 1 |
+| 004 | Mode 1 editor + preview | 1 (images: 2) |
+| 005 | Mode 2 multi-file upload | 2 |
+| 006 | Chapter reader page | 1 |
+| 007 | Novel info page | 1 |
+| 008 | Home page | 1 / 3 |
+| 009 | Edit & delete own novels and chapters | 1 |
+| 010 | Images inside chapters | 2 |
+| 011 | Novel cover image | 2 |
+| 012 | Like & comment | 3 |
+| 013 | Admin moderation & bans | 3 |
+| 014 | Extensibility (API-first, versioned, modular) | 1 |
+| 015 | Search | 4 |
+| 016 | Writer info page | 4 |
+| 017 | Additional pages | 1–5 |
+| 018 | Edit & delete comments | 4 |
+| 019 | Admin statistics | 3 (recording) / 5 |
+| 020 | Tags & tag filter | 3 (admin list) / 4 |
+| 021 | Liked novels list | 4 |
+| 022 | Scheduled publishing | 5 |
+| 023 | Chapter drafts | 5 |
+| 024 | Report content | 4 |
+| 025 | Content rating 18+ | 5 |
+| 026 | Dark / Light theme | 5 |
+| 027 | Discourage copying | 5 |
+
+---
+
+## Global conventions
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-G-01 | A | Any response containing a datetime | Value is ISO 8601 UTC ending in `Z` |
+| TC-G-02 | U | Convert schedule input `day_offset=0, hour=20, minute=0` (UTC+7) at a fixed "now" | Stored as 13:00 UTC the same day |
+| TC-G-03 | E | Chapter published at `2026-12-07T13:00:00Z` | Frontend shows 7 Dec 2026, 20:00 |
+| TC-G-04 | A | `POST` / `PATCH` / `DELETE` without `X-CSRFToken` while signed in | 403 |
+
+---
+
+## req_001 — Web novel publishing website
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-001-01 | A | Guest `GET /novels/{id}/` for an active novel | 200, `NovelDetail` |
+| TC-001-02 | A | Guest `GET /chapters/{id}/` for a published chapter | 200, `content_html` present |
+| TC-001-03 | E | Writer creates a novel and publishes a chapter; then a guest opens Home | Novel appears in "Recently updated"; guest can open and read the chapter |
+
+## req_002 — Sign-up / sign-in with Google OAuth 2.0 + redirect back
+
+Google is always mocked in tests — never call real Google.
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-002-01 | A | `GET /auth/google/login/?next=/novels/12` | 302 to Google's authorization URL |
+| TC-002-02 | A | Google callback for a new email | User created with that email, `active_role = READER`, no usable password |
+| TC-002-03 | A | Google callback for an existing email | Signs into the existing account; no duplicate user |
+| TC-002-04 | A | Callback after login started with `next=/novels/12` | Redirect to `/novels/12` |
+| TC-002-05 | A | `next=https://evil.example.com` | Redirect to `/` (no open redirect) |
+| TC-002-06 | A | `GET /me/` as guest / as signed-in user | 401 `NOT_AUTHENTICATED` / 200 `Me` with the Google email |
+| TC-002-07 | A | `PATCH /me/` with a new `email` | Email unchanged |
+| TC-002-08 | A | `POST /auth/logout/` then `GET /me/` | 204, then 401 |
+| TC-002-09 | A | Try password login / password sign-up URLs | 404 (no password auth exists) |
+
+## req_003 — Reader ⇄ Writer role switch; writer creates novels & chapters
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-003-01 | A | User `POST /me/role/ {"role":"WRITER"}`, then `READER` | `active_role` changes each time |
+| TC-003-02 | A | `POST /me/role/ {"role":"ADMIN"}` | 400 `VALIDATION_ERROR`; `is_admin` unchanged |
+| TC-003-03 | A | Guest `POST /me/role/` | 401 |
+| TC-003-04 | A | Reader `POST /novels/` | 403 `WRITER_ROLE_REQUIRED` |
+| TC-003-05 | A | Writer `POST /novels/` with required fields | 201; owner = the writer |
+| TC-003-06 | A | Writer adds a chapter to own novel / to another writer's novel | 201 / 403 `NOT_OWNER` |
+| TC-003-07 | A | Owner switches back to READER | Their novels stay public; writer-only endpoints return 403 `WRITER_ROLE_REQUIRED` |
+| TC-003-08 | E | Home as guest / as signed-in user | Role switch hidden / visible and works without reload |
+
+## req_004 — Chapter upload Mode 1: manual editor + preview
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-004-01 | A | `POST /chapters/preview/` | 200 with sanitized HTML; no chapter created |
+| TC-004-02 | U | Sanitize content with `<script>`, `onerror=`, `<iframe>`, external `<img src>` | All removed; allowed tags (`p`, `br`, `strong`, `em`, `u`, `h2`, `h3`, `blockquote`, `hr`, own `img`) kept |
+| TC-004-03 | A | `POST /novels/{id}/chapters/` with `schedule.mode = NOW` | 201, `PUBLISHED`, `published_at` set, `position` = last + 1 |
+| TC-004-04 | A | Create chapter without `title` or `content_html` | 400 `VALIDATION_ERROR` |
+| TC-004-05 | E | Write → Upload → preview → Confirm | Nothing visible to a guest before Confirm; visible after |
+| TC-004-06 | E | Same content shown in preview and on the Chapter reader page | Rendered HTML identical (snapshot) |
+| TC-004-07 | E | Insert an image at a chosen spot in the editor (Phase 2) | Image appears at that position in preview and reader page |
+
+## req_005 — Chapter upload Mode 2: multi-file upload + preview & Skip
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-005-01 | A | Upload 3 files (`.txt`, `.docx`) | 201 batch `PREVIEW` with 3 DRAFT chapters; title = file name without extension; content = file text |
+| TC-005-02 | A | Upload includes a `.pdf` | 415 `UNSUPPORTED_FILE_TYPE`, `details.files` lists it; nothing created |
+| TC-005-03 | A | Upload a legacy `.doc` | 415 |
+| TC-005-04 | U | Convert `.docx` with several paragraphs; `.txt` UTF-8 with Thai text | One `<p>` per paragraph; Thai text unchanged |
+| TC-005-05 | A | New batch | Chapters in upload order |
+| TC-005-06 | A | `PATCH sort_mode = ALPHABETICAL` with files `Ch 10`, `Ch 2`, `Ch 1` | Order `Ch 1`, `Ch 2`, `Ch 10` |
+| TC-005-07 | A | `PATCH sort_mode = MANUAL` with valid ids / ids not in the batch | New order / 400 |
+| TC-005-08 | A | `PATCH sort_mode = UPLOAD_ORDER` after reordering | Original upload order restored |
+| TC-005-09 | A | Edit a chapter in the preview, then confirm | Published title and content = edited values |
+| TC-005-10 | A | Confirm with no chapter `reviewed` (Skip) | All chapters published in the shown order |
+| TC-005-11 | A | Guest opens a chapter of a batch still in `PREVIEW` | 404 |
+| TC-005-12 | A | `DELETE` batch in `PREVIEW` / after `CONFIRMED` | 204 and drafts removed / 400 |
+| TC-005-13 | A | Another writer reads or edits the batch | 403 `NOT_OWNER` |
+
+## req_006 — Chapter reader page
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-006-01 | A | Open first, middle, last published chapter | `previous` null / both set / `next` null |
+| TC-006-02 | A | Novel has DRAFT, SCHEDULED, banned and deleted chapters between published ones | `previous` / `next` skip them |
+| TC-006-03 | A | DRAFT or SCHEDULED chapter: guest / owner | 404 / 200 |
+| TC-006-04 | A | Chapter of a banned or deleted novel | 404 |
+| TC-006-05 | E | Click next / previous | Navigates to the right chapter |
+
+## req_007 — Novel info page
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-007-01 | A | `GET /novels/{id}/` | Contains `cover_url`, `title`, `tags`, `type`, `related_links`, `illustrator`, `author_name`, `status`, `synopsis`, `chapter_count` |
+| TC-007-02 | A | `GET /novels/{id}/chapters/` as guest | Only PUBLISHED chapters, ordered by `position` |
+| TC-007-03 | A | `type = ORIGINAL` | `original_title`, `original_language`, `translator` are null |
+| TC-007-04 | A | Create `ORIGINAL` novel with `original_title` | 400 `VALIDATION_ERROR` |
+| TC-007-05 | A | Create `TRANSLATED` novel without `translator` | `translator` = writer's `display_name` |
+| TC-007-06 | E | Novel form / page with type ORIGINAL vs TRANSLATED | Translated fields shown only for TRANSLATED |
+
+## req_008 — Home page
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-008-01 | A | `GET /home/` | `recently_updated` ordered by `last_published_at` desc, max 20 |
+| TC-008-02 | A | Guest / user with likes | `liked_recently_updated` null / only liked novels, newest update first |
+| TC-008-03 | U | 12 novels with different 30-day likes and reads | `most_liked` = top 5 by likes; `most_read` = top 5 by reads excluding those 5 |
+| TC-008-04 | U | A novel is #1 in both likes and reads | Appears only in `most_liked`; `most_read` takes the next novel |
+| TC-008-05 | U | Likes / reads older than 30 days | Not counted in the window |
+| TC-008-06 | U | Only 3 novels have activity in the last 30 days | Group filled to 5 from all-time totals |
+| TC-008-07 | U | Two novels with equal score | More recent `last_published_at` ranks higher |
+| TC-008-08 | U | Banned / deleted novels; 18+ novel for user without age confirmation | Excluded |
+| TC-008-09 | U | New likes after `recompute()` | `/home/` unchanged until the next `recompute()` |
+| TC-008-10 | A | Open the same chapter 5 times within 24 h (same user / same `anon_id`) | 1 read recorded; a 6th open after 24 h → 2 reads |
+
+## req_009 — Writer: edit & delete own novels and chapters
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-009-01 | A | Owner `PATCH /novels/{id}/` | 200, fields updated |
+| TC-009-02 | A | `PATCH` with `related_links` | Whole list replaced |
+| TC-009-03 | A | Non-owner `PATCH` / `DELETE` novel | 403 `NOT_OWNER` |
+| TC-009-04 | A | Owner `DELETE /novels/{id}/` | 204; novel and all its chapters → 404 for others; DB rows kept (`state = DELETED`) |
+| TC-009-05 | A | Owner / non-owner `PATCH` and `DELETE` a chapter | 200, 204 / 403 |
+
+## req_010 — Images inside chapters
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-010-01 | A | Writer `POST /images/` with JPG, PNG, WebP ≤ 5 MB | 201 with `url`, `width`, `height`, `size_bytes` |
+| TC-010-02 | A | Image > 5 MB | 413 `FILE_TOO_LARGE` |
+| TC-010-03 | A | GIF, or a text file renamed `.jpg` | 415 `UNSUPPORTED_FILE_TYPE` (content checked, not just extension) |
+| TC-010-04 | A | Reader / guest `POST /images/` | 403 / 401 |
+| TC-010-05 | E | Chapter with a 3000 px wide image at 360, 768, 1440 px viewport | No horizontal scroll (`scrollWidth <= innerWidth`) |
+
+## req_011 — Novel cover image
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-011-01 | A | Owner `PUT /novels/{id}/cover/` valid image | 200 `cover_url`; stored image is 2:3 |
+| TC-011-02 | A | Cover > 2 MB / wrong type | 413 / 415 |
+| TC-011-03 | A | Novel without a cover | `cover_url` = placeholder in `NovelCard` and `NovelDetail` |
+| TC-011-04 | A | `DELETE /novels/{id}/cover/` | `cover_url` = placeholder |
+| TC-011-05 | A | Non-owner uploads cover | 403 `NOT_OWNER` |
+| TC-011-06 | E | Cover shown on Home, Search, Writer info, Liked list, Novel info | Same cover (or placeholder) everywhere |
+
+## req_012 — Reader: like novels & comment on chapters
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-012-01 | A | Guest `PUT /novels/{id}/like/` / `POST` comment | 401 `NOT_AUTHENTICATED` |
+| TC-012-02 | A | User likes; likes again | `is_liked = true`, `total_likes` +1 once only |
+| TC-012-03 | A | User unlikes; unlikes again | `is_liked = false`, `total_likes` −1 once only |
+| TC-012-04 | A | User `POST /chapters/{id}/comments/` | 201 `Comment` |
+| TC-012-05 | A | Comment body empty / > 2000 characters | 400 |
+| TC-012-06 | A | `GET /chapters/{id}/comments/` | Paginated, oldest first |
+| TC-012-07 | A | User with a per-novel ban likes / comments on that novel | 403 `NOVEL_BANNED_FOR_USER` |
+| TC-012-08 | E | Guest on `/novels/12` clicks Like → (mock) Google sign-in | Lands back on `/novels/12`, signed in |
+
+## req_013 — Admin: moderation, per-novel & site-wide bans
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-013-01 | A | Admin bans a novel | `state = BANNED`; 404 for others; absent from Home, search, lists |
+| TC-013-02 | A | Admin unbans the novel | Visible again everywhere |
+| TC-013-03 | A | Admin deletes a novel / chapter | Hidden (`state = DELETED`) |
+| TC-013-04 | A | Admin bans one chapter | That chapter 404; other chapters OK; prev/next skip it |
+| TC-013-05 | A | Per-novel ban: user reads, likes, comments, adds chapter to that novel | 403 `NOVEL_BANNED_FOR_USER` for all; other novels unaffected |
+| TC-013-06 | A | Site-wide ban | User's session ends; `/me/` → 403 `ACCOUNT_BANNED`; email added to `BlockedEmail` |
+| TC-013-07 | A | Site-banned user signs in again via Google (mock) | Redirect to `/banned?until=...`; not signed in |
+| TC-013-08 | A | New Google sign-up with a blocklisted email | Redirect to `/banned?reason=email_blocked`; no user created |
+| TC-013-09 | A | Site-banned user's novels, chapters, comments | Hidden; restored after lift |
+| TC-013-10 | A | Ban with `duration_days = 7` / `null` | `expires_at` = +7 days / null (permanent) |
+| TC-013-11 | U | `expire_bans()` after `expires_at` | Ban lifted, email removed from blocklist; permanent bans untouched |
+| TC-013-12 | A | Admin lifts a ban early | `is_active = false`; email unblocked; user can sign in |
+| TC-013-13 | A | `scope = NOVEL` without `novel_id` | 400 |
+| TC-013-14 | A | Ban error responses | `details.expires_at` present (null for permanent) |
+| TC-013-15 | A | Non-admin calls every `/admin/...` endpoint (parametrized) | 403 `ADMIN_REQUIRED` |
+
+## req_014 — Extensibility: API-first, versioned API, modular apps
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-014-01 | U | Walk all URL patterns | Every API route starts with `/api/v1/` (except Django admin and allauth callback routes) |
+| TC-014-02 | A | Trigger 400, 401, 403, 404, 409 responses (parametrized) | Body shape `{"error": {"code", "message", "details"}}` |
+| TC-014-03 | A | Any list endpoint | Shape `{"count", "next", "previous", "results"}`; `page_size` capped at 50 |
+| TC-014-04 | U | `INSTALLED_APPS` | Contains `accounts`, `novels`, `chapters`, `social`, `moderation`, `stats` |
+| TC-014-05 | CI | Frontend source | No hardcoded `http://localhost:8000` (CI step) |
+
+## req_015 — Search page
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-015-01 | U | Tokenize `"Dark  Magic"` | `["dark", "magic"]` |
+| TC-015-02 | U | Tokenize `"ระบบเวทมนตร์"` | `["ระบบ", "เวทมนตร์"]` |
+| TC-015-03 | U | Create / rename a novel | `title_tokens` updated |
+| TC-015-04 | A | `q=dark magic academy` with titles "Dark Night", "Academy of Dark Arts and Magic", "Dark Magic Academy" | Order: Dark Magic Academy → Academy of Dark Arts and Magic → Dark Night |
+| TC-015-05 | A | `q=DARK` vs `q=dark` | Same results |
+| TC-015-06 | A | `q` + `tags` together | Only novels matching both |
+| TC-015-07 | A | Banned / deleted novels; query with no match | Excluded; 200 with empty `results` |
+| TC-015-08 | A | Thai query `ระบบเวทมนตร์` vs title "ระบบเวทมนตร์ไร้ขีดจำกัด" | Match found |
+
+## req_016 — Writer info page
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-016-01 | A | `GET /writers/{id}/` | `writer`, `novel_count` (visible novels only), `total_likes`, `joined_at` |
+| TC-016-02 | A | `GET /novels/?writer={id}` | Only that writer's visible novels |
+| TC-016-03 | A | Unknown id / site-banned writer | 404 |
+
+## req_017 — Additional pages
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-017-01 | E | Sign-in page | Only "Continue with Google"; no password field |
+| TC-017-02 | A | Writer `GET /me/novels/`; reader calls it | Own novels with `draft_count`, `scheduled_count` / 403 |
+| TC-017-03 | A | `GET /me/chapters/?status=SCHEDULED` | Only the writer's own scheduled chapters |
+| TC-017-04 | A | Admin `GET /admin/users/?q=&role=&banned=` | Users with `email`; filters work |
+| TC-017-05 | E | Admin dashboard: click copy next to an email | Email is in the clipboard |
+| TC-017-06 | E | Account settings | Email shown read-only; theme selector present |
+| TC-017-07 | E | Non-admin opens the admin dashboard route | Redirected / "not allowed" page |
+
+## req_018 — Edit & delete comments
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-018-01 | A | Author `PATCH /comments/{id}/` | 200, body updated, `is_edited = true` |
+| TC-018-02 | A | Another user `PATCH` / `DELETE` | 403 `NOT_OWNER` |
+| TC-018-03 | A | Author `DELETE` | 204; list shows `is_deleted = true`, `body = null`; DB row kept |
+| TC-018-04 | A | Admin `DELETE` any comment | 204 |
+| TC-018-05 | A | Admin `PATCH` someone else's comment | 403 |
+
+## req_019 — Admin: back-office statistics
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-019-01 | A | `POST /stats/visit/` twice on the same day (same `anon_id`), once the next day | 2 `SiteVisit` rows |
+| TC-019-02 | A | `GET /admin/stats/traffic/?period=day|week|month` | Correct buckets with `visits` and `unique_visitors` |
+| TC-019-03 | A | Visit at `2026-12-01T23:30:00Z` | Counted on 2 Dec (UTC+7 day boundary) |
+| TC-019-04 | A | `GET /admin/stats/users/` | `total`, `readers`, `writers` (by current `active_role`), `admins`, `site_banned` correct |
+| TC-019-05 | A | Non-admin calls stats | 403 `ADMIN_REQUIRED` |
+
+## req_020 — Novel tags & tag filter
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-020-01 | A | `GET /tags/` on a fresh database | `romance`, `comedy`, `glue`, `drama` (data migration) |
+| TC-020-02 | A | Admin `POST /admin/tags/` new / duplicate name; non-admin | 201 / 400 / 403 |
+| TC-020-03 | A | Admin `DELETE /admin/tags/{id}/` | Tag removed from all novels |
+| TC-020-04 | A | Tags chosen at novel creation, then owner `PUT /tags/` immediately | 200 (creation does not start cooldown) |
+| TC-020-05 | A | Owner changes tags, then again within 7 days | 409 `TAG_COOLDOWN` with `next_tag_change_at` |
+| TC-020-06 | A | Owner changes tags again after 7 days | 200 |
+| TC-020-07 | A | Changing tags on novel A, then novel B | B allowed (cooldown is per novel) |
+| TC-020-08 | A | Non-owner `PUT /tags/`; unknown tag id | 403 / 400 |
+| TC-020-09 | A | `GET /novels/?tags=romance,drama` | Only novels having **both** tags |
+
+## req_021 — Liked novels list
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-021-01 | A | `GET /me/likes/` | Only liked novels, most recently updated first |
+| TC-021-02 | A | Unlike a novel / novel gets banned | Disappears from the list |
+| TC-021-03 | A | Guest | 401 |
+
+## req_022 — Scheduled chapter publishing
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-022-01 | A | Create chapter with `SCHEDULE` inside now → +3 days | 201, `SCHEDULED`, `publish_at` set; guest → 404 |
+| TC-022-02 | A | Time in the past, beyond +3 days, or `day_offset = 4` | 400 `SCHEDULE_OUT_OF_RANGE` |
+| TC-022-03 | U | `publish_due_chapters()` before / at / after `publish_at` | Unchanged / PUBLISHED with `published_at` / PUBLISHED; novel `last_published_at` updated |
+| TC-022-04 | A | Batch confirm `NOW` | All chapters published immediately |
+| TC-022-05 | A | Batch confirm `SAME_TIME` | All chapters share one `publish_at` |
+| TC-022-06 | U | `FIXED_INTERVAL` base day 0 17:30, interval 1 DAY, 3 chapters | 17:30 on day 0, 1, 2 (UTC+7) |
+| TC-022-07 | U | `FIXED_INTERVAL` base 20:00, interval 90 MINUTE | 20:00, 21:30, 23:00 |
+| TC-022-08 | A | `FIXED_INTERVAL` with 8 chapters | 400 `BATCH_TOO_LARGE` |
+| TC-022-09 | A | Interval 0; 3 DAY; 49 HOUR; 2881 MINUTE | 400 |
+| TC-022-10 | A | Interval 2 DAY; 48 HOUR; 2880 MINUTE | Accepted |
+| TC-022-11 | A | Interval sent with two units | 400 |
+| TC-022-12 | A | Base on day +3, interval 1 DAY, 7 chapters | Accepted (limit applies to base only) |
+| TC-022-13 | A | `PATCH` schedule on a SCHEDULED chapter / on a PUBLISHED chapter | 200 rescheduled / 400 |
+| TC-022-14 | E | Schedule form and Writer dashboard | Times entered and shown in UTC+7 |
+
+## req_023 — Chapter drafts
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-023-01 | A | Create chapter with `DRAFT` | 201, `DRAFT`; guest 404; not in public chapter list; owner sees it with `include=all` |
+| TC-023-02 | A | `PATCH` draft with `schedule.mode = NOW` | PUBLISHED |
+| TC-023-03 | A | Another user opens the draft | 404 |
+| TC-023-04 | A | Draft exists | Does not change `last_published_at` or prev/next of published chapters |
+
+## req_024 — Report content
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-024-01 | A | User reports a NOVEL, CHAPTER, COMMENT | 201, `status = OPEN` |
+| TC-024-02 | A | Guest reports | 401 |
+| TC-024-03 | A | Unknown `target_id` or invalid `target_type` | 400 |
+| TC-024-04 | A | Admin `GET /admin/reports/?status=OPEN&target_type=COMMENT` | Filtered list with `target_preview` |
+| TC-024-05 | A | Admin resolves as RESOLVED / DISMISSED; non-admin tries | `resolved_at` set / 403 |
+
+## req_025 — Content rating (18+)
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-025-01 | A | User without age confirmation opens an `ADULT_18` chapter | 403 `AGE_CONFIRMATION_REQUIRED` |
+| TC-025-02 | A | `POST /me/age-confirmation/`, then open again | 200 |
+| TC-025-03 | A | Guest without / with header `X-Age-Confirmed: 1` | 403 / 200 |
+| TC-025-04 | A | `GENERAL` chapter | Never needs confirmation |
+| TC-025-05 | E | 18+ novel card and first chapter open | "18+" label; one-click confirm dialog |
+
+## req_026 — Dark / Light theme
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-026-01 | E | First visit with system dark mode | Dark theme |
+| TC-026-02 | E | Guest picks Light, reloads | Still Light (saved in browser) |
+| TC-026-03 | A | `PATCH /me/ {"theme":"DARK"}`; invalid value | Saved / 400 |
+| TC-026-04 | E | Signed-in user picks Dark, signs in on a new browser | Dark applied |
+| TC-026-05 | E | Reload with Dark saved | No light flash before first paint |
+
+## req_027 — Discourage copying on the chapter reader page
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-027-01 | E | Reader page: select all + Ctrl/Cmd+C | Chapter text not copied to the clipboard |
+| TC-027-02 | E | Reader page: right-click, drag text | Context menu and drag blocked |
+| TC-027-03 | E | Novel info page and comments | Text still selectable and copyable |
+| TC-027-04 | M | Copy via dev tools | Still possible — expected limitation, not a bug |
