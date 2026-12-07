@@ -1,0 +1,716 @@
+# API Spec — Web Novel Publishing Platform
+
+Based on PRD v0.9 and `DB_DIAGRAM.md`. This is the contract between frontend and backend: if something is not here, add it here first.
+
+---
+
+## 1. Conventions
+
+### Base URL
+- All endpoints: **`/api/v1/`** (paths below omit this prefix). Example: `GET /novels/` = `GET /api/v1/novels/`.
+- The frontend always calls relative paths (`/api/v1/...`); nginx (prod) / Vite (dev) proxy them to Django.
+
+### Format
+- Request and response bodies are JSON (`Content-Type: application/json`), except file uploads (`multipart/form-data`).
+- Field names are `snake_case`.
+- IDs are integers.
+- Enum values are UPPER_CASE strings (see `DB_DIAGRAM.md`).
+
+### Authentication
+- Session cookie set by django-allauth after Google sign-in. No tokens, no passwords.
+- Requests that change data (`POST`, `PUT`, `PATCH`, `DELETE`) must send header **`X-CSRFToken`** with the value of the `csrftoken` cookie (get it from `GET /auth/csrf/`).
+- Guests get an `anon_id` cookie (set by the backend) used for read / visit counting.
+
+### Time
+- Every datetime in responses is **UTC, ISO 8601** with `Z`: `"2026-12-07T13:00:00Z"`. The frontend displays it in UTC+7.
+- Schedule inputs are **relative to now in UTC+7**: `{"day_offset": 1, "hour": 20, "minute": 0}` = tomorrow 20:00 Bangkok time. The backend converts to UTC.
+
+### Pagination
+List endpoints accept `?page=1&page_size=20` (max `page_size` = 50) and return:
+```json
+{
+  "count": 134,
+  "next": "/api/v1/novels/?page=2",
+  "previous": null,
+  "results": []
+}
+```
+
+### Errors
+Every error has the same shape:
+```json
+{
+  "error": {
+    "code": "TAG_COOLDOWN",
+    "message": "Tags can be changed again after the cooldown.",
+    "details": { "next_tag_change_at": "2026-12-14T09:00:00Z" }
+  }
+}
+```
+
+| HTTP | code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Invalid body; `details` maps field → list of messages |
+| 400 | `SCHEDULE_OUT_OF_RANGE` | Publish time outside now → +3 days, or invalid interval |
+| 400 | `BATCH_TOO_LARGE` | FIXED_INTERVAL batch with more than 7 chapters |
+| 401 | `NOT_AUTHENTICATED` | Not signed in → frontend sends user to Google sign-in |
+| 403 | `PERMISSION_DENIED` | Generic: not allowed |
+| 403 | `WRITER_ROLE_REQUIRED` | Needs `active_role = WRITER` |
+| 403 | `NOT_OWNER` | Not the owner of the novel / chapter / comment |
+| 403 | `ADMIN_REQUIRED` | Needs `is_admin = true` |
+| 403 | `ACCOUNT_BANNED` | Site-wide ban; `details.expires_at` (null = permanent) |
+| 403 | `NOVEL_BANNED_FOR_USER` | Per-novel ban; `details.expires_at` |
+| 403 | `AGE_CONFIRMATION_REQUIRED` | 18+ novel and user has not confirmed age |
+| 404 | `NOT_FOUND` | Does not exist, or hidden (banned / deleted / not yet published) |
+| 409 | `TAG_COOLDOWN` | Tag change within 7 days; `details.next_tag_change_at` |
+| 409 | `EMAIL_BLOCKED` | Sign-up with a blocklisted email |
+| 413 | `FILE_TOO_LARGE` | Image > 5 MB, cover > 2 MB |
+| 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images) or not `.txt`/`.docx` (chapters) |
+
+### Auth column legend
+`Public` = anyone · `User` = signed in · `Writer` = signed in with `active_role = WRITER` · `Owner` = Writer who owns the resource · `Admin` = `is_admin = true`.
+
+---
+
+## 2. Shared Objects
+
+### UserPublic
+```json
+{ "id": 5, "display_name": "Tawan", "avatar_url": "https://lh3.googleusercontent.com/..." }
+```
+
+### Me
+```json
+{
+  "id": 5,
+  "email": "tawan@gmail.com",
+  "display_name": "Tawan",
+  "avatar_url": "https://lh3.googleusercontent.com/...",
+  "active_role": "WRITER",
+  "is_admin": false,
+  "theme": "SYSTEM",
+  "age_confirmed": false,
+  "date_joined": "2026-12-01T03:00:00Z"
+}
+```
+
+### Tag
+```json
+{ "id": 1, "name": "romance", "slug": "romance" }
+```
+
+### NovelCard (used in lists)
+```json
+{
+  "id": 12,
+  "title": "Dark Magic Academy",
+  "cover_url": "/media/covers/12.webp",
+  "author_name": "Mira",
+  "writer": { "id": 5, "display_name": "Tawan", "avatar_url": "..." },
+  "type": "TRANSLATED",
+  "status": "ONGOING",
+  "rating": "GENERAL",
+  "tags": [{ "id": 1, "name": "romance", "slug": "romance" }],
+  "total_reads": 15230,
+  "total_likes": 842,
+  "last_published_at": "2026-12-07T11:30:00Z"
+}
+```
+`cover_url` is always set; it points to the placeholder cover when the novel has none.
+
+### NovelDetail
+NovelCard fields, plus:
+```json
+{
+  "synopsis": "A boy with no magic enrolls in...",
+  "illustrator": "Kei",
+  "original_title": "暗黒魔法学院",
+  "original_language": "Japanese",
+  "translator": "Tawan",
+  "related_links": [{ "id": 3, "label": "Original (Syosetu)", "url": "https://..." }],
+  "chapter_count": 48,
+  "tags_changed_at": "2026-12-01T09:00:00Z",
+  "next_tag_change_at": "2026-12-08T09:00:00Z",
+  "is_liked": true,
+  "is_owner": false,
+  "created_at": "2026-10-01T02:00:00Z",
+  "updated_at": "2026-12-07T11:30:00Z"
+}
+```
+- `original_title`, `original_language`, `translator` are `null` when `type = ORIGINAL`.
+- `is_liked` is `null` for guests.
+- `tags_changed_at` / `next_tag_change_at` are returned only when `is_owner = true` (otherwise `null`).
+
+### ChapterListItem
+```json
+{
+  "id": 301,
+  "position": 12,
+  "title": "Chapter 12 — The Exam",
+  "status": "PUBLISHED",
+  "publish_at": null,
+  "published_at": "2026-12-07T11:30:00Z"
+}
+```
+
+### ChapterDetail
+```json
+{
+  "id": 301,
+  "novel": { "id": 12, "title": "Dark Magic Academy", "rating": "GENERAL" },
+  "position": 12,
+  "title": "Chapter 12 — The Exam",
+  "content_html": "<p>The hall was silent...</p><img src=\"/media/chapters/88.webp\" data-image-id=\"88\">",
+  "status": "PUBLISHED",
+  "publish_at": null,
+  "published_at": "2026-12-07T11:30:00Z",
+  "previous": { "id": 300, "title": "Chapter 11 — Arrival" },
+  "next": null,
+  "is_owner": false
+}
+```
+`content_html` is sanitized by the backend (only `p`, `br`, `strong`, `em`, `u`, `h2`, `h3`, `blockquote`, `hr`, `img` with images from this site).
+
+### Comment
+```json
+{
+  "id": 77,
+  "chapter_id": 301,
+  "user": { "id": 9, "display_name": "Ploy", "avatar_url": "..." },
+  "body": "Great chapter!",
+  "is_edited": false,
+  "is_deleted": false,
+  "created_at": "2026-12-07T12:00:00Z",
+  "updated_at": "2026-12-07T12:00:00Z",
+  "can_edit": false,
+  "can_delete": false
+}
+```
+When `is_deleted = true`, `body` is `null` (UI shows "Comment deleted").
+
+### Schedule (input)
+```json
+{ "mode": "NOW" }
+{ "mode": "DRAFT" }
+{ "mode": "SCHEDULE", "day_offset": 1, "hour": 20, "minute": 0 }
+```
+- `day_offset` 0–3, `hour` 0–23, `minute` 0–59, interpreted in UTC+7. Must be in the future and ≤ now + 3 days.
+
+---
+
+## 3. Auth & Account — `accounts`
+
+| Method | Path | Auth | req |
+|---|---|---|---|
+| GET | `/auth/csrf/` | Public | — |
+| GET | `/auth/google/login/?next=<path>` | Public | 002 |
+| POST | `/auth/logout/` | User | 002 |
+| GET | `/me/` | User | 002 |
+| PATCH | `/me/` | User | 026 |
+| POST | `/me/role/` | User | 003 |
+| POST | `/me/age-confirmation/` | User | 025 |
+
+### GET `/auth/csrf/`
+Sets the `csrftoken` cookie. → **204** (no body)
+
+### GET `/auth/google/login/?next=/novels/12`
+**Browser navigation, not `fetch`.** Redirects to Google; after success redirects back to `next` (must be a relative path on this site, otherwise `/`).
+- New user → account created with `active_role = READER`.
+- Site-wide banned user → redirects to `/banned?until=<ISO datetime or "permanent">`.
+- Blocklisted email on sign-up → redirects to `/banned?reason=email_blocked`.
+
+### POST `/auth/logout/`
+→ **204**
+
+### GET `/me/`
+→ **200** `Me` · **401** `NOT_AUTHENTICATED` (guest) · **403** `ACCOUNT_BANNED`
+
+### PATCH `/me/`
+```json
+{ "display_name": "Tawan T.", "theme": "DARK" }
+```
+All fields optional. `email` cannot be changed (comes from Google). → **200** `Me`
+
+### POST `/me/role/`
+```json
+{ "role": "WRITER" }
+```
+`role`: `READER` or `WRITER`. → **200** `Me`
+
+### POST `/me/age-confirmation/`
+No body. Sets `age_confirmed = true`. → **200** `Me`
+(Guests store the confirmation in the browser; the backend lets guests read 18+ chapters only with header `X-Age-Confirmed: 1`.)
+
+---
+
+## 4. Home — `stats`
+
+### GET `/home/` · Public · req 008
+```json
+{
+  "recently_updated": [ /* NovelCard, max 20 */ ],
+  "recommended": {
+    "most_liked": [ /* NovelCard, max 5 */ ],
+    "most_read":  [ /* NovelCard, max 5, never in most_liked */ ]
+  },
+  "liked_recently_updated": [ /* NovelCard, max 10 */ ]
+}
+```
+`liked_recently_updated` is `null` for guests. 18+ novels are excluded from `recommended` unless the user has confirmed age.
+
+### POST `/stats/visit/` · Public · req 019
+Called once when the SPA loads. Records one `SiteVisit` per visitor per day. No body. → **204**
+
+---
+
+## 5. Novels — `novels`
+
+| Method | Path | Auth | req |
+|---|---|---|---|
+| GET | `/novels/` | Public | 015, 016, 020 |
+| POST | `/novels/` | Writer | 003 |
+| GET | `/novels/{id}/` | Public | 007 |
+| PATCH | `/novels/{id}/` | Owner | 009 |
+| DELETE | `/novels/{id}/` | Owner | 009 |
+| PUT | `/novels/{id}/cover/` | Owner | 011 |
+| DELETE | `/novels/{id}/cover/` | Owner | 011 |
+| PUT | `/novels/{id}/tags/` | Owner | 020 |
+| GET | `/novels/{id}/chapters/` | Public | 007 |
+| GET | `/tags/` | Public | 020 |
+| GET | `/writers/{id}/` | Public | 016 |
+
+### GET `/novels/`
+Query params (all optional):
+
+| Param | Example | Meaning |
+|---|---|---|
+| `q` | `dark magic` / `ระบบเวทมนตร์` | Title search (word-based, PyThaiNLP for Thai) |
+| `tags` | `romance,drama` | Tag slugs; novel must have **all** listed tags |
+| `writer` | `5` | Only this writer's novels |
+| `type` | `TRANSLATED` | ORIGINAL / TRANSLATED |
+| `status` | `COMPLETED` | ONGOING / COMPLETED |
+| `sort` | `recent` | `relevance` (default when `q` is set), `recent` (default otherwise), `likes`, `reads` |
+
+→ **200** paginated `NovelCard`. Ranking with `q`: more matched words first, then words in the same order and closer together.
+
+### POST `/novels/`
+```json
+{
+  "title": "Dark Magic Academy",
+  "synopsis": "A boy with no magic enrolls in...",
+  "type": "TRANSLATED",
+  "status": "ONGOING",
+  "rating": "GENERAL",
+  "author_name": "Mira",
+  "illustrator": "Kei",
+  "original_title": "暗黒魔法学院",
+  "original_language": "Japanese",
+  "translator": "Tawan",
+  "related_links": [{ "label": "Original (Syosetu)", "url": "https://..." }],
+  "tag_ids": [1, 4]
+}
+```
+- Required: `title`, `type`, `status`, `rating`, `author_name`.
+- `original_*` / `translator` only accepted when `type = TRANSLATED` (`translator` defaults to the writer's `display_name`).
+- Tags set here do **not** start the 7-day cooldown.
+
+→ **201** `NovelDetail` · **403** `WRITER_ROLE_REQUIRED`
+
+### GET `/novels/{id}/`
+→ **200** `NovelDetail` · **404** · **403** `NOVEL_BANNED_FOR_USER`
+
+### PATCH `/novels/{id}/`
+Same fields as POST except `tag_ids` (use `/tags/`). All optional. `related_links`, if sent, replaces the whole list.
+→ **200** `NovelDetail` · **403** `NOT_OWNER`
+
+### DELETE `/novels/{id}/`
+→ **204** (soft delete: `state = DELETED`; all chapters become hidden)
+
+### PUT `/novels/{id}/cover/`
+`multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 2 MB). Stored cropped to 2:3.
+```json
+{ "cover_url": "/media/covers/12.webp" }
+```
+→ **200** · **413** `FILE_TOO_LARGE` · **415** `UNSUPPORTED_FILE_TYPE`
+
+### DELETE `/novels/{id}/cover/`
+→ **200** `{ "cover_url": "/static/placeholder-cover.webp" }`
+
+### PUT `/novels/{id}/tags/`
+```json
+{ "tag_ids": [1, 3] }
+```
+Replaces the novel's tags. Tag ids must exist in the admin-managed list.
+```json
+{
+  "tags": [{ "id": 1, "name": "romance", "slug": "romance" }, { "id": 3, "name": "glue", "slug": "glue" }],
+  "tags_changed_at": "2026-12-07T15:00:00Z",
+  "next_tag_change_at": "2026-12-14T15:00:00Z"
+}
+```
+→ **200** · **409** `TAG_COOLDOWN`
+
+### GET `/novels/{id}/chapters/`
+Query: `?include=all` (owner only) adds DRAFT and SCHEDULED chapters.
+→ **200** `ChapterListItem[]` (not paginated, ordered by `position`)
+
+### GET `/tags/`
+→ **200** `Tag[]`
+
+### GET `/writers/{id}/`
+```json
+{
+  "writer": { "id": 5, "display_name": "Tawan", "avatar_url": "..." },
+  "novel_count": 3,
+  "total_likes": 1204,
+  "joined_at": "2026-12-01T03:00:00Z"
+}
+```
+The writer's novels: `GET /novels/?writer=5`. → **200** · **404**
+
+---
+
+## 6. Chapters — `chapters`
+
+| Method | Path | Auth | req |
+|---|---|---|---|
+| POST | `/chapters/preview/` | Writer | 004 |
+| POST | `/novels/{id}/chapters/` | Owner | 004, 022, 023 |
+| GET | `/chapters/{id}/` | Public | 006 |
+| PATCH | `/chapters/{id}/` | Owner | 009, 022, 023 |
+| DELETE | `/chapters/{id}/` | Owner | 009 |
+| POST | `/images/` | Writer | 010 |
+
+### POST `/chapters/preview/`
+Mode 1 preview step. Nothing is saved.
+```json
+{ "title": "Chapter 12 — The Exam", "content_html": "<p>The hall was silent...</p>" }
+```
+→ **200** `{ "title": "...", "content_html": "<sanitized, exactly as it will be shown>" }`
+
+### POST `/novels/{id}/chapters/`
+Mode 1 Confirm.
+```json
+{
+  "title": "Chapter 12 — The Exam",
+  "content_html": "<p>The hall was silent...</p><img src=\"/media/chapters/88.webp\" data-image-id=\"88\">",
+  "schedule": { "mode": "SCHEDULE", "day_offset": 0, "hour": 20, "minute": 0 }
+}
+```
+`schedule.mode`: `NOW` → PUBLISHED, `SCHEDULE` → SCHEDULED, `DRAFT` → DRAFT. New chapter gets the next `position`.
+→ **201** `ChapterDetail` · **400** `SCHEDULE_OUT_OF_RANGE` · **403** `NOT_OWNER`
+
+### GET `/chapters/{id}/`
+Returns the chapter and records one read (max once per viewer per chapter per 24 h).
+→ **200** `ChapterDetail` · **404** (not visible / not yet published) · **403** `NOVEL_BANNED_FOR_USER` · **403** `AGE_CONFIRMATION_REQUIRED`
+The owner can also open their own DRAFT / SCHEDULED chapters (no read is recorded).
+
+### PATCH `/chapters/{id}/`
+```json
+{
+  "title": "Chapter 12 — The Final Exam",
+  "content_html": "<p>...</p>",
+  "schedule": { "mode": "NOW" }
+}
+```
+All fields optional. `schedule` is only allowed while the chapter is DRAFT or SCHEDULED (publish a draft, reschedule, or move back to draft).
+→ **200** `ChapterDetail`
+
+### DELETE `/chapters/{id}/`
+→ **204** (soft delete)
+
+### POST `/images/`
+Upload an image for chapter content (before or while editing). `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 5 MB).
+```json
+{ "id": 88, "url": "/media/chapters/88.webp", "width": 1200, "height": 800, "size_bytes": 245760 }
+```
+The editor inserts `<img src="{url}" data-image-id="{id}">` into `content_html`.
+→ **201** · **413** `FILE_TOO_LARGE` · **415** `UNSUPPORTED_FILE_TYPE`
+
+---
+
+## 7. Upload Batches (Mode 2) — `chapters`
+
+| Method | Path | Auth | req |
+|---|---|---|---|
+| POST | `/novels/{id}/batches/` | Owner | 005 |
+| GET | `/batches/{id}/` | Owner | 005 |
+| PATCH | `/batches/{id}/` | Owner | 005 |
+| PATCH | `/batches/{id}/chapters/{chapter_id}/` | Owner | 005 |
+| POST | `/batches/{id}/confirm/` | Owner | 005, 022 |
+| DELETE | `/batches/{id}/` | Owner | 005 |
+
+### Batch object
+```json
+{
+  "id": 14,
+  "novel_id": 12,
+  "status": "PREVIEW",
+  "sort_mode": "UPLOAD_ORDER",
+  "schedule_mode": null,
+  "chapters": [
+    {
+      "id": 501,
+      "position": 13,
+      "file_name": "Chapter 13.docx",
+      "title": "Chapter 13",
+      "content_html": "<p>...</p>",
+      "reviewed": false,
+      "publish_at": null
+    }
+  ],
+  "created_at": "2026-12-07T15:00:00Z"
+}
+```
+
+### POST `/novels/{id}/batches/`
+`multipart/form-data`, field `files` (repeat for each file; `.txt` or `.docx`). Title = file name without extension, content = file text. Chapters keep the order the files were sent.
+→ **201** Batch · **415** `UNSUPPORTED_FILE_TYPE` (`details.files` lists rejected file names; nothing is created)
+
+### GET `/batches/{id}/`
+→ **200** Batch
+
+### PATCH `/batches/{id}/`
+Change order:
+```json
+{ "sort_mode": "ALPHABETICAL" }
+{ "sort_mode": "MANUAL", "chapter_ids": [503, 501, 502] }
+```
+`ALPHABETICAL` = natural sort by file name (`Ch 2` before `Ch 10`). `UPLOAD_ORDER` restores the original order. → **200** Batch
+
+### PATCH `/batches/{id}/chapters/{chapter_id}/`
+Edit one chapter in the preview, or mark it checked:
+```json
+{ "title": "Chapter 13 — Rain", "content_html": "<p>...</p>", "reviewed": true }
+```
+→ **200** the chapter object
+
+### POST `/batches/{id}/confirm/`
+Publishes the batch. **Skip** in the UI calls this directly without reviewing the rest.
+```json
+{ "schedule": { "mode": "NOW" } }
+{ "schedule": { "mode": "SAME_TIME", "day_offset": 1, "hour": 20, "minute": 0 } }
+{ "schedule": { "mode": "FIXED_INTERVAL", "day_offset": 0, "hour": 17, "minute": 30, "interval_value": 1, "interval_unit": "DAY" } }
+```
+- `FIXED_INTERVAL`: max 7 chapters; `interval_unit` = `MINUTE` | `HOUR` | `DAY`; `interval_value` 1–2880 / 1–48 / 1–2 respectively. The +3-day limit applies to the first chapter only.
+
+→ **200** Batch with `status = CONFIRMED` and each chapter's `publish_at` · **400** `SCHEDULE_OUT_OF_RANGE` / `BATCH_TOO_LARGE`
+
+### DELETE `/batches/{id}/`
+Cancel; deletes the batch's draft chapters. Only while `status = PREVIEW`. → **204**
+
+---
+
+## 8. Likes & Comments — `social`
+
+| Method | Path | Auth | req |
+|---|---|---|---|
+| PUT | `/novels/{id}/like/` | User | 012 |
+| DELETE | `/novels/{id}/like/` | User | 012 |
+| GET | `/me/likes/` | User | 021 |
+| GET | `/chapters/{id}/comments/` | Public | 012 |
+| POST | `/chapters/{id}/comments/` | User | 012 |
+| PATCH | `/comments/{id}/` | User (author) | 018 |
+| DELETE | `/comments/{id}/` | User (author) or Admin | 018 |
+
+### PUT / DELETE `/novels/{id}/like/`
+No body. Idempotent.
+```json
+{ "is_liked": true, "total_likes": 843 }
+```
+→ **200** · **401** `NOT_AUTHENTICATED` (frontend → `/auth/google/login/?next=/novels/{id}`) · **403** `NOVEL_BANNED_FOR_USER`
+
+### GET `/me/likes/`
+→ **200** paginated `NovelCard`, most recently updated first
+
+### GET `/chapters/{id}/comments/`
+→ **200** paginated `Comment`, oldest first
+
+### POST `/chapters/{id}/comments/`
+```json
+{ "body": "Great chapter!" }
+```
+`body`: 1–2000 characters. → **201** `Comment` · **401** · **403** `NOVEL_BANNED_FOR_USER`
+
+### PATCH `/comments/{id}/`
+```json
+{ "body": "Great chapter!! (edited)" }
+```
+→ **200** `Comment` (`is_edited = true`) · **403** `NOT_OWNER`
+
+### DELETE `/comments/{id}/`
+→ **204** (soft delete)
+
+---
+
+## 9. Reports — `moderation`
+
+### POST `/reports/` · User · req 024
+```json
+{ "target_type": "CHAPTER", "target_id": 301, "reason": "Copied from another site" }
+```
+→ **201** `{ "id": 40, "status": "OPEN", "created_at": "2026-12-07T15:10:00Z" }`
+
+---
+
+## 10. Writer Dashboard — `novels` / `chapters`
+
+| Method | Path | Auth | req |
+|---|---|---|---|
+| GET | `/me/novels/` | Writer | 017 |
+| GET | `/me/chapters/?status=SCHEDULED` | Writer | 017, 022, 023 |
+
+### GET `/me/novels/`
+→ **200** paginated `NovelCard`, each with extra `"draft_count": 2, "scheduled_count": 1`
+
+### GET `/me/chapters/?status=DRAFT|SCHEDULED`
+→ **200** paginated `ChapterListItem`, each with extra `"novel": { "id": 12, "title": "..." }`
+
+---
+
+## 11. Admin — `moderation` / `stats`
+
+All endpoints require **Admin** (`403 ADMIN_REQUIRED` otherwise).
+
+| Method | Path | req |
+|---|---|---|
+| GET | `/admin/users/` | 017 |
+| POST | `/admin/novels/{id}/ban/` | 013 |
+| POST | `/admin/novels/{id}/unban/` | 013 |
+| DELETE | `/admin/novels/{id}/` | 013 |
+| POST | `/admin/chapters/{id}/ban/` | 013 |
+| POST | `/admin/chapters/{id}/unban/` | 013 |
+| DELETE | `/admin/chapters/{id}/` | 013 |
+| GET | `/admin/bans/` | 013 |
+| POST | `/admin/bans/` | 013 |
+| POST | `/admin/bans/{id}/lift/` | 013 |
+| POST | `/admin/tags/` | 020 |
+| DELETE | `/admin/tags/{id}/` | 020 |
+| GET | `/admin/reports/` | 024 |
+| POST | `/admin/reports/{id}/resolve/` | 024 |
+| GET | `/admin/stats/traffic/` | 019 |
+| GET | `/admin/stats/users/` | 019 |
+
+Admins delete comments with `DELETE /comments/{id}/`.
+
+### GET `/admin/users/?q=tawan&role=WRITER&banned=true`
+```json
+{
+  "count": 1, "next": null, "previous": null,
+  "results": [{
+    "id": 5,
+    "email": "tawan@gmail.com",
+    "display_name": "Tawan",
+    "active_role": "WRITER",
+    "is_admin": false,
+    "date_joined": "2026-12-01T03:00:00Z",
+    "active_site_ban": null
+  }]
+}
+```
+`q` matches email or display name. The UI shows `email` with a copy button.
+
+### POST `/admin/novels/{id}/ban/` (same for chapters)
+```json
+{ "reason": "Plagiarism" }
+```
+→ **200** `{ "id": 12, "state": "BANNED" }`
+
+### POST `/admin/novels/{id}/unban/` (same for chapters)
+→ **200** `{ "id": 12, "state": "ACTIVE" }`
+
+### DELETE `/admin/novels/{id}/` (same for chapters)
+→ **204** (`state = DELETED`)
+
+### Ban object
+```json
+{
+  "id": 9,
+  "user": { "id": 21, "display_name": "Spammer", "avatar_url": "..." },
+  "user_email": "spam@gmail.com",
+  "scope": "NOVEL",
+  "novel": { "id": 12, "title": "Dark Magic Academy" },
+  "reason": "Harassment in comments",
+  "created_by": { "id": 1, "display_name": "Admin", "avatar_url": "..." },
+  "created_at": "2026-12-07T15:20:00Z",
+  "expires_at": "2026-12-14T15:20:00Z",
+  "lifted_at": null,
+  "is_active": true
+}
+```
+`novel` is `null` when `scope = SITE`. `expires_at = null` = permanent.
+
+### GET `/admin/bans/?active=true&user_id=21&scope=SITE`
+→ **200** paginated Ban
+
+### POST `/admin/bans/`
+```json
+{ "user_id": 21, "scope": "SITE", "novel_id": null, "reason": "Spam", "duration_days": 30 }
+```
+- `scope = NOVEL` requires `novel_id`.
+- `duration_days`: positive integer, or `null` = permanent.
+- `scope = SITE` also signs the user out and blocklists their email.
+
+→ **201** Ban
+
+### POST `/admin/bans/{id}/lift/`
+No body. Lifting a SITE ban removes the email from the blocklist. → **200** Ban (`is_active = false`)
+
+### POST `/admin/tags/`
+```json
+{ "name": "fantasy" }
+```
+→ **201** `Tag` · **400** `VALIDATION_ERROR` (duplicate name)
+
+### DELETE `/admin/tags/{id}/`
+Removes the tag from all novels. → **204**
+
+### GET `/admin/reports/?status=OPEN&target_type=COMMENT`
+```json
+{
+  "count": 1, "next": null, "previous": null,
+  "results": [{
+    "id": 40,
+    "reporter": { "id": 9, "display_name": "Ploy", "avatar_url": "..." },
+    "target_type": "CHAPTER",
+    "target_id": 301,
+    "target_preview": "Chapter 12 — The Exam (Dark Magic Academy)",
+    "reason": "Copied from another site",
+    "status": "OPEN",
+    "created_at": "2026-12-07T15:10:00Z",
+    "resolved_at": null
+  }]
+}
+```
+
+### POST `/admin/reports/{id}/resolve/`
+```json
+{ "status": "RESOLVED" }
+```
+`status`: `RESOLVED` or `DISMISSED`. Taking action (ban, delete) is a separate call. → **200** report object
+
+### GET `/admin/stats/traffic/?period=day&from=2026-12-01&to=2026-12-07`
+`period`: `day` | `week` | `month`. `from` / `to` are dates in UTC+7.
+```json
+{
+  "period": "day",
+  "points": [
+    { "start": "2026-12-01", "visits": 1520, "unique_visitors": 980 },
+    { "start": "2026-12-02", "visits": 1610, "unique_visitors": 1012 }
+  ]
+}
+```
+
+### GET `/admin/stats/users/`
+```json
+{ "total": 5230, "readers": 4890, "writers": 335, "admins": 5, "site_banned": 12 }
+```
+`readers` / `writers` count the current `active_role`; admins are counted separately.
+
+---
+
+## 12. Health
+
+### GET `/health/` · Public
+→ **200** `{ "status": "ok" }`
+(Currently served at `/api/health/`; move to `/api/v1/health/` when DRF is added.)

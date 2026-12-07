@@ -1,0 +1,472 @@
+# PRD — Web Novel Publishing Platform
+
+| | |
+|---|---|
+| Project | project-01-webnovel-translate-public |
+| Status | Draft v0.9 |
+| Last updated | 2026-12-07 |
+| Stack | Django 6.1 + PostgreSQL 17 (backend), React 19 + Vite (frontend), Docker Compose — see `CLAUDE.md` |
+
+---
+
+## 1. Overview
+
+A website where writers publish web novels (original or translated) chapter by chapter, and readers read, like and comment on them. Admins moderate content and users and view platform statistics.
+
+## 2. User Roles
+
+| Role | Summary |
+|---|---|
+| Guest | Not signed in. Can browse and read. |
+| Reader | Signed in with Google. Can read, like novels, comment on chapters, view their liked list. |
+| Writer | Same account as Reader, switched to Writer role. Everything a Reader can do, plus create novels and manage chapters of their own novels. |
+| Admin | Moderates novels, chapters, comments and users; views all back-office statistics. |
+
+## 3. Requirement Format
+
+- **req_id** — ordered by importance for building an online novel publishing site (001 = most important).
+- **Priority** — P0 = needed for launch (MVP), P1 = important soon after, P2 = nice to have.
+- **Source** — the original requirement number this came from. `new` = added after review.
+
+### Global conventions
+- **Time zone:** the backend stores and processes all times in **UTC**. The frontend shows every time in **UTC+7 (Asia/Bangkok)**, and every time the user enters is treated as UTC+7 and converted to UTC by the backend.
+
+## 4. Requirements Summary
+
+| req_id | Title | Priority | Source |
+|---|---|---|---|
+| 001 | Web novel publishing website | P0 | 1 |
+| 002 | Sign-up / sign-in with Google OAuth 2.0 + redirect back | P0 | 2.1, 2.2 |
+| 003 | Reader ⇄ Writer role switch; Writer creates novels & adds chapters | P0 | 2.2 |
+| 004 | Chapter upload — Mode 1: manual editor + preview | P0 | 8 |
+| 005 | Chapter upload — Mode 2: multi-file upload + preview & Skip | P0 | 8 |
+| 006 | Chapter reader page | P0 | 4 |
+| 007 | Novel info page | P0 | 4, new |
+| 008 | Home page | P0 | 4 |
+| 009 | Writer: edit & delete own novels and chapters | P0 | new |
+| 010 | Images inside chapters | P0 | 6 |
+| 011 | Novel cover image | P0 | 5 |
+| 012 | Reader: like novels & comment on chapters | P0 | 2.1 |
+| 013 | Admin: moderation, per-novel & site-wide bans | P0 | 2.3, new |
+| 014 | Extensibility: API-first, versioned API, modular apps (non-functional) | P0 | 11 |
+| 015 | Search page | P1 | 4 |
+| 016 | Writer info page | P1 | 4 |
+| 017 | Additional pages (Sign-in, Writer dashboard, Admin dashboard, Settings) | P1 | new |
+| 018 | Edit & delete comments | P1 | new |
+| 019 | Admin: back-office statistics | P1 | 2.3 |
+| 020 | Novel tags & tag filter | P1 | 3 |
+| 021 | Liked novels list | P1 | 10 |
+| 022 | Scheduled chapter publishing | P1 | 9 |
+| 023 | Chapter drafts | P1 | new |
+| 024 | Report content | P1 | new |
+| 025 | Content rating (e.g. 18+) | P2 | new |
+| 026 | Dark / Light theme | P2 | 7 |
+| 027 | Discourage copying on the chapter reader page | P2 | 12 |
+
+---
+
+## 5. Requirements Detail
+
+### req_001 — Web novel publishing website
+**Priority:** P0 · **Source:** 1
+
+The product is a website for publishing web novels. A novel is made of ordered chapters; each novel belongs to one writer.
+
+**Acceptance criteria**
+- Anyone (including guests) can open the site and read published chapters.
+- Novels and chapters are created by writers and shown to readers.
+
+---
+
+### req_002 — Sign-up / sign-in with Google OAuth 2.0 + redirect back
+**Priority:** P0 · **Source:** 2.1, 2.2
+
+- The only sign-up / sign-in method is **Google OAuth 2.0**. There are **no passwords** on the site.
+- The account's **email** comes from the Google account. The site sends no email notifications; admins can view and copy users' emails to contact them (req_017).
+- The same button handles both cases: a new user is signed up, an existing user is signed in.
+- When a guest tries to like or comment (req_012), they are redirected to Google sign-in and, after success, returned to the **same novel page** they came from.
+
+**Acceptance criteria**
+- After Google sign-in, the user lands back on the page that triggered it.
+- Every account has the email from its Google account.
+- No password field exists anywhere on the site.
+
+---
+
+### req_003 — Reader ⇄ Writer role switch; Writer creates novels & adds chapters
+**Priority:** P0 · **Source:** 2.2
+
+- Every signed-in account starts as a **Reader**.
+- From the **Home page**, a signed-in user can switch their role between **Reader** and **Writer** at any time with one click (no extra sign-up).
+- A Writer has every Reader permission (inherits Reader).
+- A Writer can create novels.
+- A Writer can add new chapters to **their own** novels only.
+
+**Acceptance criteria**
+- The role switch is visible on the Home page only to signed-in users, and takes effect immediately.
+- Writer-only features (create novel, upload chapters, Writer dashboard) are available only while the role is Writer (enforced by the backend).
+- Switching back to Reader does not delete the user's novels; they stay published.
+- Admin is not selectable through the switch.
+- A writer cannot add chapters to a novel they do not own (enforced by the backend, not only the UI).
+
+---
+
+### req_004 — Chapter upload — Mode 1: manual editor + preview
+**Priority:** P0 · **Source:** 8
+
+1. Writer enters the chapter title and content.
+2. Writer chooses where images are placed in the content.
+3. Writer clicks Upload → a **preview** shows exactly how the chapter will look on the site.
+4. Writer clicks **Confirm** → the chapter is published.
+
+**Acceptance criteria**
+- Nothing is published without passing through the preview and Confirm.
+- The preview matches the final rendering on the Chapter reader page.
+
+---
+
+### req_005 — Chapter upload — Mode 2: multi-file upload + preview & Skip
+**Priority:** P0 · **Source:** 8
+
+1. Writer uploads one or **multiple** `.txt` or `.docx` files at once. (Legacy `.doc` is not supported — users save as `.docx` first.)
+2. For each file: **file name = chapter title**, **file content = chapter content**.
+3. Before publishing, a preview of every chapter is shown. The writer can check each chapter one by one and **edit** it.
+4. Writer can click **"Skip"** to skip reviewing the remaining chapters and upload all of them immediately.
+5. **Chapter order** of the batch:
+   - **Default:** the order the files were uploaded.
+   - **Alphabetical:** sort by file name (natural sort, so `Ch 2` comes before `Ch 10`).
+   - **Manual:** the writer drags chapters into any order.
+
+**Acceptance criteria**
+- Chapters are published in the order shown in the preview (upload order unless the writer changed it).
+- Only `.txt` and `.docx` files are accepted; other types are rejected with a clear message.
+- Each uploaded file becomes exactly one chapter, titled with its file name (without extension).
+- Edits made in the preview are what gets published.
+- Skip publishes all remaining chapters without further review.
+
+---
+
+### req_006 — Chapter reader page
+**Priority:** P0 · **Source:** 4
+
+- Shows the content of a single chapter, including its images (req_010).
+- Has **previous / next chapter** navigation.
+
+---
+
+### req_007 — Novel info page
+**Priority:** P0 · **Source:** 4, new
+
+Shows:
+- Cover (req_011), title, tags (req_020)
+- Type (e.g. Translated / Original)
+- Related links
+- Illustrator
+- Author name
+- **Status** (ongoing / completed) — new
+- **Synopsis** — new
+- **Chapter list** with links to each chapter — new
+- **For translated novels only** (shown when Type = Translated) — new:
+  - Original title
+  - Original language
+  - Translator (defaults to the writer's display name, editable)
+
+**Acceptance criteria**
+- The translated-novel fields appear on the page only when Type = Translated.
+- When creating / editing a novel, the writer sees these fields only after choosing Type = Translated.
+
+---
+
+### req_008 — Home page
+**Priority:** P0 · **Source:** 4
+
+Sections:
+- Recently updated novels
+- Recommended novels (rules below)
+- Recently updated novels from the signed-in user's liked list (hidden for guests)
+- Reader ⇄ Writer role switch for signed-in users (req_003)
+
+**Recommended novels — selection rules**
+1. Take the **5 novels with the most likes**.
+2. Take the **5 novels with the most reads (views)**, **excluding** any novel already picked in step 1.
+3. Show both groups — up to 10 different novels, no duplicates. Most-liked has priority.
+- Banned / deleted novels and 18+ novels for users who have not confirmed age are excluded.
+
+**How likes and reads are counted for recommendations**
+- **Time window:** rolling **last 30 days** — likes given in the last 30 days and reads in the last 30 days. If fewer than 5 novels qualify in a group, fill the rest from all-time totals.
+- **Reads (views):** one read = one **unique viewer** opening a **chapter**, counted at most **once per 24 hours** per viewer per chapter. A viewer is the signed-in user, or for guests an anonymous browser ID (cookie). A novel's reads = sum of its chapters' reads.
+- **Likes:** one like per user per novel (unlike removes it).
+- **Ties:** the novel with the most recent chapter update ranks higher.
+- **All-time totals** (reads, likes) are also kept and shown on the Novel info page.
+- Rankings are recalculated periodically (e.g. every hour), not on every request.
+
+**Acceptance criteria**
+- A novel in the most-liked group never appears again in the most-read group; the most-read group takes the next novel down the ranking instead.
+- Refreshing the same chapter many times within 24 hours counts as one read.
+
+---
+
+### req_009 — Writer: edit & delete own novels and chapters
+**Priority:** P0 · **Source:** new
+
+- A writer can edit and delete their own novels (info, cover, status, synopsis, …).
+- A writer can edit and delete their own chapters.
+
+**Acceptance criteria**
+- A writer cannot edit or delete another writer's novels or chapters (enforced by the backend).
+- Deleting a novel removes access to all its chapters.
+
+---
+
+### req_010 — Images inside chapters
+**Priority:** P0 · **Source:** 6
+
+- Chapters can contain images.
+- An image is never wider than the screen (it scales down to fit the viewport width).
+- **Upload limits:** formats **JPG, PNG, WebP** only; max **5 MB** per image.
+
+**Acceptance criteria**
+- On any screen size (mobile to desktop), chapter images do not cause horizontal scrolling.
+- Other file types, or images over 5 MB, are rejected with a clear message.
+
+---
+
+### req_011 — Novel cover image
+**Priority:** P0 · **Source:** 5
+
+- A novel can have a cover image.
+- The cover is shown on pages that list novels for selection (Home, Search, Writer info, Liked list) and on the Novel info page.
+- **Upload limits:** formats **JPG, PNG, WebP** only; max **2 MB**; recommended ratio **2:3** (e.g. 600 × 900 px). Covers are shown cropped to 2:3 so all novel cards line up.
+- **Default cover:** if no cover is uploaded, a site-wide placeholder cover is shown.
+
+**Acceptance criteria**
+- Other file types, or covers over 2 MB, are rejected with a clear message.
+- A novel without a cover shows the placeholder everywhere a cover would appear.
+
+---
+
+### req_012 — Reader: like novels & comment on chapters
+**Priority:** P0 · **Source:** 2.1
+
+- A signed-in reader can like a novel (and unlike it).
+- A signed-in reader can comment on a chapter.
+- Guests who try either are sent through req_002.
+
+---
+
+### req_013 — Admin: moderation, per-novel & site-wide bans
+**Priority:** P0 · **Source:** 2.3, new
+
+- An admin can ban or delete **any** novel, or **any** chapter of any novel.
+- An admin can ban a Reader or Writer from **specific** novels. A per-novel ban blocks **both reading and writing**: the user cannot open the novel's chapters, and cannot add chapters, comment on or like that novel.
+- An admin can ban a user **site-wide** (whole account):
+  - The user is signed out and can no longer sign in.
+  - The account's **email is blocklisted**: signing up again with the same Google email is rejected.
+  - The user's novels, chapters and comments are hidden from the site (not deleted, so an unban can restore them).
+- **Ban duration** (both per-novel and site-wide): the admin chooses a duration when banning — a number of days (e.g. 7, 30) or **permanent**.
+  - A timed ban is **lifted automatically** when it expires (times in UTC, shown in UTC+7 — see Global conventions).
+  - A permanent ban stays until an admin lifts it.
+- An admin can lift any ban early (per-novel or site-wide); lifting or expiry of a site-wide ban also removes the email from the blocklist.
+- The banned user sees the ban end date (or "permanent") when they try to sign in or open the novel.
+
+**Acceptance criteria**
+- A banned novel / chapter is not visible to readers.
+- A user banned from a novel cannot read it, add chapters to it, comment on it or like it (enforced by the backend).
+- A site-wide banned user cannot sign in, and a new sign-up with the same email is rejected with a message.
+- A timed ban expires on its own at the end date; the user can then sign in / read the novel again without admin action.
+- Known limitation: a banned person can still sign up with a **different** Google account.
+- Only admins can access these functions.
+
+---
+
+### req_014 — Extensibility: API-first, versioned API, modular apps (non-functional)
+**Priority:** P0 · **Source:** 11
+
+The system must be able to support new features in the future without major rewrites. This is achieved through the following architecture rules:
+
+- **API-first:** the backend exposes a REST API built with **Django REST Framework**; the frontend communicates with the backend **only** through this API.
+- **Versioned API:** all endpoints live under `/api/v1/`. Breaking changes go to a new version (`/api/v2/`) while the old version keeps working.
+- **One Django app per domain:** e.g. `accounts`, `novels`, `chapters`, `comments`, `moderation`, `stats`. Each app owns its models, serializers, views, URLs and tests.
+- **Loose coupling:** apps talk to each other through clear interfaces (services / signals), not by reaching into each other's internals.
+
+**Acceptance criteria**
+- Every endpoint is under `/api/v1/`.
+- No frontend code reads data except through the API.
+- A new feature can be added as a new Django app (plus frontend pages) without changing unrelated apps.
+
+---
+
+### req_015 — Search page
+**Priority:** P1 · **Source:** 4
+
+- Users search novels **by title** (combinable with the tag filter, req_020).
+- **Dictionary search:** the input is split into words; a novel matches if its title contains any of the words.
+  - Thai text has no spaces between words, so both the query and the titles are split into words with a Thai word segmenter (**PyThaiNLP**). English / other text is split on spaces.
+  - Titles are segmented when the novel is saved (stored as search tokens), not on every search.
+- **Ranking:**
+  1. Titles containing **more of the query words** rank higher.
+  2. Among those, titles where the words appear **in the same order and closest together** rank higher.
+
+**Acceptance criteria**
+- Searching `dark magic academy` ranks "Dark Magic Academy" above "Academy of Dark Arts and Magic", which ranks above "Dark Night".
+- Search is case-insensitive.
+- Searching a Thai phrase (e.g. `ระบบเวทมนตร์`) matches titles containing its words (`ระบบ`, `เวทมนตร์`) even without spaces.
+
+---
+
+### req_016 — Writer info page
+**Priority:** P1 · **Source:** 4
+
+- Shows all works by the selected writer.
+
+---
+
+### req_017 — Additional pages
+**Priority:** P1 · **Source:** new
+
+| Page | Content |
+|---|---|
+| Sign-in / Sign-up | "Continue with Google" button (req_002) |
+| Writer dashboard | My novels, create novel, upload chapters (req_004, req_005), scheduled chapters (req_022), drafts (req_023) |
+| Admin dashboard | Moderation (req_013), reports (req_024), statistics (req_019), tag list management (req_020), user list with each user's email (viewable and one-click copy) |
+| Account settings | Profile, email (from Google, read-only), theme (req_026) |
+
+(The Liked list page is covered by req_021.)
+
+---
+
+### req_018 — Edit & delete comments
+**Priority:** P1 · **Source:** new
+
+- Users can edit and delete their own comments.
+- Admins can delete any comment.
+
+---
+
+### req_019 — Admin: back-office statistics
+**Priority:** P1 · **Source:** 2.3
+
+- An admin can view **all** back-office statistics, including at least:
+  - **Website traffic:** number of visits / unique visitors per day, week and month.
+  - **Users by type:** total accounts, and how many are currently Reader, Writer and Admin.
+
+---
+
+### req_020 — Novel tags & tag filter
+**Priority:** P1 · **Source:** 3
+
+- Tags describe **what the novel's content is about** (genre / theme).
+- The **tag list** is managed by **admins** (add / remove tags). Initial tags: `romance`, `comedy`, `glue`, `drama`. (`glue` — Thai slang "กาว": absurd, wildly over-the-top humor.)
+- Writers pick tags for their own novels **only from that list**; only the writer who owns the novel can set its tags.
+- The writer can add or remove tags on a novel, with a **7-day cooldown per novel**.
+- Users can filter novels by tag.
+
+**Acceptance criteria**
+- Writers cannot create new tags; only admins can.
+- Removing a tag from the list removes it from all novels.
+- Only the owner can change a novel's tags.
+- After a tag change, further tag changes on that novel are blocked for 7 days (enforced by the backend); the UI shows when changes are allowed again.
+- Filtering by a tag returns only novels with that tag.
+
+---
+
+### req_021 — Liked novels list
+**Priority:** P1 · **Source:** 10
+
+- A signed-in reader can open a page listing all novels they have liked.
+
+---
+
+### req_022 — Scheduled chapter publishing
+**Priority:** P1 · **Source:** 9
+
+- A writer can upload a chapter and choose when it is published, within **now → 3 days later**.
+- The time is entered as **day offset (+0, +1, +2, +3) + hour + minute**, in **UTC+7**; the backend converts it to UTC (see Global conventions).
+
+**Scheduling a batch (Mode 2 upload, req_005)** — the writer picks one of:
+1. **Publish now** — all chapters are published immediately.
+2. **Same time (default)** — all chapters are published together at one scheduled time.
+3. **Fixed interval** — the first chapter is published at the base time, and each following chapter one interval later.
+   - Input: **base** = day offset + hour + minute (as above), **interval** = a number in **one unit only** — days **or** hours **or** minutes (no mixing, e.g. not "1 day 2 hours").
+   - Interval range: at least 1 unit, at most **2 days / 48 hours / 2880 minutes**.
+   - Example: base = day +0, 17:30; interval = 1 day → chapter 1 today 17:30, chapter 2 tomorrow 17:30, chapter 3 the day after, …
+   - Limited to **max 7 chapters** per batch in this mode.
+   - The now → +3 days limit applies to the **base time**; later chapters may fall after it.
+
+**Acceptance criteria**
+- A scheduled chapter is not visible to readers before its publish time and becomes visible automatically at that time.
+- Base times outside the now → +3 days range are rejected.
+- Fixed interval mode rejects a batch of more than 7 chapters.
+- Fixed interval mode rejects an interval of 0, a mixed-unit interval, or one above 2 days / 48 hours / 2880 minutes.
+- Example: base = day +0, 20:00, interval = 90 minutes → chapters at 20:00, 21:30, 23:00, …
+- Publish now makes every chapter visible immediately.
+- A writer entering 20:00 (UTC+7) sees the chapter published at 20:00 Bangkok time (13:00 UTC in the database).
+
+---
+
+### req_023 — Chapter drafts
+**Priority:** P1 · **Source:** new
+
+- A writer can save a chapter as a draft without publishing it, and publish it later.
+- Drafts are visible only to the owning writer.
+
+---
+
+### req_024 — Report content
+**Priority:** P1 · **Source:** new
+
+- Signed-in users can report a novel, chapter or comment, with a reason.
+- Reports appear in the Admin dashboard for review.
+
+---
+
+### req_025 — Content rating
+**Priority:** P2 · **Source:** new
+
+- A writer marks a novel's content rating (e.g. General / 18+).
+- 18+ novels are labelled and require a one-click confirmation ("I am 18 or older") before reading. No other age verification.
+
+---
+
+### req_026 — Dark / Light theme
+**Priority:** P2 · **Source:** 7
+
+- Users can choose between dark mode and light mode for the website.
+- **Default:** follows the device's system theme until the user picks one.
+- **Saving the choice:** guests — saved in the browser; signed-in users — saved to their account, so it follows them across devices.
+
+**Acceptance criteria**
+- A first-time visitor on a device set to dark mode sees the dark theme.
+- A signed-in user's chosen theme is applied on another device after signing in.
+- No flash of the wrong theme on page load.
+
+---
+
+### req_027 — Discourage copying on the chapter reader page
+**Priority:** P2 · **Source:** 12
+
+- The Chapter reader page **discourages** readers and writers from copying chapter text: text selection, right-click menu, copy shortcuts (Ctrl/Cmd + C) and drag are disabled.
+- This is a deterrent for casual users only. It cannot fully prevent copying (dev tools, the API, screenshots), and the product does not claim it does.
+
+**Acceptance criteria**
+- On the Chapter reader page, users cannot select text or copy it with the mouse, context menu or keyboard shortcuts.
+- Other pages (e.g. Novel info, comments) are not affected.
+
+---
+
+## 6. Open Questions & Suggestions
+
+### Clarifications needed
+None open.
+
+### Suggested changes
+None open.
+
+### Technical implications (new dependencies — need approval per `CLAUDE.md`)
+- Django REST Framework — API layer (req_014).
+- Google OAuth 2.0 library, e.g. `django-allauth` with the Google provider (req_002). Needs a Google Cloud OAuth client ID / secret in `.env`.
+- Background job runner for scheduled publishing, ranking recalculation and ban expiry, e.g. Celery + Redis or a periodic task (req_022, req_008, req_013).
+- `pythainlp` — Thai word segmentation for search (req_015).
+- `python-docx` for `.docx` file upload (req_005).
+- Media storage for images (local volume first, object storage later) and `Pillow` for image validation (req_010, req_011).
+- HTML sanitization for chapter content, e.g. `nh3` (req_004, req_005).
