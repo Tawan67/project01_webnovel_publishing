@@ -208,6 +208,7 @@ When `is_deleted = true`, `body` is `null` (UI shows "Comment deleted").
 |---|---|---|---|
 | GET | `/auth/csrf/` | Public | — |
 | GET | `/auth/google/login/?next=<path>` | Public | 002 |
+| GET | `/auth/google/login/callback/` | Public (Google only) | 002 |
 | POST | `/auth/logout/` | User | 002 |
 | GET | `/me/` | User | 002 |
 | PATCH | `/me/` | User | 026 |
@@ -218,13 +219,18 @@ When `is_deleted = true`, `body` is `null` (UI shows "Comment deleted").
 Sets the `csrftoken` cookie. → **204** (no body)
 
 ### GET `/auth/google/login/?next=/novels/12`
-**Browser navigation, not `fetch`.** Redirects to Google; after success redirects back to `next` (must be a relative path on this site, otherwise `/`).
-- New user → account created with `active_role = READER`.
+**Browser navigation, not `fetch`.** **302** to Google (account chooser); after success redirects back to `next` (must be a relative path on this site such as `/novels/12`, otherwise `/`).
+- New user → account created with `active_role = READER`, `display_name` and `avatar_url` from Google, no usable password.
+- Google email already used by an account → signs into that account (no duplicate).
+- User cancels at Google → redirects to `/signin?error=cancelled`; any other failure (bad / expired state, Google error) → `/signin?error=failed`.
 - Site-wide banned user → redirects to `/banned?until=<ISO datetime or "permanent">`.
 - Blocklisted email on sign-up → redirects to `/banned?reason=email_blocked`.
 
+### GET `/auth/google/login/callback/`
+Google redirects the browser here (`?code=…&state=…`). Never called by the frontend. Register this exact URL as an authorized redirect URI in the Google Cloud OAuth client, e.g. `http://localhost:8080/api/v1/auth/google/login/callback/`.
+
 ### POST `/auth/logout/`
-→ **204**
+→ **204** · **401** `NOT_AUTHENTICATED` (guest)
 
 ### GET `/me/`
 → **200** `Me` · **401** `NOT_AUTHENTICATED` (guest) · **403** `ACCOUNT_BANNED`
@@ -233,7 +239,7 @@ Sets the `csrftoken` cookie. → **204** (no body)
 ```json
 { "display_name": "Tawan T.", "theme": "DARK" }
 ```
-All fields optional. `email` cannot be changed (comes from Google). → **200** `Me`
+All fields optional. Only `display_name` and `theme` can be changed; other fields (`email`, `active_role`, `is_admin`, …) are ignored. → **200** `Me`
 
 ### POST `/me/role/`
 ```json

@@ -235,7 +235,7 @@ Google is always mocked in tests — never call real Google.
 
 | TC | Level | Scenario | Expected |
 |---|---|---|---|
-| TC-014-01 | U | Walk all URL patterns | Every API route starts with `/api/v1/` (except Django admin and allauth callback routes) |
+| TC-014-01 | U | Walk all URL patterns | Every API route starts with `/api/v1/` (except Django admin; the Google callback is under `/api/v1/auth/`) |
 | TC-014-02 | A | Trigger 400, 401, 403, 404, 409 responses (parametrized) | Body shape `{"error": {"code", "message", "details"}}` |
 | TC-014-03 | A | Any list endpoint | Shape `{"count", "next", "previous", "results"}`; `page_size` capped at 50 |
 | TC-014-04 | U | `INSTALLED_APPS` | Contains `accounts`, `novels`, `chapters`, `social`, `moderation`, `stats` |

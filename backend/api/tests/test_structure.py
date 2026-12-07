@@ -3,7 +3,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import URLResolver, get_resolver
 from rest_framework.test import APIClient
 
-# Routes allowed outside /api/v1/. Add the allauth callback prefix here in req_002.
+# Routes allowed outside /api/v1/ (the Google callback lives under /api/v1/auth/).
 NON_API_PREFIXES = ("admin/",)
 
 
