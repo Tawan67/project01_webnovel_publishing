@@ -3,10 +3,14 @@
     {"error": {"code": "...", "message": "...", "details": {...}}}
 """
 
+import logging
+
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.http import Http404
 from rest_framework import exceptions
 from rest_framework.views import exception_handler as drf_exception_handler
+
+from .security import log_security_event
 
 
 class APIError(exceptions.APIException):
@@ -47,11 +51,25 @@ def exception_handler(exc, context):
     if isinstance(exc, exceptions.ValidationError):
         message = "Invalid input."
         details = exc.detail if isinstance(exc.detail, dict) else {"non_field_errors": exc.detail}
+    elif isinstance(exc, exceptions.Throttled):
+        message = "Too many requests. Try again later."
+        details = {"retry_after": int(exc.wait or 0)}
     else:
         message = str(exc.detail)
         details = getattr(exc, "details", {})
 
-    response.data = {"error": {"code": _error_code(exc), "message": message, "details": details}}
+    code = _error_code(exc)
+    if response.status_code in (401, 403, 429):
+        # OWASP A09: record every denied / throttled request.
+        log_security_event(
+            "access_denied" if response.status_code != 429 else "throttled",
+            context.get("request"),
+            level=logging.WARNING,
+            status=response.status_code,
+            code=code,
+        )
+
+    response.data = {"error": {"code": code, "message": message, "details": details}}
     return response
 
 

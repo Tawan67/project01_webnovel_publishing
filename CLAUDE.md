@@ -27,6 +27,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | PostgreSQL | 17 (`postgres:17`) | connected via `psycopg` 3.3.9 (+ `psycopg-binary`) |
 | Gunicorn | 27.0.1 | WSGI server in the container (port 8000) |
 | Django REST Framework | 3.18.3 | API layer under `/api/v1/` |
+| Redis client | redis 8.2.0 | Django `RedisCache` for rate limits / admin lockout when `REDIS_URL` is set |
 | django-allauth | 65.23.1 | Google sign-in only (req_002); pulls in requests, oauthlib, PyJWT, cryptography (all pinned) |
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
@@ -37,7 +38,7 @@ This file holds the project's context and rules. Read it before starting any tas
 - Custom user model `accounts.User` (`AUTH_USER_MODEL`); always reference it via `settings.AUTH_USER_MODEL` / `get_user_model()`.
 - To add any new library, ask first, then add it to `requirements.txt` with a pinned version (`==`).
 - `requirements.txt` must stay UTF-8 (on Windows PowerShell, use `pip freeze | Out-File -Encoding utf8 requirements.txt`, not `>`).
-- Config is read from environment variables (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+- Config is read from environment variables (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DJANGO_SECURE_HTTPS`). With `DJANGO_DEBUG` off, the app refuses to start without `DJANGO_SECRET_KEY` or with `*` in `DJANGO_ALLOWED_HOSTS`. Set `DJANGO_SECURE_HTTPS=1` only in production behind HTTPS: it turns on Secure cookies and HSTS, and trusts `X-Forwarded-Proto`.
 - Google sign-in: only allauth's Google login + callback URLs are mounted (`accounts/urls.py`) — never `include("allauth.urls")` (it would add password login / sign-up pages). Custom behaviour is in `accounts/adapters.py`.
 - `TIME_ZONE = 'UTC'`, `LANGUAGE_CODE = 'en-us'`.
 
@@ -64,8 +65,8 @@ This file holds the project's context and rules. Read it before starting any tas
 - Runs against the full stack from `docker compose up` (`http://localhost:8080`), timezone `Asia/Bangkok`. Override with `E2E_BASE_URL`.
 
 ### Infrastructure
-- `docker-compose.yml` has 3 services: `db` (with healthcheck), `backend`, `frontend`.
-- Only `frontend` is exposed, at **http://localhost:8080** — the backend is reached only through nginx's `/api/`.
+- `docker-compose.yml` has 4 services: `db` (with healthcheck), `redis` (`redis:8.12.1-alpine`, cache only, no persistence), `backend` (gets `REDIS_URL=redis://redis:6379/0`), `frontend`.
+- Only `frontend` is exposed, at **http://localhost:8080** — the backend is reached only through nginx's `/api/` (so `/admin/` is not reachable from outside the compose network). nginx adds the SPA security headers (CSP etc.) in `frontend/nginx.conf`; keep the CSP in sync when the SPA needs a new origin (e.g. images, fonts).
 - DB data lives in the `pgdata` volume.
 
 ---
@@ -191,6 +192,16 @@ npm test
   ```
 - If the project later moves to TypeScript: no `any` (use `unknown` + type guards instead).
 
+### Security (req_028, OWASP Top 10:2025)
+- Every new **write endpoint** goes into `ACCESS_MATRIX` in `api/tests/test_security_access.py` (TC-028-01 fails otherwise), with guest 401 / wrong role 403 / not owner 403 tests.
+- Use the ORM only. `.raw()`, `.extra()`, `cursor()` and `RawSQL()` are blocked by TC-028-09; any exception needs a security review first.
+- Make server-owned fields read-only in serializers. Validate user URLs as `http` / `https` **in the serializer**: DRF drops model `URLValidator`s.
+- Log security events with `api.security.log_security_event(event, request, **fields)`. Log user ids, never emails, tokens or cookies. 401 / 403 / 429 are already logged by the exception handler.
+- Rate limits live in `settings.REST_FRAMEWORK` (`api/throttling.py` uses the `X-Real-IP` that nginx sets). Exempt an endpoint only with a reason (`throttle_classes = []`, like `/health/`).
+- Cache: Redis when `REDIS_URL` is set (docker compose), otherwise per-process memory. In tests the cache is a dummy one, so throttling and the admin lockout are off; their tests switch on `LocMemCache` (and patch `SimpleRateThrottle.THROTTLE_RATES` for throttling). If rate limits ever get in the way of local / E2E testing, raise the rates or disable them for tests — don't remove them.
+- The Django admin login locks an IP out after 5 failed passwords for 15 minutes (`accounts/lockout.py`, `accounts.admin_apps.SecureAdminConfig` replaces `django.contrib.admin`).
+- CI runs `pip-audit` (backend) and `npm audit` (frontend, e2e) and fails on any known vulnerability (TC-028-16).
+
 ---
 
 ## 4. Workflow / Rules
@@ -247,9 +258,9 @@ npm test
 - Jobs:
   | Job | Steps |
   |---|---|
-  | `backend` | Python 3.12 + Postgres 17 service → `pip install` → `manage.py check` → `makemigrations --check --dry-run` → `manage.py test` |
-  | `frontend` | Node 22 → `npm ci` → `npm run lint` → no hardcoded `localhost:8000` in `src/` → `npm test` (Vitest) → `npm run build` |
-  | `e2e` | After the other two pass: writes a throwaway `.env` → `docker compose up -d --build` → waits for `/api/v1/health/` → Playwright (Chromium). On failure: uploads the Playwright report and prints Docker logs |
+  | `backend` | Python 3.12 + Postgres 17 service → `pip install` → `pip-audit` → `manage.py check` → `makemigrations --check --dry-run` → `manage.py test` |
+  | `frontend` | Node 22 → `npm ci` → `npm audit` → `npm run lint` → no hardcoded `localhost:8000` in `src/` → `npm test` (Vitest) → `npm run build` |
+  | `e2e` | After the other two pass: writes a throwaway `.env` → `docker compose up -d --build` → waits for `/api/v1/health/` → `npm ci` + `npm audit` → Playwright (Chromium). On failure: uploads the Playwright report and prints Docker logs |
 - CI uses its own throwaway env values (`DJANGO_SECRET_KEY=ci-insecure-secret`, DB `appdb` / `appuser`); the `e2e` job writes them to a temporary `.env` inside the CI runner. The real `.env` is never committed, and real secrets never go in the workflow file — use GitHub Secrets if a job ever needs one.
 - A red CI blocks merging to `master` (once branch protection is on). Fix the cause; don't disable steps.
 - When new tools are approved, add them to CI in the same change, e.g.:

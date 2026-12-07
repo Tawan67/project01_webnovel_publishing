@@ -4,13 +4,13 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 
 | Phase | Name | Main reqs | Result |
 |---|---|---|---|
-| 1 | Foundation, Auth & basic CRUD | 001, 002, 003, 004, 006, 007, 009, 014 | Sign in, write and read a text-only novel |
+| 1 | Foundation, Auth & basic CRUD | 001, 002, 003, 004, 006, 007, 009, 014, 028 | Sign in, write and read a text-only novel |
 | 2 | Media & bulk upload | 005, 010, 011 | Covers, chapter images, multi-file upload |
 | 3 | Engagement & moderation — **MVP launch** | 008, 012, 013 | All P0 done → public launch |
 | 4 | Discovery & community | 015, 016, 018, 020, 021, 024 | Search, tags, writer pages, liked list, reports |
 | 5 | Writer tools, analytics & polish | 019, 022, 023, 025, 026, 027 | Scheduling, drafts, stats, 18+, theme, copy deterrent |
 
-`017` (additional pages) is built across phases, one page at a time.
+`017` (additional pages) is built across phases, one page at a time. `028` (security baseline) starts in Phase 1 and applies to every later endpoint.
 
 ---
 
@@ -30,6 +30,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 | 001 | The above together = a working publishing site |
 | 008 (part) | Home: "Recently updated" section only |
 | 017 (part) | Sign-in page |
+| 028 | Security baseline (OWASP Top 10:2025) for every endpoint; re-checked at the end of each phase |
 
 **Also:** global UTC storage / UTC+7 display, HTML sanitization of chapter content, frontend routing.
 

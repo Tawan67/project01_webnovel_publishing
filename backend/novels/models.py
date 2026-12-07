@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.validators import URLValidator
 from django.db import models
 
 PLACEHOLDER_COVER_URL = "/static/placeholder-cover.webp"
@@ -86,7 +87,7 @@ class Novel(models.Model):
 class RelatedLink(models.Model):
     novel = models.ForeignKey(Novel, on_delete=models.CASCADE, related_name="related_links")
     label = models.CharField(max_length=100)
-    url = models.URLField(max_length=500)
+    url = models.URLField(max_length=500, validators=[URLValidator(schemes=["http", "https"])])
 
     class Meta:
         ordering = ["id"]

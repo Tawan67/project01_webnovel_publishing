@@ -1,3 +1,4 @@
+from django.core.validators import URLValidator
 from django.db import transaction
 from rest_framework import serializers
 
@@ -7,6 +8,8 @@ from chapters.services import published_chapters
 from .models import Novel, NovelType, RelatedLink, Tag
 
 TRANSLATED_ONLY_FIELDS = ["original_title", "original_language", "translator"]
+SYNOPSIS_MAX_LENGTH = 5000
+RELATED_LINKS_MAX = 10
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -16,6 +19,9 @@ class TagSerializer(serializers.ModelSerializer):
 
 
 class RelatedLinkSerializer(serializers.ModelSerializer):
+    # DRF drops the model's URLValidator and uses its own (which allows ftp://), so restrict here too.
+    url = serializers.URLField(max_length=500, validators=[URLValidator(schemes=["http", "https"])])
+
     class Meta:
         model = RelatedLink
         fields = ["id", "label", "url"]
@@ -30,7 +36,8 @@ class NovelDetailSerializer(serializers.ModelSerializer):
     tag_ids = serializers.PrimaryKeyRelatedField(
         queryset=Tag.objects.all(), many=True, write_only=True, required=False, source="tags"
     )
-    related_links = RelatedLinkSerializer(many=True, required=False)
+    related_links = RelatedLinkSerializer(many=True, required=False, max_length=RELATED_LINKS_MAX)
+    synopsis = serializers.CharField(required=False, allow_blank=True, max_length=SYNOPSIS_MAX_LENGTH)
     chapter_count = serializers.SerializerMethodField()
     tags_changed_at = serializers.SerializerMethodField()
     next_tag_change_at = serializers.SerializerMethodField()

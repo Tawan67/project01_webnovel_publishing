@@ -66,10 +66,19 @@ Every error has the same shape:
 | 409 | `EMAIL_BLOCKED` | Sign-up with a blocklisted email |
 | 413 | `FILE_TOO_LARGE` | Image > 5 MB, cover > 2 MB |
 | 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images) or not `.txt`/`.docx` (chapters) |
+| 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user); `details.retry_after` (seconds) and `Retry-After` header |
+| 500 | `INTERNAL_ERROR` | Unexpected server error; never contains internal details |
 
 - `VALIDATION_ERROR` with a non-field error puts it under `details.non_field_errors`.
 - Other framework errors keep the same shape with DRF's code in upper case, e.g. 405 `METHOD_NOT_ALLOWED`, 415 `UNSUPPORTED_MEDIA_TYPE` (wrong `Content-Type`).
 - A missing CSRF token gives 403 `PERMISSION_DENIED`.
+- Unknown URLs under `/api/` return 404 `NOT_FOUND` in this shape.
+
+### Security (req_028)
+- Rate limits apply to every endpoint except `/health/` (see 429 above). DRF checks sign-in and permissions **before** rate limits, so requests already rejected with 401 / 403 are not counted (they are still logged).
+- Responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` and `Cross-Origin-Opener-Policy: same-origin`.
+- JSON only: there is no browsable API, and requests with `Accept: text/html` still get JSON.
+- No CORS: the API is same-origin only (served through nginx).
 
 ### Auth column legend
 `Public` = anyone · `User` = signed in · `Writer` = signed in with `active_role = WRITER` · `Owner` = Writer who owns the resource · `Admin` = `is_admin = true`.
@@ -321,6 +330,7 @@ Query params (all optional):
 }
 ```
 - Required: `title`, `type`, `status`, `rating`, `author_name`.
+- Limits: `title` ≤ 200, `author_name` ≤ 200, `synopsis` ≤ 5000 characters; at most 10 `related_links`, each `url` must be `http://` or `https://`.
 - `original_*` / `translator` only accepted when `type = TRANSLATED` (`translator` defaults to the writer's `display_name`).
 - Tags set here do **not** start the 7-day cooldown.
 

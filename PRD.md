@@ -62,6 +62,7 @@ A website where writers publish web novels (original or translated) chapter by c
 | 025 | Content rating (e.g. 18+) | P2 | new |
 | 026 | Dark / Light theme | P2 | 7 |
 | 027 | Discourage copying on the chapter reader page | P2 | 12 |
+| 028 | Security baseline — OWASP Top 10:2025 (non-functional) | P0 | new |
 
 ---
 
@@ -451,6 +452,33 @@ The system must be able to support new features in the future without major rewr
 **Acceptance criteria**
 - On the Chapter reader page, users cannot select text or copy it with the mouse, context menu or keyboard shortcuts.
 - Other pages (e.g. Novel info, comments) are not affected.
+
+---
+
+### req_028 — Security baseline: OWASP Top 10:2025 (non-functional)
+**Priority:** P0 · **Source:** new
+
+Every endpoint must follow the rules below. They map to the **OWASP Top 10:2025** categories. New endpoints inherit them through the shared `api/` layer (permissions, error handler, throttling, logging), and the TC-028 tests check them.
+
+| OWASP 2025 | Rule for this site |
+|---|---|
+| **A01 Broken Access Control** | Deny by default: endpoints need sign-in unless they are explicitly public. Every write endpoint checks role and ownership **in the backend**: guest → 401; wrong role / not owner → 403. Clients cannot set server-owned fields (`writer`, `state`, counters, `is_admin`, `active_role` via PATCH, `email`). Hidden content returns 404. Redirects go only to relative paths on this site (req_002). User-entered links are `http` / `https` only. The server never fetches user-supplied URLs, so there is no SSRF surface. |
+| **A02 Security Misconfiguration** | `DEBUG` is off unless `DJANGO_DEBUG=1`, and the app refuses to start without `DJANGO_SECRET_KEY` when `DEBUG` is off. `ALLOWED_HOSTS` comes from env and is never `*`. Security headers are on: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`. The API renders JSON only (no browsable API), unknown API URLs return the JSON error shape (no debug pages), and there is no CORS (same origin only). nginx serves the SPA with a strict Content-Security-Policy (`'self'` only, plus Google avatar images), `frame-ancestors 'none'`, the same headers as above, a `Permissions-Policy`, and `server_tokens off`. |
+| **A03 Software Supply Chain Failures** | Every dependency is pinned (`==` / lockfile) and new ones need approval (`CLAUDE.md`). CI audits dependencies on every push / PR (`pip-audit` for the backend, `npm audit` for frontend and e2e) and fails on any known vulnerability. |
+| **A04 Cryptographic Failures** | Secrets come only from env and are never logged or committed. Google sign-in only, so there are no user passwords to store. In production over HTTPS (`DJANGO_SECURE_HTTPS=1`): `Secure` session and CSRF cookies, HSTS, and `X-Forwarded-Proto` is trusted. Public responses never contain another user's email. |
+| **A05 Injection** | The database is reached only through the Django ORM (parameterised queries); raw SQL (`.raw()`, `.extra()`, `cursor()`, `RawSQL`) is not allowed in app code. Path ids are integer-typed and all input goes through serializers. Injection payloads are stored and returned as plain text. Chapter HTML is sanitised with `nh3` (req_004). |
+| **A06 Insecure Design** | Rate limits: guests 120 requests/min per IP, signed-in users 300/min per user → 429 `THROTTLED`. `/health/` is not limited. Counters live in a shared Redis cache, so the limits hold across backend processes. Input size limits: `synopsis` ≤ 5000 chars, ≤ 10 related links, page size ≤ 50, request body ≤ 2.5 MB (Django default). |
+| **A07 Authentication Failures** | Google OAuth only, with a `state` check; there is no password login. The session key rotates on sign-in (no session fixation). Logout invalidates the session server-side. A deactivated user's existing session stops working. Session cookie: `HttpOnly`, `SameSite=Lax`. The Django admin password login locks an IP out after 5 failed attempts for 15 minutes (429). |
+| **A08 Software or Data Integrity Failures** | Every state-changing request from a signed-in browser needs the CSRF token, and a foreign `Origin` is rejected. Request bodies are JSON or multipart only (no pickle / YAML deserialisation). Database changes go through committed migrations. |
+| **A09 Security Logging and Alerting Failures** | Security events go to the `security` logger (container stdout): sign-in / sign-in failure / sign-out, every 401 / 403 / 429, role switches and novel deletions. Each entry has the user id, client IP, method and path, but never emails, tokens or cookies. Server errors (500) are logged with a traceback. |
+| **A10 Mishandling of Exceptional Conditions** | Unexpected errors return 500 `INTERNAL_ERROR` in the standard error shape, with no stack trace or internal message. Permission checks fail closed (they raise instead of falling through). |
+
+**Acceptance criteria**
+- All TC-028 test cases pass in CI.
+- A new write endpoint cannot be added without being listed in the access-control test matrix (TC-028-01 fails otherwise).
+- `pip-audit` and `npm audit` report no known vulnerabilities when a phase closes.
+
+**Out of scope for now:** TLS termination and HTTPS redirects (handled by the production host / load balancer); log shipping and alerting (logs go to container stdout).
 
 ---
 

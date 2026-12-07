@@ -37,8 +37,12 @@ def start_google_login(client, next_url=None):
 
 def google_sign_in(client, profile, next_url=None):
     """Run login → Google → callback with a faked Google response; returns the callback response."""
-    start = start_google_login(client, next_url)
-    state = parse_qs(urlsplit(start["Location"]).query)["state"][0]
+    return finish_google_login(client, start_google_login(client, next_url), profile)
+
+
+def finish_google_login(client, start_response, profile):
+    """Second half of google_sign_in: Google redirects back to the callback (faked)."""
+    state = parse_qs(urlsplit(start_response["Location"]).query)["state"][0]
 
     def fake_complete_login(adapter, request, app, token, **kwargs):
         return adapter.get_provider().sociallogin_from_response(request, profile)
