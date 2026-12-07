@@ -27,6 +27,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | PostgreSQL | 17 (`postgres:17`) | connected via `psycopg` 3.3.9 (+ `psycopg-binary`) |
 | Gunicorn | 27.0.1 | WSGI server in the container (port 8000) |
 | Django REST Framework | 3.18.3 | API layer under `/api/v1/` |
+| django-allauth | 65.23.1 | Google sign-in only (req_002); pulls in requests, oauthlib, PyJWT, cryptography (all pinned) |
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
 - **All endpoints are DRF views under `/api/v1/`** (req_014). The only one so far is `GET /api/v1/health/`.
@@ -35,7 +36,8 @@ This file holds the project's context and rules. Read it before starting any tas
 - Custom user model `accounts.User` (`AUTH_USER_MODEL`); always reference it via `settings.AUTH_USER_MODEL` / `get_user_model()`.
 - To add any new library, ask first, then add it to `requirements.txt` with a pinned version (`==`).
 - `requirements.txt` must stay UTF-8 (on Windows PowerShell, use `pip freeze | Out-File -Encoding utf8 requirements.txt`, not `>`).
-- Config is read from environment variables (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_*`).
+- Config is read from environment variables (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+- Google sign-in: only allauth's Google login + callback URLs are mounted (`accounts/urls.py`) — never `include("allauth.urls")` (it would add password login / sign-up pages). Custom behaviour is in `accounts/adapters.py`.
 - `TIME_ZONE = 'UTC'`, `LANGUAGE_CODE = 'en-us'`.
 
 ### Frontend (`frontend/`)
@@ -48,7 +50,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | Unit tests | Vitest ^5.1.2 + Testing Library (`@testing-library/react` ^16.3.3, `jest-dom` ^6.9.1) + jsdom ^31.0.1 | config in `vite.config.js` (`test` block), setup in `src/test/setup.js` |
 | Styling | Plain CSS (`App.css`, `index.css`) | **No Tailwind** |
 | Node (build) | 22 (`node:22-alpine`) | |
-| Web server (prod) | nginx:alpine | serves `dist/` and proxies `/api/` → `backend:8000` |
+| Web server (prod) | nginx:alpine | serves `dist/` and proxies `/api/` → `backend:8000` with `Host $http_host` (keeps the port; needed for CSRF and the Google redirect URI) |
 
 - Not Next.js — a plain Vite SPA (no router yet).
 - In dev, Vite proxies `/api` → `http://localhost:8000`.
@@ -229,7 +231,7 @@ npm test
 ### Rules for writing tests
 - Use Django `TestCase` (each test in a rolled-back transaction) and DRF `APIClient` for API tests.
 - Test against PostgreSQL (same as production) — never switch tests to SQLite.
-- **Never call external services.** Mock Google OAuth (allauth callback / social login) in every auth test.
+- **Never call external services.** Mock Google OAuth (allauth callback / social login) in every auth test — use `accounts/tests/google.py` (`google_sign_in()`, `@fake_google_app`).
 - **Time-dependent logic** (schedules, cooldowns, ban expiry, 24 h read de-duplication, 30-day windows): patch `django.utils.timezone.now` to a fixed time; never `sleep`. Check UTC ↔ UTC+7 conversions explicitly.
 - **Files** (covers, images, `.docx`): build small files in memory (Pillow / python-docx) and use `@override_settings(MEDIA_ROOT=<temp dir>)` so nothing is written to the real media folder.
 - **Permissions:** for every write endpoint, test guest (401), wrong role / not owner (403) and the allowed user.
