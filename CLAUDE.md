@@ -29,9 +29,10 @@ This file holds the project's context and rules. Read it before starting any tas
 | Django REST Framework | 3.18.3 | API layer under `/api/v1/` |
 | Redis client | redis 8.2.0 | Django `RedisCache` for rate limits / admin lockout when `REDIS_URL` is set |
 | django-allauth | 65.23.1 | Google sign-in only (req_002); pulls in requests, oauthlib, PyJWT, cryptography (all pinned) |
+| nh3 | 0.3.8 | sanitises chapter HTML (`chapters/sanitize.py`); preview and storage use the same function |
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
-- **All endpoints are DRF views under `/api/v1/`** (req_014). The only one so far is `GET /api/v1/health/`.
+- **All endpoints are DRF views under `/api/v1/`** (req_014).
 - Shared API behaviour lives in `api/`: error format (`api/exceptions.py` — raise an `APIError` subclass for the codes in `API_SPEC.md`), pagination (`api/pagination.py`), session auth that returns 401 to guests (`api/authentication.py`), shared permissions `IsWriter` / `IsOwner` that raise `WRITER_ROLE_REQUIRED` / `NOT_OWNER` (`api/permissions.py`).
 - Apps read each other's data through a `services.py` module (e.g. `chapters/services.py: published_chapters(novel)`), not through each other's models / views.
 - DRF defaults (`settings.REST_FRAMEWORK`): session auth + CSRF, **`IsAuthenticated` unless a view sets `permission_classes`**, JSON only.
@@ -46,15 +47,19 @@ This file holds the project's context and rules. Read it before starting any tas
 | Part | Version | Notes |
 |---|---|---|
 | React / React DOM | ^19.3.1 | |
+| Router | `react-router` ^8.5.3 | `BrowserRouter` in `main.jsx`; routes in `App.jsx` |
 | Vite | ^8.4.0 | + `@vitejs/plugin-react` ^6.3.0 |
 | Language | JavaScript (JSX) | **Not TypeScript** (`@types/react` is only there for editor support) |
 | Linter | oxlint ^1.94.0 | config in `.oxlintrc.json` (plugins: react, oxc) |
 | Unit tests | Vitest ^5.1.2 + Testing Library (`@testing-library/react` ^16.3.3, `jest-dom` ^6.9.1) + jsdom ^31.0.1 | config in `vite.config.js` (`test` block), setup in `src/test/setup.js` |
-| Styling | Plain CSS (`App.css`, `index.css`) | **No Tailwind** |
+| Styling | Tailwind CSS 4.3.5 (`tailwindcss` + `@tailwindcss/vite`) | utility classes in JSX; `src/index.css` holds `@import "tailwindcss";` and the theme (`@theme`). **No other CSS framework / CSS-in-JS** |
 | Node (build) | 22 (`node:22-alpine`) | |
 | Web server (prod) | nginx:alpine | serves `dist/` and proxies `/api/` → `backend:8000` with `Host $http_host` (keeps the port; needed for CSRF and the Google redirect URI) |
 
-- Not Next.js — a plain Vite SPA (no router yet).
+- Not Next.js — a plain Vite SPA. Pages: `/`, `/signin`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/chapters/:id`, `/chapters/:id/edit`.
+- The signed-in user comes from `useAuth()` (`AuthProvider` loads `/me/` once; `me` is `null` for guests). API calls go through `services/api.js` (`apiFetch` adds the CSRF header and throws `ApiError` with `code` / `details`).
+- Chapter HTML is rendered only by `components/ChapterContent.jsx` (preview and reader page share it, req_004). It is already sanitised by the backend; never render other user HTML with `dangerouslySetInnerHTML`.
+- Static files the backend links to (e.g. the placeholder cover `/static/placeholder-cover.webp`) live in `frontend/public/`.
 - In dev, Vite proxies `/api` → `http://localhost:8000`.
 
 ### E2E tests (`e2e/`)
@@ -63,6 +68,8 @@ This file holds the project's context and rules. Read it before starting any tas
 | Playwright | `@playwright/test` ^1.65.2 | Chromium only; config in `e2e/playwright.config.js`; own `package.json` |
 
 - Runs against the full stack from `docker compose up` (`http://localhost:8080`), timezone `Asia/Bangkok`. Override with `E2E_BASE_URL`.
+- Google sign-in is mocked with the backend command `python manage.py e2e_login --email <x>@e2e.test --role WRITER` (prints a session key; only `@e2e.test` addresses are accepted). Use `signIn()` / `api()` from `e2e/support/session.js`; they call it through `docker compose exec`.
+- After the run, `globalTeardown` deletes every `@e2e.test` user and their novels (`e2e_login --cleanup`). Set `E2E_KEEP_DATA=1` to keep them.
 
 ### Infrastructure
 - `docker-compose.yml` has 4 services: `db` (with healthcheck), `redis` (`redis:8.12.1-alpine`, cache only, no persistence), `backend` (gets `REDIS_URL=redis://redis:6379/0`), `frontend`.
@@ -179,6 +186,12 @@ npm test
 - Hooks named `useXxx.js`; other files (utils, api) in `camelCase.js`.
 - Always call the backend with a relative path `/api/...` (never hardcode `http://localhost:8000`).
 - Code must pass `npm run lint` before the work counts as done (`react/rules-of-hooks` is an error).
+- **Styling = Tailwind utility classes** in `className`. Rules:
+  - No new `.css` files per component. The only CSS file is `src/index.css`: `@import "tailwindcss";`, design tokens in `@theme` (colours, fonts), and rare global base styles.
+  - Repeated class groups → extract a component (e.g. `Button.jsx`), not `@apply`.
+  - No `<style>` tags or `style="..."` HTML (e.g. in chapter content): the nginx CSP (`style-src 'self'`) blocks them in production. Avoid React `style={...}` too (it is not blocked, but keep styling in Tailwind); allowed only for truly dynamic values such as a computed width.
+  - Dark mode (req_026, Phase 5) uses Tailwind's `dark:` variant.
+  - Tests never query by Tailwind class names (use role / label, see Testing).
 - Folder structure to use as the project grows:
   ```
   frontend/src/
@@ -228,7 +241,7 @@ npm test
 - Each Django app has a `tests/` package: `<app>/tests/test_<topic>.py` (e.g. `novels/tests/test_tags.py`). Delete the default `tests.py` when creating `tests/`.
 - Tests for shared API behaviour use test-only views in `api/tests/views.py` + `api/tests/urls.py` via `@override_settings(ROOT_URLCONF="api.tests.urls")`.
 - Shared helpers (create user / writer / admin / novel / chapter) in `<app>/tests/factories.py` (users: `accounts/tests/factories.py`, novels / tags: `novels/tests/factories.py`, chapters: `chapters/tests/factories.py`) — plain functions, no extra library unless approved.
-- Frontend unit tests (Vitest): next to the file, `Component.test.jsx`. Use Testing Library queries by role / label (what the user sees), not CSS classes. Mock `fetch` to `/api/v1/...` — unit tests never hit the real backend.
+- Frontend unit tests (Vitest): next to the file, `Component.test.jsx`. Use Testing Library queries by role / label (what the user sees), not CSS classes. Mock `fetch` to `/api/v1/...` — unit tests never hit the real backend: use `mockApi()` / `signedIn()` / `GUEST` from `src/test/mockApi.js`, `renderPage(path)` from `src/test/renderPage.jsx` and data from `src/test/fixtures.js`. Interactions use `fireEvent` (no `user-event` installed).
 - E2E tests (Playwright): `e2e/tests/<feature>.spec.js`. Test title starts with the TC id: `test("TC-010-05 chapter image never wider than the screen", ...)`. Use only test data the test itself creates (via the API), and mock Google sign-in.
 
 ### Linking tests to requirements
@@ -271,4 +284,3 @@ npm test
 
 ## 7. Notes
 - `DEBUG` is enabled only with `DJANGO_DEBUG=1` (off by default).
-- `frontend/src/App.jsx` is still the Vite starter template.
