@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 from rest_framework.throttling import SimpleRateThrottle
 
 from accounts.tests.factories import create_user, create_writer
+from novels.models import Novel
 from novels.tests.factories import create_novel, novel_payload
 
 TEST_RATES = {"anon": "3/min", "user": "5/min"}
@@ -77,6 +78,20 @@ class InputSizeLimitTests(TestCase):
         self.assertEqual(ok.status_code, 201)
         self.assertEqual(too_long.status_code, 400)
         self.assertIn("synopsis", too_long.json()["error"]["details"])
+
+    def test_tc_028_11_chapter_size_limits(self):
+        """TC-028-11: chapter title > 300 or content_html > 200 000 characters → 400 VALIDATION_ERROR."""
+        novel = Novel.objects.get(pk=self.client.post("/api/v1/novels/", novel_payload(), format="json").json()["id"])
+        url = f"/api/v1/novels/{novel.id}/chapters/"
+        ok_content = "<p>" + "a" * (200_000 - 7) + "</p>"
+
+        ok = self.client.post(url, {"title": "t" * 300, "content_html": ok_content}, format="json")
+        long_title = self.client.post(url, {"title": "t" * 301, "content_html": "<p>x</p>"}, format="json")
+        long_content = self.client.post(url, {"title": "x", "content_html": ok_content + "a"}, format="json")
+
+        self.assertEqual(ok.status_code, 201)
+        self.assertIn("title", long_title.json()["error"]["details"])
+        self.assertIn("content_html", long_content.json()["error"]["details"])
 
     def test_tc_028_11_more_than_10_related_links_is_rejected(self):
         """TC-028-11: more than 10 related links → 400 VALIDATION_ERROR."""

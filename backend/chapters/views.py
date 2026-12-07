@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.exceptions import NotOwner
+from api.security import log_security_event
 from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
 from novels.services import mark_published
@@ -124,3 +125,4 @@ class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, chapter):
         chapter.state = ModerationState.DELETED  # soft delete
         chapter.save(update_fields=["state", "updated_at"])
+        log_security_event("chapter_deleted", self.request, chapter_id=chapter.pk, novel_id=chapter.novel_id)

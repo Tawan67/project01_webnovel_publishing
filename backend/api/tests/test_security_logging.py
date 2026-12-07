@@ -9,6 +9,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from accounts.tests.factories import create_user, create_writer
 from accounts.tests.google import CALLBACK_URL, fake_google_app, google_profile, google_sign_in, start_google_login
+from chapters.tests.factories import create_chapter
 from novels.tests.factories import create_novel, novel_payload
 
 
@@ -60,6 +61,17 @@ class SecurityLogTests(TestCase):
 
         self.assertIn(f"novel_deleted", output)
         self.assertIn(f"novel_id={novel.id}", output)
+
+    def test_tc_028_14_chapter_delete_is_logged(self):
+        writer = create_writer()
+        chapter = create_chapter(create_novel(writer), 1)
+        client = APIClient()
+        client.force_login(writer)
+
+        output = self._log(lambda: client.delete(f"/api/v1/chapters/{chapter.id}/"))
+
+        self.assertIn("chapter_deleted", output)
+        self.assertIn(f"chapter_id={chapter.id}", output)
 
     def test_tc_028_14_logout_is_logged(self):
         user = create_user()
