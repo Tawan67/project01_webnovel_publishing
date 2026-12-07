@@ -84,3 +84,12 @@ class UserDetailView(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
     serializer_class = UserSerializer
     queryset = User.objects.all()
+
+
+class CrashView(APIView):
+    """Raises an unexpected error with an internal detail that must not leak (TC-028-15)."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        raise RuntimeError("db password is hunter2")

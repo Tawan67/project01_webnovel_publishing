@@ -50,6 +50,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 025 | Content rating 18+ | 5 |
 | 026 | Dark / Light theme | 5 |
 | 027 | Discourage copying | 5 |
+| 028 | Security baseline (OWASP Top 10:2025) | 1 (applies to all later phases) |
 
 ---
 
@@ -382,3 +383,31 @@ Google is always mocked in tests — never call real Google.
 | TC-027-02 | E | Reader page: right-click, drag text | Context menu and drag blocked |
 | TC-027-03 | E | Novel info page and comments | Text still selectable and copyable |
 | TC-027-04 | M | Copy via dev tools | Still possible — expected limitation, not a bug |
+
+---
+
+## req_028 — Security baseline (OWASP Top 10:2025)
+
+| TC | Level | OWASP | Scenario | Expected |
+|---|---|---|---|---|
+| TC-028-01 | A | A01 | Every write endpoint as guest / wrong role / non-owner (matrix); the matrix lists every write route found in the URL config | 401 / 403 `WRITER_ROLE_REQUIRED` / 403 `NOT_OWNER`; a write route missing from the matrix fails the test |
+| TC-028-02 | A | A01 | Send server-owned fields (`writer`, `state`, `total_likes`, `is_admin`, `email`, `active_role` on `PATCH /me/`) | Ignored; values unchanged |
+| TC-028-03 | A | A01 | Related link with `javascript:`, `data:`, `file:` or `ftp:` URL | 400 `VALIDATION_ERROR` |
+| TC-028-04 | A | A02 | Any API response | Has `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` |
+| TC-028-05 | A | A02 | Unknown URL under `/api/`; request with `Accept: text/html` | JSON 404 `NOT_FOUND`; JSON response, never an HTML page |
+| TC-028-06 | U | A02 | Start with `DJANGO_DEBUG=0` and no `DJANGO_SECRET_KEY` | Startup fails (`ImproperlyConfigured`) |
+| TC-028-07 | A | A04 | Public novel detail; another user's data | `writer` has only `id`, `display_name`, `avatar_url` (no email) |
+| TC-028-08 | A | A05 | SQL injection payloads in path, query params and JSON body | No 500; payload stored / returned as plain text; ids in the path → 404; tables intact |
+| TC-028-09 | U | A05 | Scan app code (not migrations / tests) | No `.raw(`, `.extra(`, `cursor(`, `RawSQL(` |
+| TC-028-10 | A | A06 | Guest over the per-minute limit; another IP; health check | 429 `THROTTLED` with `details.retry_after` and `Retry-After` header; other IP not affected; `/health/` never limited |
+| TC-028-11 | A | A06 | `synopsis` > 5000 chars; > 10 related links | 400 `VALIDATION_ERROR` |
+| TC-028-12 | A | A07 | Sign in with Google; reuse old session after logout; deactivate a signed-in user | Session key changes on sign-in; old session → 401; deactivated user → 401 |
+| TC-028-13 | A | A07 | Cookies from `/auth/csrf/` and sign-in | `sessionid`: `HttpOnly`, `SameSite=Lax`; `csrftoken`: `SameSite=Lax`, readable by JS |
+| TC-028-14 | A | A09 | 401 / 403 / 429, sign-in, sign-out, role switch, novel delete | `security` log entry with event, user id, IP, method, path; no email in the log |
+| TC-028-15 | A | A10 | A view raises an unexpected exception | 500 `INTERNAL_ERROR` in the error shape; no stack trace or internal message in the body |
+| TC-028-16 | CI | A03 | `pip-audit -r backend/requirements.txt` (backend job), `npm audit` (frontend and e2e jobs) | No known vulnerabilities; otherwise the job fails |
+| TC-028-17 | A | A07 | 5 wrong passwords on `/admin/login/` from one IP, then the right password; another IP | 6th attempt → 429 even with the right password; other IP can still sign in; lockout logged |
+| TC-028-18 | E | A02 | Load the SPA through nginx | `Content-Security-Policy` (with `frame-ancestors 'none'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` present; page renders with no CSP violations; `Server` header has no nginx version |
+| TC-028-19 | U | A06 | Settings with `REDIS_URL` set / not set | Default cache is Redis / local memory |
+
+Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `state` (callback tests in req_002), CSRF (TC-G-04), password URLs absent (TC-002-09).

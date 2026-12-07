@@ -2,6 +2,7 @@ from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
 from api.permissions import IsOwner, IsWriter
+from api.security import log_security_event
 
 from .models import ModerationState, Novel
 from .serializers import NovelDetailSerializer
@@ -46,3 +47,4 @@ class NovelDetailView(generics.RetrieveUpdateDestroyAPIView):
         # Soft delete: the row stays for moderation; the novel and its chapters become 404.
         novel.state = ModerationState.DELETED
         novel.save(update_fields=["state", "updated_at"])
+        log_security_event("novel_deleted", self.request, novel_id=novel.pk)

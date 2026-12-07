@@ -6,6 +6,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.security import log_security_event
+
 from .serializers import MeSerializer, RoleSerializer
 
 
@@ -40,5 +42,7 @@ class RoleView(APIView):
     def post(self, request):
         serializer = RoleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        old_role = request.user.active_role
         request.user.switch_role(serializer.validated_data["role"])
+        log_security_event("role_switch", request, old=old_role, new=request.user.active_role)
         return Response(MeSerializer(request.user).data)
