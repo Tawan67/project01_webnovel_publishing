@@ -174,7 +174,7 @@ Google is always mocked in tests — never call real Google.
 | TC-009-01 | A | Owner `PATCH /novels/{id}/` | 200, fields updated |
 | TC-009-02 | A | `PATCH` with `related_links` | Whole list replaced |
 | TC-009-03 | A | Non-owner `PATCH` / `DELETE` novel | 403 `NOT_OWNER` |
-| TC-009-04 | A | Owner `DELETE /novels/{id}/` | 204; novel and all its chapters → 404 for others; DB rows kept (`state = DELETED`) |
+| TC-009-04 | A | Owner `DELETE /novels/{id}/` | 204; novel, its chapter list and all its chapters → 404 for others; DB rows kept (`state = DELETED`) |
 | TC-009-05 | A | Owner / non-owner `PATCH` and `DELETE` a chapter | 200, 204 / 403 |
 
 ## req_010 — Images inside chapters

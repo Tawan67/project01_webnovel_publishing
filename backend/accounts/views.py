@@ -6,7 +6,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import MeSerializer
+from .serializers import MeSerializer, RoleSerializer
 
 
 class CsrfView(APIView):
@@ -32,3 +32,13 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class RoleView(APIView):
+    """POST /me/role/ — switch between READER and WRITER (req_003). Admin is not selectable."""
+
+    def post(self, request):
+        serializer = RoleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request.user.switch_role(serializer.validated_data["role"])
+        return Response(MeSerializer(request.user).data)

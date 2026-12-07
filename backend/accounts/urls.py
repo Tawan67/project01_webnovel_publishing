@@ -13,4 +13,5 @@ urlpatterns = [
     #   auth/google/login/callback/  → Google redirects back here
     path("auth/", include(default_urlpatterns(GoogleProvider))),
     path("me/", views.MeView.as_view(), name="me"),
+    path("me/role/", views.RoleView.as_view(), name="me-role"),
 ]

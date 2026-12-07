@@ -31,7 +31,8 @@ This file holds the project's context and rules. Read it before starting any tas
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
 - **All endpoints are DRF views under `/api/v1/`** (req_014). The only one so far is `GET /api/v1/health/`.
-- Shared API behaviour lives in `api/`: error format (`api/exceptions.py` — raise an `APIError` subclass for the codes in `API_SPEC.md`), pagination (`api/pagination.py`), session auth that returns 401 to guests (`api/authentication.py`).
+- Shared API behaviour lives in `api/`: error format (`api/exceptions.py` — raise an `APIError` subclass for the codes in `API_SPEC.md`), pagination (`api/pagination.py`), session auth that returns 401 to guests (`api/authentication.py`), shared permissions `IsWriter` / `IsOwner` that raise `WRITER_ROLE_REQUIRED` / `NOT_OWNER` (`api/permissions.py`).
+- Apps read each other's data through a `services.py` module (e.g. `chapters/services.py: published_chapters(novel)`), not through each other's models / views.
 - DRF defaults (`settings.REST_FRAMEWORK`): session auth + CSRF, **`IsAuthenticated` unless a view sets `permission_classes`**, JSON only.
 - Custom user model `accounts.User` (`AUTH_USER_MODEL`); always reference it via `settings.AUTH_USER_MODEL` / `get_user_model()`.
 - To add any new library, ask first, then add it to `requirements.txt` with a pinned version (`==`).
@@ -215,7 +216,7 @@ npm test
 ### Where tests live
 - Each Django app has a `tests/` package: `<app>/tests/test_<topic>.py` (e.g. `novels/tests/test_tags.py`). Delete the default `tests.py` when creating `tests/`.
 - Tests for shared API behaviour use test-only views in `api/tests/views.py` + `api/tests/urls.py` via `@override_settings(ROOT_URLCONF="api.tests.urls")`.
-- Shared helpers (create user / writer / admin / novel / chapter) in `<app>/tests/factories.py` (users: `accounts/tests/factories.py`) — plain functions, no extra library unless approved.
+- Shared helpers (create user / writer / admin / novel / chapter) in `<app>/tests/factories.py` (users: `accounts/tests/factories.py`, novels / tags: `novels/tests/factories.py`, chapters: `chapters/tests/factories.py`) — plain functions, no extra library unless approved.
 - Frontend unit tests (Vitest): next to the file, `Component.test.jsx`. Use Testing Library queries by role / label (what the user sees), not CSS classes. Mock `fetch` to `/api/v1/...` — unit tests never hit the real backend.
 - E2E tests (Playwright): `e2e/tests/<feature>.spec.js`. Test title starts with the TC id: `test("TC-010-05 chapter image never wider than the screen", ...)`. Use only test data the test itself creates (via the API), and mock Google sign-in.
 
