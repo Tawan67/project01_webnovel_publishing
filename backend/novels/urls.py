@@ -1,2 +1,9 @@
 # Routes for this app. Included under /api/v1/ by api/urls.py.
-urlpatterns = []
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("novels/", views.NovelCreateView.as_view(), name="novel-create"),
+    path("novels/<int:pk>/", views.NovelDetailView.as_view(), name="novel-detail"),
+]

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import User
+from .models import Role, User
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -20,3 +20,15 @@ class MeSerializer(serializers.ModelSerializer):
             "date_joined",
         ]
         read_only_fields = [f for f in fields if f not in ("display_name", "theme")]
+
+
+class UserPublicSerializer(serializers.ModelSerializer):
+    """`UserPublic` object in API_SPEC.md."""
+
+    class Meta:
+        model = User
+        fields = ["id", "display_name", "avatar_url"]
+
+
+class RoleSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=Role.choices)

@@ -120,7 +120,7 @@ Every error has the same shape:
   "last_published_at": "2026-12-07T11:30:00Z"
 }
 ```
-`cover_url` is always set; it points to the placeholder cover when the novel has none.
+`cover_url` is always set; it points to the placeholder cover (`/static/placeholder-cover.webp`) when the novel has none. Until cover upload (req_011, Phase 2) every novel returns the placeholder.
 
 ### NovelDetail
 NovelCard fields, plus:
@@ -142,7 +142,7 @@ NovelCard fields, plus:
 }
 ```
 - `original_title`, `original_language`, `translator` are `null` when `type = ORIGINAL`.
-- `is_liked` is `null` for guests.
+- `is_liked` is `null` for guests (always `false` for signed-in users until likes arrive in Phase 3).
 - `tags_changed_at` / `next_tag_change_at` are returned only when `is_owner = true` (otherwise `null`).
 
 ### ChapterListItem
@@ -245,7 +245,7 @@ All fields optional. Only `display_name` and `theme` can be changed; other field
 ```json
 { "role": "WRITER" }
 ```
-`role`: `READER` or `WRITER`. → **200** `Me`
+`role`: `READER` or `WRITER`. → **200** `Me` · **400** `VALIDATION_ERROR` (any other value, e.g. `ADMIN`) · **401** guest
 
 ### POST `/me/age-confirmation/`
 No body. Sets `age_confirmed = true`. → **200** `Me`
@@ -324,17 +324,20 @@ Query params (all optional):
 - `original_*` / `translator` only accepted when `type = TRANSLATED` (`translator` defaults to the writer's `display_name`).
 - Tags set here do **not** start the 7-day cooldown.
 
-→ **201** `NovelDetail` · **403** `WRITER_ROLE_REQUIRED`
+- `tag_ids` must exist (unknown id → 400). `writer`, counters and `state` are read-only.
+
+→ **201** `NovelDetail` · **400** `VALIDATION_ERROR` · **401** guest · **403** `WRITER_ROLE_REQUIRED`
 
 ### GET `/novels/{id}/`
-→ **200** `NovelDetail` · **404** · **403** `NOVEL_BANNED_FOR_USER`
+→ **200** `NovelDetail` · **404** (also when `state` is BANNED / DELETED) · **403** `NOVEL_BANNED_FOR_USER`
 
 ### PATCH `/novels/{id}/`
-Same fields as POST except `tag_ids` (use `/tags/`). All optional. `related_links`, if sent, replaces the whole list.
-→ **200** `NovelDetail` · **403** `NOT_OWNER`
+Same fields as POST except `tag_ids` (use `/tags/`; sending it → 400). All optional. `related_links`, if sent, replaces the whole list. Changing `type` to ORIGINAL clears the translated-only fields; changing it to TRANSLATED without a `translator` sets the writer's `display_name`.
+The owner must be in the Writer role: an owner who switched back to Reader gets 403 `WRITER_ROLE_REQUIRED` (their novels stay public).
+→ **200** `NovelDetail` · **401** guest · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` · **404**
 
 ### DELETE `/novels/{id}/`
-→ **204** (soft delete: `state = DELETED`; all chapters become hidden)
+→ **204** (soft delete: `state = DELETED`; all chapters become hidden) · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER`
 
 ### PUT `/novels/{id}/cover/`
 `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 2 MB). Stored cropped to 2:3.
@@ -361,8 +364,8 @@ Replaces the novel's tags. Tag ids must exist in the admin-managed list.
 → **200** · **409** `TAG_COOLDOWN`
 
 ### GET `/novels/{id}/chapters/`
-Query: `?include=all` (owner only) adds DRAFT and SCHEDULED chapters.
-→ **200** `ChapterListItem[]` (not paginated, ordered by `position`)
+Query: `?include=all` (owner only; ignored for others) adds DRAFT and SCHEDULED chapters. Banned / deleted chapters are never listed.
+→ **200** `ChapterListItem[]` (not paginated, ordered by `position`) · **404** novel hidden or missing
 
 ### GET `/tags/`
 → **200** `Tag[]`

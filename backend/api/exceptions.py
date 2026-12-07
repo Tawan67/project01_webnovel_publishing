@@ -53,3 +53,15 @@ def exception_handler(exc, context):
 
     response.data = {"error": {"code": _error_code(exc), "message": message, "details": details}}
     return response
+
+
+class WriterRoleRequired(APIError):
+    status_code = 403
+    default_code = "WRITER_ROLE_REQUIRED"
+    default_detail = "Switch to the Writer role to do this."
+
+
+class NotOwner(APIError):
+    status_code = 403
+    default_code = "NOT_OWNER"
+    default_detail = "You are not the owner of this item."

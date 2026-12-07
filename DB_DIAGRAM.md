@@ -367,6 +367,8 @@ StatsService ..> User : uses
 
 - **Times:** every `datetime` is stored in UTC; the frontend converts to/from UTC+7.
 - **User** is the custom user model `accounts.User` (`AUTH_USER_MODEL`), built on Django's `AbstractBaseUser` + `PermissionsMixin`, so it also has `password`, `last_login`, `is_superuser`, `groups` and `user_permissions`. `email` is the username. Google users get an unusable password; `password` and `is_staff` are only for the Django admin site (`createsuperuser`), separate from the app's `is_admin`.
+- **Foreign keys:** `Novel.writer` → User (the owner, `PROTECT`), `RelatedLink.novel`, `Chapter.novel` (`CASCADE`, but novels are only soft-deleted). `ModerationState` lives in `novels.models` and is shared with `chapters`.
+- **Novel.cover** and **Novel.title_tokens** are added with their features (Phase 2 / Phase 4); until then `cover_url()` returns the placeholder.
 - **User.active_role** is READER or WRITER (switchable from Home). Admin is a separate flag `is_admin`, so it cannot be switched on by the user.
 - **SocialAccount** comes from django-allauth (Google provider); no password field. allauth also adds `EmailAddress`, `SocialApp` and `SocialToken` tables (unused: the Google app is configured from env, tokens are not stored).
 - **Like** is unique per (user, novel).
