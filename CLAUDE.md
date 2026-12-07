@@ -26,10 +26,14 @@ This file holds the project's context and rules. Read it before starting any tas
 | Django | 6.1.4 | project = `config`, main app = `api` |
 | PostgreSQL | 17 (`postgres:17`) | connected via `psycopg` 3.3.9 (+ `psycopg-binary`) |
 | Gunicorn | 27.0.1 | WSGI server in the container (port 8000) |
+| Django REST Framework | 3.18.3 | API layer under `/api/v1/` |
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
-- **Django REST Framework is not installed yet.** The only API endpoint is `GET /api/health/` (plain `JsonResponse`).
-- To add DRF or any new library, ask first, then add it to `requirements.txt` with a pinned version (`==`).
+- **All endpoints are DRF views under `/api/v1/`** (req_014). The only one so far is `GET /api/v1/health/`.
+- Shared API behaviour lives in `api/`: error format (`api/exceptions.py` — raise an `APIError` subclass for the codes in `API_SPEC.md`), pagination (`api/pagination.py`), session auth that returns 401 to guests (`api/authentication.py`).
+- DRF defaults (`settings.REST_FRAMEWORK`): session auth + CSRF, **`IsAuthenticated` unless a view sets `permission_classes`**, JSON only.
+- Custom user model `accounts.User` (`AUTH_USER_MODEL`); always reference it via `settings.AUTH_USER_MODEL` / `get_user_model()`.
+- To add any new library, ask first, then add it to `requirements.txt` with a pinned version (`==`).
 - `requirements.txt` must stay UTF-8 (on Windows PowerShell, use `pip freeze | Out-File -Encoding utf8 requirements.txt`, not `>`).
 - Config is read from environment variables (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_*`).
 - `TIME_ZONE = 'UTC'`, `LANGUAGE_CODE = 'en-us'`.
@@ -145,8 +149,8 @@ npm test
 ### Backend (Python / Django)
 - Follow PEP 8; use double quotes `"..."`.
 - Business logic lives in apps (`api/` or a new app) — `config/` holds only settings / urls / wsgi / asgi.
-- Put app URLs in `api/urls.py` and `include()` them from `config/urls.py` (don't put every path in `config/urls.py`).
-- All endpoints start with `/api/` (nginx proxies only this path).
+- Each domain app has its own `urls.py`; `api/urls.py` includes them all, and `config/urls.py` mounts `api.urls` at `/api/v1/` (don't put app paths in `config/urls.py`).
+- All endpoints start with `/api/v1/` (nginx proxies only `/api/`).
 - After changing `models.py`, run `makemigrations` and commit the migration files every time.
 - Never edit a migration that has already been committed — create a new one.
 - Use the Django ORM; avoid raw SQL unless necessary.
@@ -154,7 +158,13 @@ npm test
   ```
   backend/
   ├── config/        # settings.py, urls.py, wsgi.py, asgi.py
-  ├── api/           # models.py, views.py, urls.py, admin.py, tests.py, migrations/
+  ├── api/           # shared API layer: urls.py (/api/v1/ root), exceptions.py, pagination.py, authentication.py, views.py (health)
+  ├── accounts/      # User, auth, /me/          ┐
+  ├── novels/        # Novel, Tag, RelatedLink   │ one app per domain (req_014):
+  ├── chapters/      # Chapter, images, batches  │ models.py, urls.py, admin.py,
+  ├── social/        # Like, Comment             │ tests/, migrations/
+  ├── moderation/    # Ban, BlockedEmail, Report │
+  ├── stats/         # reads, visits, rankings   ┘
   ├── manage.py
   └── requirements.txt
   ```
@@ -202,7 +212,8 @@ npm test
 
 ### Where tests live
 - Each Django app has a `tests/` package: `<app>/tests/test_<topic>.py` (e.g. `novels/tests/test_tags.py`). Delete the default `tests.py` when creating `tests/`.
-- Shared helpers (create user / writer / admin / novel / chapter) in `<app>/tests/factories.py` — plain functions, no extra library unless approved.
+- Tests for shared API behaviour use test-only views in `api/tests/views.py` + `api/tests/urls.py` via `@override_settings(ROOT_URLCONF="api.tests.urls")`.
+- Shared helpers (create user / writer / admin / novel / chapter) in `<app>/tests/factories.py` (users: `accounts/tests/factories.py`) — plain functions, no extra library unless approved.
 - Frontend unit tests (Vitest): next to the file, `Component.test.jsx`. Use Testing Library queries by role / label (what the user sees), not CSS classes. Mock `fetch` to `/api/v1/...` — unit tests never hit the real backend.
 - E2E tests (Playwright): `e2e/tests/<feature>.spec.js`. Test title starts with the TC id: `test("TC-010-05 chapter image never wider than the screen", ...)`. Use only test data the test itself creates (via the API), and mock Google sign-in.
 
@@ -235,7 +246,7 @@ npm test
   |---|---|
   | `backend` | Python 3.12 + Postgres 17 service → `pip install` → `manage.py check` → `makemigrations --check --dry-run` → `manage.py test` |
   | `frontend` | Node 22 → `npm ci` → `npm run lint` → no hardcoded `localhost:8000` in `src/` → `npm test` (Vitest) → `npm run build` |
-  | `e2e` | After the other two pass: writes a throwaway `.env` → `docker compose up -d --build` → waits for `/api/health/` → Playwright (Chromium). On failure: uploads the Playwright report and prints Docker logs |
+  | `e2e` | After the other two pass: writes a throwaway `.env` → `docker compose up -d --build` → waits for `/api/v1/health/` → Playwright (Chromium). On failure: uploads the Playwright report and prints Docker logs |
 - CI uses its own throwaway env values (`DJANGO_SECRET_KEY=ci-insecure-secret`, DB `appdb` / `appuser`); the `e2e` job writes them to a temporary `.env` inside the CI runner. The real `.env` is never committed, and real secrets never go in the workflow file — use GitHub Secrets if a job ever needs one.
 - A red CI blocks merging to `master` (once branch protection is on). Fix the cause; don't disable steps.
 - When new tools are approved, add them to CI in the same change, e.g.:

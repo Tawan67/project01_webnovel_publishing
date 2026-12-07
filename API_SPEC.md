@@ -26,7 +26,7 @@ Based on PRD v0.9 and `DB_DIAGRAM.md`. This is the contract between frontend and
 - Schedule inputs are **relative to now in UTC+7**: `{"day_offset": 1, "hour": 20, "minute": 0}` = tomorrow 20:00 Bangkok time. The backend converts to UTC.
 
 ### Pagination
-List endpoints accept `?page=1&page_size=20` (max `page_size` = 50) and return:
+List endpoints accept `?page=1&page_size=20` (default 20, max `page_size` = 50; larger values are capped) and return the shape below. `next` / `previous` are relative paths:
 ```json
 {
   "count": 134,
@@ -66,6 +66,10 @@ Every error has the same shape:
 | 409 | `EMAIL_BLOCKED` | Sign-up with a blocklisted email |
 | 413 | `FILE_TOO_LARGE` | Image > 5 MB, cover > 2 MB |
 | 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images) or not `.txt`/`.docx` (chapters) |
+
+- `VALIDATION_ERROR` with a non-field error puts it under `details.non_field_errors`.
+- Other framework errors keep the same shape with DRF's code in upper case, e.g. 405 `METHOD_NOT_ALLOWED`, 415 `UNSUPPORTED_MEDIA_TYPE` (wrong `Content-Type`).
+- A missing CSRF token gives 403 `PERMISSION_DENIED`.
 
 ### Auth column legend
 `Public` = anyone · `User` = signed in · `Writer` = signed in with `active_role = WRITER` · `Owner` = Writer who owns the resource · `Admin` = `is_admin = true`.
@@ -713,4 +717,4 @@ Removes the tag from all novels. → **204**
 
 ### GET `/health/` · Public
 → **200** `{ "status": "ok" }`
-(Currently served at `/api/health/`; move to `/api/v1/health/` when DRF is added.)
+No authentication. Used by CI to wait for the stack (`/api/v1/health/`).

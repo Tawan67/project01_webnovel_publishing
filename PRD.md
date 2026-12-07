@@ -286,7 +286,7 @@ The system must be able to support new features in the future without major rewr
 
 - **API-first:** the backend exposes a REST API built with **Django REST Framework**; the frontend communicates with the backend **only** through this API.
 - **Versioned API:** all endpoints live under `/api/v1/`. Breaking changes go to a new version (`/api/v2/`) while the old version keeps working.
-- **One Django app per domain:** e.g. `accounts`, `novels`, `chapters`, `comments`, `moderation`, `stats`. Each app owns its models, serializers, views, URLs and tests.
+- **One Django app per domain:** e.g. `accounts`, `novels`, `chapters`, `social` (likes & comments), `moderation`, `stats`. Each app owns its models, serializers, views, URLs and tests.
 - **Loose coupling:** apps talk to each other through clear interfaces (services / signals), not by reaching into each other's internals.
 
 **Acceptance criteria**

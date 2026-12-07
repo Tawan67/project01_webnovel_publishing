@@ -18,6 +18,7 @@ class User {
   +Theme theme
   +bool age_confirmed
   +bool is_active
+  +bool is_staff
   +datetime date_joined
   +switch_role(role) void
   +is_writer() bool
@@ -365,6 +366,7 @@ StatsService ..> User : uses
 ## Design notes
 
 - **Times:** every `datetime` is stored in UTC; the frontend converts to/from UTC+7.
+- **User** is the custom user model `accounts.User` (`AUTH_USER_MODEL`), built on Django's `AbstractBaseUser` + `PermissionsMixin`, so it also has `password`, `last_login`, `is_superuser`, `groups` and `user_permissions`. `email` is the username. Google users get an unusable password; `password` and `is_staff` are only for the Django admin site (`createsuperuser`), separate from the app's `is_admin`.
 - **User.active_role** is READER or WRITER (switchable from Home). Admin is a separate flag `is_admin`, so it cannot be switched on by the user.
 - **SocialAccount** comes from django-allauth (Google provider); no password field.
 - **Like** is unique per (user, novel).
