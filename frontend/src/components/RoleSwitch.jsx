@@ -1,0 +1,47 @@
+import { useState } from "react";
+import { useAuth } from "../hooks/useAuth.js";
+import { switchRole } from "../services/account.js";
+
+const ROLES = [
+  { value: "READER", label: "Reader" },
+  { value: "WRITER", label: "Writer" },
+];
+
+/** Reader ⇄ Writer switch (req_003). Updates the signed-in user in place — no page reload. */
+export default function RoleSwitch() {
+  const { me, setMe } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!me) return null;
+
+  async function choose(role) {
+    if (role === me.active_role || busy) return;
+    setBusy(true);
+    try {
+      setMe(await switchRole(role));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div role="group" aria-label="Role" className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
+      {ROLES.map(({ value, label }) => {
+        const active = me.active_role === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={active}
+            disabled={busy}
+            onClick={() => choose(value)}
+            className={`rounded px-3 py-1 text-sm font-medium ${
+              active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

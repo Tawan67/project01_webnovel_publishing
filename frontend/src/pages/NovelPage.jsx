@@ -1,0 +1,119 @@
+import { Link, useNavigate, useParams } from "react-router";
+import Button from "../components/Button.jsx";
+import { buttonClasses } from "../components/buttonClasses.js";
+import PageState from "../components/PageState.jsx";
+import { useApi } from "../hooks/useApi.js";
+import { useAuth } from "../hooks/useAuth.js";
+import { deleteNovel, getNovel, getNovelChapters } from "../services/novels.js";
+import { formatDate } from "../utils/formatDate.js";
+
+const LABELS = { ORIGINAL: "Original", TRANSLATED: "Translated", ONGOING: "Ongoing", COMPLETED: "Completed" };
+
+function Field({ label, value }) {
+  if (!value) return null;
+  return (
+    <div>
+      <dt className="text-sm text-slate-500">{label}</dt>
+      <dd className="text-slate-900">{value}</dd>
+    </div>
+  );
+}
+
+export default function NovelPage() {
+  const { novelId } = useParams();
+  const { me } = useAuth();
+  const navigate = useNavigate();
+  const { data, error, loading } = useApi(
+    () => Promise.all([getNovel(novelId), getNovelChapters(novelId)]),
+    `novel:${novelId}`,
+  );
+  if (loading || error) return <PageState loading={loading} error={error} />;
+
+  const [novel, chapters] = data;
+  const canManage = novel.is_owner && me?.active_role === "WRITER";
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete "${novel.title}" and all its chapters?`)) return;
+    await deleteNovel(novel.id);
+    navigate("/");
+  }
+
+  return (
+    <article className="space-y-8">
+      <div className="flex flex-col gap-6 sm:flex-row">
+        <img src={novel.cover_url} alt="" className="h-60 w-44 flex-none rounded-lg object-cover shadow" />
+        <div className="min-w-0 flex-1 space-y-4">
+          <h1 className="text-3xl font-bold text-slate-900">{novel.title}</h1>
+          {novel.tags.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="Tags">
+              {novel.tags.map((tag) => (
+                <li key={tag.id} className="rounded-full bg-brand-50 px-3 py-0.5 text-sm text-brand-700">{tag.name}</li>
+              ))}
+            </ul>
+          )}
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Field label="Author" value={novel.author_name} />
+            <Field label="Illustrator" value={novel.illustrator} />
+            <Field label="Type" value={LABELS[novel.type]} />
+            <Field label="Status" value={LABELS[novel.status]} />
+            {novel.rating === "ADULT_18" && <Field label="Rating" value="18+" />}
+            {novel.type === "TRANSLATED" && (
+              <>
+                <Field label="Original title" value={novel.original_title} />
+                <Field label="Original language" value={novel.original_language} />
+                <Field label="Translator" value={novel.translator} />
+              </>
+            )}
+          </dl>
+          {canManage && (
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/novels/${novel.id}/chapters/new`} className={buttonClasses()}>Add chapter</Link>
+              <Link to={`/novels/${novel.id}/edit`} className={buttonClasses("secondary")}>Edit novel</Link>
+              <Button variant="danger" onClick={handleDelete}>Delete novel</Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {novel.synopsis && (
+        <section aria-labelledby="synopsis">
+          <h2 id="synopsis" className="mb-2 text-xl font-semibold">Synopsis</h2>
+          <p className="whitespace-pre-line text-slate-700">{novel.synopsis}</p>
+        </section>
+      )}
+
+      {novel.related_links.length > 0 && (
+        <section aria-labelledby="links">
+          <h2 id="links" className="mb-2 text-xl font-semibold">Related links</h2>
+          <ul className="list-inside list-disc">
+            {novel.related_links.map((link) => (
+              <li key={link.id}>
+                <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-600 hover:underline">
+                  {link.label || link.url}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="chapters">
+        <h2 id="chapters" className="mb-2 text-xl font-semibold">Chapters</h2>
+        {chapters.length === 0 ? (
+          <p className="text-slate-500">No chapters yet.</p>
+        ) : (
+          <ol className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+            {chapters.map((chapter) => (
+              <li key={chapter.id} className="flex items-center justify-between gap-4 px-4 py-2">
+                <Link to={`/chapters/${chapter.id}`} className="text-slate-900 hover:text-brand-600 hover:underline">
+                  {chapter.title}
+                </Link>
+                <span className="flex-none text-xs text-slate-500">{formatDate(chapter.published_at)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </article>
+  );
+}
