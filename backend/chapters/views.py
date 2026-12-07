@@ -1,23 +1,126 @@
+from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
-from rest_framework import generics
+from django.utils import timezone
+from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from api.exceptions import NotOwner
+from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
+from novels.services import mark_published
 
-from .serializers import ChapterListItemSerializer
-from .services import all_active_chapters, published_chapters
+from .models import Chapter, ChapterStatus
+from .serializers import (
+    ChapterContentSerializer,
+    ChapterCreateSerializer,
+    ChapterDetailSerializer,
+    ChapterListItemSerializer,
+    ChapterUpdateSerializer,
+)
+from .services import all_active_chapters, next_position, published_chapters
+
+
+def _is_owner(user, novel):
+    return user.is_authenticated and novel.writer_id == user.id
+
+
+class ChapterPreviewView(APIView):
+    """POST /chapters/preview/ — sanitised preview, nothing saved (req_004)."""
+
+    permission_classes = [IsWriter]
+
+    def post(self, request):
+        serializer = ChapterContentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.validated_data)
 
 
 class NovelChapterListView(generics.ListAPIView):
-    """GET /novels/{id}/chapters/ — published chapters; `?include=all` adds drafts for the owner (req_007)."""
+    """GET /novels/{id}/chapters/ — published chapters; `?include=all` adds drafts for the owner (req_007).
+    POST — owner adds a chapter (req_004 Confirm)."""
 
     serializer_class = ChapterListItemSerializer
-    permission_classes = [AllowAny]
     pagination_class = None  # API_SPEC: not paginated
 
+    def get_permissions(self):
+        return [AllowAny()] if self.request.method == "GET" else [IsWriter()]
+
+    def _novel(self):
+        return get_object_or_404(Novel, pk=self.kwargs["novel_id"], state=ModerationState.ACTIVE)
+
     def get_queryset(self):
-        novel = get_object_or_404(Novel, pk=self.kwargs["novel_id"], state=ModerationState.ACTIVE)
-        is_owner = self.request.user.is_authenticated and novel.writer_id == self.request.user.id
-        if self.request.query_params.get("include") == "all" and is_owner:
+        novel = self._novel()
+        if self.request.query_params.get("include") == "all" and _is_owner(self.request.user, novel):
             return all_active_chapters(novel)
         return published_chapters(novel)
+
+    def post(self, request, novel_id):
+        novel = self._novel()
+        if not _is_owner(request.user, novel):
+            raise NotOwner()
+        serializer = ChapterCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            Novel.objects.select_for_update().get(pk=novel.pk)  # serialise position numbering per novel
+            now = timezone.now()
+            chapter = Chapter.objects.create(
+                novel=novel,
+                title=data["title"],
+                content_html=data["content_html"],
+                position=next_position(novel),
+                status=ChapterStatus.PUBLISHED,  # schedule.mode NOW (the only Phase 1 mode)
+                published_at=now,
+            )
+            mark_published(novel, now)
+        return Response(ChapterDetailSerializer(chapter, context={"request": request}).data,
+                        status=status.HTTP_201_CREATED)
+
+
+class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """GET (public; owner also sees own drafts) / PATCH / DELETE (owner) /chapters/{id}/ (req_006, req_009)."""
+
+    serializer_class = ChapterDetailSerializer
+    http_method_names = ["get", "patch", "delete", "options"]
+
+    def get_queryset(self):
+        return Chapter.objects.filter(
+            state=ModerationState.ACTIVE, novel__state=ModerationState.ACTIVE
+        ).select_related("novel")
+
+    def get_permissions(self):
+        return [AllowAny()] if self.request.method == "GET" else [IsWriter(), IsOwner()]
+
+    def get_owner(self, chapter):
+        return chapter.novel.writer
+
+    def get_object(self):
+        chapter = super().get_object()
+        # Not yet published → hidden from everyone except the owner (404, not 403).
+        if chapter.status != ChapterStatus.PUBLISHED and not _is_owner(self.request.user, chapter.novel):
+            raise Http404
+        return chapter
+
+    def update(self, request, *args, **kwargs):
+        chapter = self.get_object()
+        serializer = ChapterUpdateSerializer(chapter, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        for field in ("title", "content_html"):
+            if field in data:
+                setattr(chapter, field, data[field])
+        if data.get("schedule", {}).get("mode") == "NOW":  # publish a draft / scheduled chapter
+            chapter.status = ChapterStatus.PUBLISHED
+            chapter.published_at = timezone.now()
+            chapter.publish_at = None
+            mark_published(chapter.novel, chapter.published_at)
+        chapter.save()
+        return Response(ChapterDetailSerializer(chapter, context={"request": request}).data)
+
+    def perform_destroy(self, chapter):
+        chapter.state = ModerationState.DELETED  # soft delete
+        chapter.save(update_fields=["state", "updated_at"])

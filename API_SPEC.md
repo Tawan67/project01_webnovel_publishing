@@ -275,7 +275,8 @@ No body. Sets `age_confirmed = true`. → **200** `Me`
   "liked_recently_updated": [ /* NovelCard, max 10 */ ]
 }
 ```
-`liked_recently_updated` is `null` for guests. 18+ novels are excluded from `recommended` unless the user has confirmed age.
+`liked_recently_updated` is `null` for guests.
+> **Phase 1:** `recently_updated` only (active novels with at least one published chapter); `recommended` lists and `liked_recently_updated` are empty until likes / reads exist (Phase 3). 18+ novels are excluded from `recommended` unless the user has confirmed age.
 
 ### POST `/stats/visit/` · Public · req 019
 Called once when the SPA loads. Records one `SiteVisit` per visitor per day. No body. → **204**
@@ -420,7 +421,9 @@ Mode 1 Confirm.
   "schedule": { "mode": "SCHEDULE", "day_offset": 0, "hour": 20, "minute": 0 }
 }
 ```
-`schedule.mode`: `NOW` → PUBLISHED, `SCHEDULE` → SCHEDULED, `DRAFT` → DRAFT. New chapter gets the next `position`.
+`schedule.mode`: `NOW` → PUBLISHED, `SCHEDULE` → SCHEDULED, `DRAFT` → DRAFT. New chapter gets the next `position` (positions are never reused, also after a delete). `schedule` is optional and defaults to `NOW`.
+> **Phase 1:** only `NOW` is accepted; `SCHEDULE` / `DRAFT` → 400 `VALIDATION_ERROR` (`details.schedule`) until req_022 / req_023 (Phase 5).
+- Limits: `title` ≤ 300, `content_html` ≤ 200 000 characters before sanitising; content that is empty after sanitising → 400 `VALIDATION_ERROR`.
 → **201** `ChapterDetail` · **400** `SCHEDULE_OUT_OF_RANGE` · **403** `NOT_OWNER`
 
 ### GET `/chapters/{id}/`

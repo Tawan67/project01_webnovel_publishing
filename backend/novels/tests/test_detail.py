@@ -109,3 +109,15 @@ class RoleSwitchBackTests(TestCase):
 
                 self.assertEqual(response.status_code, 403)
                 self.assertEqual(response.json()["error"]["code"], "WRITER_ROLE_REQUIRED")
+
+
+class PublicNovelTests(TestCase):
+    def test_tc_001_01_guest_reads_active_novel(self):
+        """TC-001-01: guest GET /novels/{id}/ for an active novel → 200 NovelDetail."""
+        novel = create_novel(create_writer(), title="Open to all")
+
+        response = APIClient().get(f"/api/v1/novels/{novel.id}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["title"], "Open to all")
+        self.assertIn("chapter_count", response.json())

@@ -27,6 +27,20 @@ class RelatedLinkSerializer(serializers.ModelSerializer):
         fields = ["id", "label", "url"]
 
 
+class NovelCardSerializer(serializers.ModelSerializer):
+    """`NovelCard` in API_SPEC.md (lists, Home)."""
+
+    writer = UserPublicSerializer(read_only=True)
+    cover_url = serializers.CharField(read_only=True)
+    tags = TagSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Novel
+        fields = ["id", "title", "cover_url", "author_name", "writer", "type", "status", "rating", "tags",
+                  "total_reads", "total_likes", "last_published_at"]
+        read_only_fields = fields
+
+
 class NovelDetailSerializer(serializers.ModelSerializer):
     """`NovelDetail` in API_SPEC.md; also the body of POST / PATCH /novels/."""
 

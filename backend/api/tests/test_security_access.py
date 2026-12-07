@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from accounts.tests.factories import create_user, create_writer
+from chapters.tests.factories import create_chapter
 from novels.models import ModerationState, Novel
 from novels.tests.factories import create_novel, novel_payload
 
@@ -20,6 +21,10 @@ ACCESS_MATRIX = [
     ("api/v1/novels/", "post", True, False),
     ("api/v1/novels/<int:pk>/", "patch", True, True),
     ("api/v1/novels/<int:pk>/", "delete", True, True),
+    ("api/v1/chapters/preview/", "post", True, False),
+    ("api/v1/novels/<int:novel_id>/chapters/", "post", True, True),
+    ("api/v1/chapters/<int:pk>/", "patch", True, True),
+    ("api/v1/chapters/<int:pk>/", "delete", True, True),
 ]
 
 
@@ -48,12 +53,15 @@ class AccessControlMatrixTests(TestCase):
     def setUp(self):
         self.owner = create_writer()
         self.novel = create_novel(self.owner)
+        self.chapter = create_chapter(self.novel, 1)
 
     def _url(self, route):
-        return "/" + route.replace("<int:pk>", str(self.novel.pk))
+        pk = self.chapter.pk if route.startswith("api/v1/chapters/") else self.novel.pk
+        return "/" + route.replace("<int:pk>", str(pk)).replace("<int:novel_id>", str(self.novel.pk))
 
     def _body(self, route, method):
-        return novel_payload() if route == "api/v1/novels/" else {"title": "x", "role": "WRITER"}
+        # One body that is valid for every write endpoint, so only the permission decides the result.
+        return {**novel_payload(), "role": "WRITER", "content_html": "<p>x</p>"}
 
     def test_tc_028_01_matrix_covers_every_write_route(self):
         """TC-028-01: every write route in the URL config is listed in ACCESS_MATRIX."""
