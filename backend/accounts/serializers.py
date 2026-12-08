@@ -6,6 +6,9 @@ from .models import Role, User
 class MeSerializer(serializers.ModelSerializer):
     """`Me` object in API_SPEC.md. Only display_name and theme can be changed."""
 
+    # req_031: the name others see; plain text, 1–50 characters after trimming (DRF trims by default).
+    display_name = serializers.CharField(min_length=1, max_length=50)
+
     class Meta:
         model = User
         fields = [

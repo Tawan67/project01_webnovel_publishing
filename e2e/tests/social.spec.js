@@ -29,7 +29,7 @@ test("TC-012-08 guest clicks Like, signs in (mocked Google) and lands back on th
 
   await expect(page).toHaveURL(`/novels/${novel.id}`);
   await expect(page.getByRole("button", { name: "Like" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Your profile" })).toBeVisible();
 });
 
 test("TC-012-12 reader likes a novel, comments on a chapter and deletes the comment", async ({ page, browser, baseURL }) => {
@@ -57,4 +57,24 @@ test("TC-012-12 reader likes a novel, comments on a chapter and deletes the comm
   await expect(comments.getByText("Comment deleted")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("list", { name: "Comments" }).getByText("Comment deleted")).toBeVisible();
+});
+
+test("TC-031-06 a new display name shows on the user's old comment", async ({ page, browser, baseURL }) => {
+  const { chapter } = await novelWithChapter(browser, baseURL);
+  await signIn(page.context(), baseURL, { role: "READER", name: "Old Name" });
+  await page.goto(`/chapters/${chapter.id}`);
+  await page.getByLabel("Your comment").fill("First!");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  const comments = page.getByRole("list", { name: "Comments" });
+  await expect(comments.getByText("Old Name")).toBeVisible();
+
+  await page.getByRole("link", { name: "Your profile" }).click();
+  await page.getByRole("button", { name: "Edit display name" }).click();
+  await page.getByLabel("New display name").fill("  ชื่อใหม่ New  ");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ชื่อใหม่ New" })).toBeVisible();
+
+  await page.goto(`/chapters/${chapter.id}`);
+  await expect(comments.getByText("ชื่อใหม่ New")).toBeVisible();
+  await expect(comments.getByText("Old Name")).toHaveCount(0);
 });

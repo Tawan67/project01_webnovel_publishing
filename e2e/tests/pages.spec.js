@@ -10,16 +10,22 @@ test("TC-017-01 sign-in page has only Continue with Google", async ({ page }) =>
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 
-test("TC-003-08 role switch hidden for guests", async ({ page }) => {
+test("TC-003-08 guests have no role switch and cannot open the Profile page", async ({ page }) => {
   await page.goto("/");
-
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Role" })).toHaveCount(0);
+
+  await page.goto("/profile");
+  await expect(page).toHaveURL("/signin?next=%2Fprofile");
 });
 
-test("TC-003-08 signed-in user switches role without a reload", async ({ page, baseURL }) => {
+test("TC-031-07 role switch on the Profile page shows / hides Dashboard without a reload (TC-003-08)", async ({ page, baseURL }) => {
   await signIn(page.context(), baseURL, { role: "READER" });
   await page.goto("/");
+  const header = page.getByRole("navigation", { name: "Site" });
+  await expect(header.getByRole("group", { name: "Role" })).toHaveCount(0);
+  await header.getByRole("link", { name: "Your profile" }).click();
+  await expect(page).toHaveURL("/profile");
   await page.evaluate(() => {
     window.__noReload = true;
   });
@@ -29,11 +35,11 @@ test("TC-003-08 signed-in user switches role without a reload", async ({ page, b
   await writer.click();
 
   await expect(writer).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("link", { name: "Create novel" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Dashboard" })).toBeVisible();
   expect(await page.evaluate(() => window.__noReload)).toBe(true);
 
   await page.getByRole("button", { name: "Reader" }).click();
-  await expect(page.getByRole("link", { name: "Create novel" })).toHaveCount(0);
+  await expect(header.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
 });
 
 test("TC-007-06 translated fields only for TRANSLATED (form and page)", async ({ page, baseURL }) => {

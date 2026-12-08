@@ -487,10 +487,11 @@ Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `stat
 
 | TC | Level | Scenario | Expected |
 |---|---|---|---|
-| TC-031-01 | U | Site header as signed-in user (with / without Google picture) and as guest | Avatar (or first letter of the display name) at the top right links to `/profile`; guest sees "Sign in"; no role switch in the header |
+| TC-031-01 | U | Site header as signed-in user (with / without Google picture) and as guest | Avatar (or first letter of the display name) at the top right links to `/profile`; guest sees "Sign in"; no role switch or Sign out in the header |
 | TC-031-02 | U | Open `/profile` | Avatar, display name, email read-only, "Member since" in UTC+7, role switch, Edit display name, Sign out |
 | TC-031-03 | U | Guest opens `/profile` | Sign-in page with `next=/profile` |
 | TC-031-04 | A | `PATCH /me/` with `display_name` `"  Ploy  "` / `""` / `"   "` / 51 chars / 50 chars | Saved as `"Ploy"` / 400 / 400 / 400 `VALIDATION_ERROR` (`details.display_name`) / saved |
 | TC-031-05 | U | Save a new display name; then an invalid one | Header and page show the new name without reload; the API error is shown under the field |
 | TC-031-06 | E | User comments, changes display name on the Profile page, reopens the chapter | Old comment shows the new name |
 | TC-031-07 | E | Switch Reader → Writer on the Profile page | Dashboard link appears in the header without reload; switching back hides it |
+| TC-031-08 | U | Open Profile from another page and press Back; open `/profile` directly and press Back | Returns to that page / goes to Home |

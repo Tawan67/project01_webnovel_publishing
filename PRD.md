@@ -538,9 +538,10 @@ Every page must be usable on any screen from a **360 px wide phone** to a deskto
 **Priority:** P1 · **Source:** new (decided 2026-12-08)
 
 - A signed-in user's **avatar** (Google picture, or the first letter of their display name when there is none) sits at the **top right of the site header**. Clicking it opens their **Profile page** (`/profile`).
+- The Profile page has a **Back** button that returns to the page the user came from (Home when the page was opened directly).
 - The Profile page shows:
   - avatar, **display name**, email (from Google, read-only) and "Member since" date (UTC+7);
-  - the **Reader ⇄ Writer role switch** (req_003). It moves here from the site header; the header keeps the Dashboard link for Writers and the Admin link for admins;
+  - the **Reader ⇄ Writer role switch** (req_003). It moves here from the site header; the header keeps the Dashboard link for Writers and the Admin link for admins (display name and Sign out also leave the header);
   - an **Edit display name** form;
   - **Sign out**;
   - the theme setting, once req_026 is built (Phase 5).

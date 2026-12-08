@@ -58,6 +58,7 @@ test("TC-030-01 writer pages have no horizontal scroll at 360, 768 and 1440 px",
   await checkPages(page, [
     "/",
     "/dashboard",
+    "/profile",
     "/novels/new",
     `/novels/${novel.id}`,
     `/novels/${novel.id}/edit`,

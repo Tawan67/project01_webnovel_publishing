@@ -1,7 +1,7 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { novelCard } from "../test/fixtures.js";
-import { GUEST, callsTo, mockApi, signedIn } from "../test/mockApi.js";
+import { GUEST, mockApi, signedIn } from "../test/mockApi.js";
 import { renderPage } from "../test/renderPage.jsx";
 
 const HOME = {
@@ -33,23 +33,12 @@ describe("HomePage", () => {
     expect(screen.queryByRole("group", { name: "Role" })).toBeNull();
   });
 
-  it("TC-003-08 signed-in user switches role without a reload", async () => {
-    const fetchMock = mockApi({
-      ...signedIn({ active_role: "READER" }),
-      ...HOME,
-      "POST /me/role/": (body) => ({ body: { ...signedIn()["GET /me/"].body, active_role: body.role } }),
-    });
+  it("TC-003-08 the role switch is not on Home any more (it is on the Profile page, req_031)", async () => {
+    mockApi({ ...signedIn({ active_role: "READER" }), ...HOME });
     renderPage("/");
 
-    const writer = await screen.findByRole("button", { name: "Writer" });
-    expect(writer).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByRole("link", { name: "Create novel" })).toBeNull();
-
-    fireEvent.click(writer);
-
-    await waitFor(() => expect(writer).toHaveAttribute("aria-pressed", "true"));
-    expect(screen.getByRole("link", { name: "Create novel" })).toBeInTheDocument();
-    expect(callsTo(fetchMock, "POST", "/me/role/")).toEqual([{ role: "WRITER" }]);
+    expect(await screen.findByRole("link", { name: "Your profile" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Role" })).toBeNull();
   });
 
   it("TC-008-03 shows Recommended: most liked, then most read", async () => {
