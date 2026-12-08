@@ -1,6 +1,6 @@
 # Roadmap — Web Novel Publishing Platform
 
-Based on PRD v0.9. Every req_id (001–031) is assigned to exactly one phase; a few are delivered in parts (marked "part").
+Based on PRD v0.9. Every req_id (001–032) is assigned to exactly one phase; a few are delivered in parts (marked "part").
 
 | Phase | Name | Main reqs | Result |
 |---|---|---|---|
@@ -8,7 +8,7 @@ Based on PRD v0.9. Every req_id (001–031) is assigned to exactly one phase; a 
 | 2 | Media & bulk upload | 005, 010, 011 | Covers, chapter images, multi-file upload |
 | 3 | Engagement & moderation — **MVP launch** | 008, 012, 013, 029, 030 | All P0 done → public launch |
 | 4 | Discovery & community | 015, 016, 018, 020, 021, 024, 031 | Search, tags, writer pages, liked list, reports, profile page |
-| 5 | Writer tools, analytics & polish | 019, 022, 023, 025, 026, 027 | Scheduling, drafts, stats, 18+, theme, copy deterrent |
+| 5 | Writer tools, analytics & polish | 019, 022, 023, 025, 026, 027, 032 | Scheduling, drafts, chapter numbers & reorder, stats, 18+, theme, copy deterrent |
 
 `017` (additional pages) is built across phases, one page at a time. `028` (security baseline) starts in Phase 1 and applies to every later endpoint. `030` (responsive layout, added 2026-12-08) was checked against every page at the end of Phase 3 and applies to every later page.
 
@@ -123,6 +123,7 @@ Display name (req_031): used everywhere (comments, writer name, Writer page), 1�
 |---|---|
 | 022 | Scheduled publishing: single chapter (now → +3 days) and batch modes (now / same time / fixed interval, max 7 chapters, ≤ 2 days / 48 h / 2880 min) |
 | 023 | Chapter drafts |
+| 032 | Chapter numbers (default run number, decimals like 1.1, unique per novel) and reordering chapters with Sort by chapter number (added 2026-12-09) |
 | 019 | Admin statistics: website traffic (day / week / month), user counts by type |
 | 025 | Content rating 18+ with one-click confirmation |
 | 026 | Dark / Light theme (default = system theme; saved in browser or account). Components already use semantic colour tokens (2026-12-08), so dark mode is a second set of token values in `src/index.css` |
