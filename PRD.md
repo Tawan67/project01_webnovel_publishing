@@ -204,7 +204,7 @@ Sections:
 - Recently updated novels
 - Recommended novels (rules below)
 - Recently updated novels from the signed-in user's liked list (hidden for guests)
-- Reader ⇄ Writer role switch for signed-in users (req_003)
+- (The Reader ⇄ Writer role switch moved to the Profile page, req_031.)
 
 **Recommended novels — selection rules**
 1. Take the **5 novels with the most likes**.
@@ -458,7 +458,7 @@ The system must be able to support new features in the future without major rewr
 **Acceptance criteria**
 - A first-time visitor on a device set to dark mode sees the dark theme.
 - A signed-in user's chosen theme is applied on another device after signing in.
-- No flash of the wrong theme on page load.
+- No flash of the wrong theme on page load in a browser that has opened the site before. In a browser that has never opened the site, a signed-in user's account theme is applied as soon as their account loads; one switch is accepted there, because the SPA has no server rendering.
 
 ---
 

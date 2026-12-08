@@ -7,11 +7,12 @@ This file holds the project's context and rules. Read it before starting any tas
 ### Project docs (source of truth)
 | File | Content |
 |---|---|
-| `PRD.md` | Requirements `req_001`–`req_027` with acceptance criteria |
+| `PRD.md` | Requirements `req_001`–`req_032` with acceptance criteria |
 | `ROADMAP.md` | 5 phases; which reqs go in which phase |
 | `API_SPEC.md` | Every endpoint: method, path, request body, response JSON, error codes |
 | `DB_DIAGRAM.md` | Models, relationships, constraints (Mermaid) |
 | `TEST_CASES.md` | Test cases `TC-<req>-<nn>` for every requirement |
+| `DESIGN.md` | Look and feel (SPIRAL): token values for both themes, fonts, icons, component styles, motion. Behaviour stays in the docs above; they win if they disagree |
 
 - When behavior changes, update the matching doc **in the same change**. If code and docs disagree, ask which is right — don't guess.
 
