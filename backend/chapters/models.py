@@ -53,6 +53,10 @@ class Chapter(models.Model):
     publish_at = models.DateTimeField(null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     state = models.CharField(max_length=20, choices=ModerationState.choices, default=ModerationState.ACTIVE)
+    # Set when state becomes DELETED; the owner can restore within RESTORE_WINDOW (req_029).
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+")
     # Mode 2 only (req_005): the batch, the uploaded file and its place in the upload.
     batch = models.ForeignKey(UploadBatch, on_delete=models.SET_NULL, null=True, blank=True, related_name="chapters")
     file_name = models.CharField(max_length=255, blank=True)

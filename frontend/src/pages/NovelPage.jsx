@@ -3,9 +3,11 @@ import Button from "../components/Button.jsx";
 import LikeButton from "../components/LikeButton.jsx";
 import { buttonClasses } from "../components/buttonClasses.js";
 import PageState from "../components/PageState.jsx";
+import RestoreList from "../components/RestoreList.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { deleteNovel, getNovel, getNovelChapters } from "../services/novels.js";
+import { restoreChapter } from "../services/chapters.js";
+import { deleteNovel, getDeletedChapters, getNovel, getNovelChapters } from "../services/novels.js";
 import { formatDate } from "../utils/formatDate.js";
 
 const LABELS = { ORIGINAL: "Original", TRANSLATED: "Translated", ONGOING: "Ongoing", COMPLETED: "Completed" };
@@ -20,11 +22,24 @@ function Field({ label, value }) {
   );
 }
 
+/** The owner's chapters deleted in the last 3 days, with Restore buttons (req_029). */
+function DeletedChapters({ novelId, onRestored }) {
+  const { data, reload } = useApi(() => getDeletedChapters(novelId), `deleted-chapters:${novelId}`);
+
+  async function handleRestore(chapter) {
+    await restoreChapter(chapter.id);
+    reload();
+    onRestored();
+  }
+
+  return <RestoreList title="Deleted chapters" label="Deleted chapters" items={data} onRestore={handleRestore} />;
+}
+
 export default function NovelPage() {
   const { novelId } = useParams();
   const { me } = useAuth();
   const navigate = useNavigate();
-  const { data, error, loading } = useApi(
+  const { data, error, loading, reload } = useApi(
     () => Promise.all([getNovel(novelId), getNovelChapters(novelId)]),
     `novel:${novelId}`,
   );
@@ -34,7 +49,7 @@ export default function NovelPage() {
   const canManage = novel.is_owner && me?.active_role === "WRITER";
 
   async function handleDelete() {
-    if (!window.confirm(`Delete "${novel.title}" and all its chapters?`)) return;
+    if (!window.confirm(`Delete "${novel.title}" and all its chapters?\n\nYou can restore it from your dashboard within 3 days.`)) return;
     await deleteNovel(novel.id);
     navigate("/");
   }
@@ -99,6 +114,8 @@ export default function NovelPage() {
           </ul>
         </section>
       )}
+
+      {canManage && <DeletedChapters key={novel.id} novelId={novel.id} onRestored={reload} />}
 
       <section aria-labelledby="chapters">
         <h2 id="chapters" className="mb-2 text-xl font-semibold">Chapters</h2>

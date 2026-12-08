@@ -11,7 +11,7 @@ from api.permissions import IsAdmin
 from api.security import log_security_event
 from chapters.services import chapter_for_moderation, set_chapter_state
 from novels.models import ModerationState
-from novels.services import novel_for_moderation, set_novel_state
+from novels.services import novel_for_moderation, set_novel_state, soft_delete
 
 from .models import Ban
 from .serializers import BanCreateSerializer, BanSerializer
@@ -32,9 +32,14 @@ class _StateView(APIView):
     set_state = staticmethod(lambda obj, state: None)
 
     def _change(self, request, pk, state):
-        obj = self.find(pk)
-        if obj.state != state:
-            self.set_state(obj, state)
+        if state == ModerationState.DELETED:
+            # Also works on content its writer deleted: an admin deletion can no longer be restored (req_029).
+            obj = self.find(pk, include_deleted=True)
+            soft_delete(obj, request.user)
+        else:
+            obj = self.find(pk)
+            if obj.state != state:
+                self.set_state(obj, state)
         log_security_event(f"{self.kind}_{self.action}", request, **{f"{self.kind}_id": obj.pk})
         return obj
 

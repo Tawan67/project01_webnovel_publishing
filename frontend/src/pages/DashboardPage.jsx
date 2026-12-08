@@ -2,13 +2,21 @@ import { Link } from "react-router";
 import { buttonClasses } from "../components/buttonClasses.js";
 import PageState from "../components/PageState.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
+import RestoreList from "../components/RestoreList.jsx";
 import { useApi } from "../hooks/useApi.js";
-import { getMyNovels } from "../services/novels.js";
+import { getDeletedNovels, getMyNovels, restoreNovel } from "../services/novels.js";
 import { formatDate } from "../utils/formatDate.js";
 
 /** Writer dashboard (req_017, Phase 2 part): my novels, create novel, add / upload chapters. */
 function Dashboard() {
-  const { data, error, loading } = useApi(getMyNovels, "my-novels");
+  const { data, error, loading, reload } = useApi(getMyNovels, "my-novels");
+  const deleted = useApi(getDeletedNovels, "my-deleted-novels");
+
+  async function handleRestore(novel) {
+    await restoreNovel(novel.id);
+    reload();
+    deleted.reload();
+  }
 
   return (
     <section aria-labelledby="dashboard-heading" className="space-y-5">
@@ -16,6 +24,12 @@ function Dashboard() {
         <h1 id="dashboard-heading" className="text-2xl font-bold text-slate-900">Writer dashboard</h1>
         <Link to="/novels/new" className={`ml-auto ${buttonClasses()}`}>Create novel</Link>
       </div>
+      <RestoreList
+        title="Recently deleted"
+        label="Recently deleted novels"
+        items={deleted.data?.results}
+        onRestore={handleRestore}
+      />
       {loading || error ? (
         <PageState loading={loading} error={error} />
       ) : data.results.length === 0 ? (

@@ -6,7 +6,7 @@ from accounts.serializers import UserPublicSerializer
 from chapters.services import published_chapters
 from social.services import is_liked
 
-from .models import Novel, NovelType, RelatedLink, Tag
+from .models import RESTORE_WINDOW, Novel, NovelType, RelatedLink, Tag
 
 TRANSLATED_ONLY_FIELDS = ["original_title", "original_language", "translator"]
 SYNOPSIS_MAX_LENGTH = 5000
@@ -58,6 +58,19 @@ class MyNovelSerializer(NovelCardSerializer):
 
     def get_scheduled_count(self, novel):
         return self.context.get("counts", {}).get(novel.id, (0, 0))[1]
+
+
+class DeletedNovelSerializer(MyNovelSerializer):
+    """A novel in the dashboard's "Recently deleted" list (req_029)."""
+
+    restore_until = serializers.SerializerMethodField()
+
+    class Meta(MyNovelSerializer.Meta):
+        fields = MyNovelSerializer.Meta.fields + ["deleted_at", "restore_until"]
+        read_only_fields = fields
+
+    def get_restore_until(self, novel):
+        return serializers.DateTimeField().to_representation(novel.deleted_at + RESTORE_WINDOW)
 
 
 class NovelDetailSerializer(serializers.ModelSerializer):

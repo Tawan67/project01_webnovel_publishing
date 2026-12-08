@@ -15,7 +15,7 @@ from api.security import log_security_event
 from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
 from moderation.services import check_novel_access, site_banned_user_ids
-from novels.services import mark_published, visible_novels
+from novels.services import mark_published, restorable, restore, soft_delete, visible_novels
 from stats.services import record_chapter_read
 
 from .models import Chapter, ChapterImage, ChapterStatus
@@ -25,6 +25,7 @@ from .serializers import (
     ChapterDetailSerializer,
     ChapterListItemSerializer,
     ChapterUpdateSerializer,
+    DeletedChapterSerializer,
 )
 from .services import all_active_chapters, next_position, published_chapters
 
@@ -55,15 +56,29 @@ class NovelChapterListView(generics.ListAPIView):
         return [AllowAny()] if self.request.method == "GET" else [IsWriter()]
 
     def _novel(self):
-        novel = get_object_or_404(visible_novels(), pk=self.kwargs["novel_id"])
-        check_novel_access(self.request.user, novel)
-        return novel
+        if not hasattr(self, "_novel_obj"):
+            novel = get_object_or_404(visible_novels(), pk=self.kwargs["novel_id"])
+            check_novel_access(self.request.user, novel)
+            self._novel_obj = novel
+        return self._novel_obj
+
+    def _include(self, novel):
+        include = self.request.query_params.get("include")
+        return include if include in ("all", "deleted") and _is_owner(self.request.user, novel) else None
 
     def get_queryset(self):
         novel = self._novel()
-        if self.request.query_params.get("include") == "all" and _is_owner(self.request.user, novel):
+        include = self._include(novel)
+        if include == "all":
             return all_active_chapters(novel)
+        if include == "deleted":  # the owner's restorable chapters (req_029)
+            return restorable(novel.chapters.all(), self.request.user).order_by("position")
         return published_chapters(novel)
+
+    def get_serializer_class(self):
+        if self.request.method == "GET" and self._include(self._novel()) == "deleted":
+            return DeletedChapterSerializer
+        return ChapterListItemSerializer
 
     def post(self, request, novel_id):
         novel = self._novel()
@@ -137,9 +152,25 @@ class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
         return Response(ChapterDetailSerializer(chapter, context={"request": request}).data)
 
     def perform_destroy(self, chapter):
-        chapter.state = ModerationState.DELETED  # soft delete
-        chapter.save(update_fields=["state", "updated_at"])
+        soft_delete(chapter, self.request.user)  # restorable for 72 h (req_029)
         log_security_event("chapter_deleted", self.request, chapter_id=chapter.pk, novel_id=chapter.novel_id)
+
+
+class ChapterRestoreView(APIView):
+    """POST /chapters/{id}/restore/ — the owner undoes their deletion within 72 h, if the novel is visible (req_029)."""
+
+    permission_classes = [IsWriter]
+
+    def post(self, request, pk):
+        chapter = get_object_or_404(Chapter.objects.select_related("novel"), pk=pk)
+        if not visible_novels().filter(pk=chapter.novel_id).exists():
+            raise Http404  # restore the novel first
+        if chapter.novel.writer_id != request.user.id:
+            raise NotOwner()
+        check_novel_access(request.user, chapter.novel)
+        restore(chapter, request.user)
+        log_security_event("chapter_restored", request, chapter_id=chapter.pk, novel_id=chapter.novel_id)
+        return Response(ChapterDetailSerializer(chapter, context={"request": request}).data)
 
 
 IMAGE_MAX_BYTES = 5 * 1024 * 1024

@@ -63,6 +63,7 @@ A website where writers publish web novels (original or translated) chapter by c
 | 026 | Dark / Light theme | P2 | 7 |
 | 027 | Discourage copying on the chapter reader page | P2 | 12 |
 | 028 | Security baseline — OWASP Top 10:2025 (non-functional) | P0 | new |
+| 029 | Writer: restore a deleted novel or chapter within 3 days | P1 | new |
 
 ---
 
@@ -479,6 +480,23 @@ Every endpoint must follow the rules below. They map to the **OWASP Top 10:2025*
 - `pip-audit` and `npm audit` report no known vulnerabilities when a phase closes.
 
 **Out of scope for now:** TLS termination and HTTPS redirects (handled by the production host / load balancer); log shipping and alerting (logs go to container stdout).
+
+---
+
+### req_029 — Writer: restore a deleted novel or chapter within 3 days
+**Priority:** P1 · **Source:** new (decided 2026-12-08)
+
+- When a writer deletes their own novel or chapter (req_009), it can be **restored for 3 days (72 hours)** after the deletion.
+- The Writer dashboard lists the writer's recently deleted novels; the novel page (owner, Writer role) lists its recently deleted chapters. Each shows until when it can be restored (UTC+7) and a **Restore** button.
+- Restoring brings it back exactly as it was: chapters, status, likes, reads and comments. Restoring a novel does **not** bring back chapters that were deleted on their own before it; those keep their own 3-day window.
+- A chapter can be restored only while its novel is not deleted (restore the novel first).
+- Content **deleted by an admin** (req_013) cannot be restored by the writer, and is not listed.
+- After 3 days the item stays hidden for good. The data is **kept** (not purged) so admins can still review it (e.g. for reports, req_024).
+
+**Acceptance criteria**
+- Restore within 72 h of deletion works; after 72 h it is rejected (409 `RESTORE_EXPIRED`) and the item is no longer listed.
+- Only the owner (in the Writer role) can restore (enforced by the backend).
+- A restored novel / chapter is visible to readers again exactly as before.
 
 ---
 

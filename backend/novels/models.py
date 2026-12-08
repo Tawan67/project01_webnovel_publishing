@@ -29,6 +29,9 @@ class ContentRating(models.TextChoices):
     ADULT_18 = "ADULT_18", "18+"
 
 
+RESTORE_WINDOW = timedelta(hours=72)  # req_029: deleted novels / chapters can be restored for 3 days
+
+
 class ModerationState(models.TextChoices):
     """Shared by Novel and Chapter. Anything not ACTIVE is hidden (404)."""
 
@@ -64,6 +67,10 @@ class Novel(models.Model):
     original_language = models.CharField(max_length=100, null=True, blank=True)
     translator = models.CharField(max_length=200, null=True, blank=True)
     state = models.CharField(max_length=20, choices=ModerationState.choices, default=ModerationState.ACTIVE)
+    # Set when state becomes DELETED; the owner can restore within RESTORE_WINDOW (req_029).
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+")
     tags = models.ManyToManyField(Tag, blank=True, related_name="novels")
     tags_changed_at = models.DateTimeField(null=True, blank=True)
     last_published_at = models.DateTimeField(null=True, blank=True)

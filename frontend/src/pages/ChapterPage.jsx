@@ -36,7 +36,7 @@ export default function ChapterPage() {
   const canManage = chapter.is_owner && me?.active_role === "WRITER";
 
   async function handleDelete() {
-    if (!window.confirm(`Delete "${chapter.title}"?`)) return;
+    if (!window.confirm(`Delete "${chapter.title}"?\n\nYou can restore it from the novel page within 3 days.`)) return;
     await deleteChapter(chapter.id);
     navigate(`/novels/${chapter.novel.id}`);
   }

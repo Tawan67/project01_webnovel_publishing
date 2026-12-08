@@ -129,3 +129,16 @@ class NovelBannedForUser(APIError):
 
     def __init__(self, expires_at=None):
         super().__init__(details=_ban_details(expires_at))
+
+
+class RestoreExpired(APIError):
+    """req_029: more than 72 h since the novel / chapter was deleted. `details.restore_until`."""
+
+    status_code = 409
+    default_code = "RESTORE_EXPIRED"
+    default_detail = "It is too late to restore this: deleted items can be restored for 3 days."
+
+    def __init__(self, restore_until):
+        from rest_framework.fields import DateTimeField
+
+        super().__init__(details={"restore_until": DateTimeField().to_representation(restore_until)})

@@ -67,6 +67,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 | 013 | Admin: ban / delete novels and chapters; per-novel and site-wide user bans; email blocklist; ban durations + automatic expiry |
 | 008 (rest) | Home: "Liked novels recently updated" and "Recommended" (5 most liked + 5 most read, 30-day window, hourly recompute) |
 | 017 (part) | Admin dashboard: moderation, user list with copyable email, tag list management |
+| 029 | Writer restores a deleted novel / chapter within 3 days (added 2026-12-08) |
 
 **Also:** start recording `ChapterRead` (needed for Recommended) and `SiteVisit` (needed for Phase 5 stats), so data has built up by then.
 

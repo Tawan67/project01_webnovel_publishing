@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from novels.models import RESTORE_WINDOW
+
 from .models import Chapter, ChapterStatus, ScheduleMode, SortMode, UploadBatch
 from .sanitize import CONTENT_MAX_LENGTH, sanitize_chapter_html
 from .services import batch_chapters, neighbours
@@ -14,6 +16,18 @@ class ChapterListItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = Chapter
         fields = ["id", "position", "title", "status", "publish_at", "published_at"]
+
+
+class DeletedChapterSerializer(ChapterListItemSerializer):
+    """A chapter in the owner's "Deleted chapters" list (req_029)."""
+
+    restore_until = serializers.SerializerMethodField()
+
+    class Meta(ChapterListItemSerializer.Meta):
+        fields = ChapterListItemSerializer.Meta.fields + ["deleted_at", "restore_until"]
+
+    def get_restore_until(self, chapter):
+        return serializers.DateTimeField().to_representation(chapter.deleted_at + RESTORE_WINDOW)
 
 
 class ScheduleSerializer(serializers.Serializer):

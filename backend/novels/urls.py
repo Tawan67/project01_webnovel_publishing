@@ -7,5 +7,6 @@ urlpatterns = [
     path("novels/", views.NovelCreateView.as_view(), name="novel-create"),
     path("novels/<int:pk>/", views.NovelDetailView.as_view(), name="novel-detail"),
     path("novels/<int:pk>/cover/", views.NovelCoverView.as_view(), name="novel-cover"),
+    path("novels/<int:pk>/restore/", views.NovelRestoreView.as_view(), name="novel-restore"),
     path("me/novels/", views.MyNovelListView.as_view(), name="my-novels"),
 ]

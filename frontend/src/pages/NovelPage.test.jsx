@@ -1,5 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { novelDetail } from "../test/fixtures.js";
 import { GUEST, callsTo, mockApi, signedIn } from "../test/mockApi.js";
 import { renderPage } from "../test/renderPage.jsx";
@@ -48,7 +48,11 @@ describe("NovelPage", () => {
   });
 
   it("shows manage buttons only to the owner in the Writer role", async () => {
-    mockApi({ ...signedIn(), ...CHAPTERS, "GET /novels/12/": { body: novelDetail({ is_owner: true }) } });
+    mockApi({
+      ...signedIn(), ...CHAPTERS,
+      "GET /novels/12/": { body: novelDetail({ is_owner: true }) },
+      "GET /novels/12/chapters/?include=deleted": { body: [] },
+    });
     renderPage("/novels/12");
 
     expect(await screen.findByRole("link", { name: "Add chapter" })).toHaveAttribute("href", "/novels/12/chapters/new");
@@ -114,5 +118,53 @@ describe("NovelPage", () => {
     renderPage("/novels/12");
 
     expect(await screen.findByText("You are banned from this novel permanently.")).toBeInTheDocument();
+  });
+
+  it("TC-029-09 the owner sees deleted chapters with the deadline and restores one", async () => {
+    let restored = false;
+    const chapter3 = { id: 302, position: 3, title: "Chapter 3", status: "PUBLISHED", publish_at: null, published_at: "2026-12-08T13:00:00Z" };
+    const fetchMock = mockApi({
+      ...signedIn(),
+      "GET /novels/12/": { body: novelDetail({ is_owner: true }) },
+      "GET /novels/12/chapters/": () => ({ body: restored ? [chapter3] : [] }),
+      "GET /novels/12/chapters/?include=deleted": () => ({
+        body: restored ? [] : [{ ...chapter3, deleted_at: "2026-12-08T03:00:00Z", restore_until: "2026-12-11T03:00:00Z" }],
+      }),
+      "POST /chapters/302/restore/": () => {
+        restored = true;
+        return { body: chapter3 };
+      },
+    });
+    renderPage("/novels/12");
+
+    const section = await screen.findByRole("region", { name: "Deleted chapters" });
+    expect(within(section).getByText(/can be restored until 11 Dec 2026, 10:00/)).toBeInTheDocument();
+    fireEvent.click(within(section).getByRole("button", { name: "Restore Chapter 3" }));
+
+    expect(await screen.findByRole("link", { name: "Chapter 3" })).toHaveAttribute("href", "/chapters/302");
+    expect(screen.queryByRole("region", { name: "Deleted chapters" })).toBeNull();
+    expect(callsTo(fetchMock, "POST", "/chapters/302/restore/")).toHaveLength(1);
+  });
+
+  it("TC-029-09 the delete confirmation mentions the 3-day restore", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    mockApi({
+      ...signedIn(), ...CHAPTERS,
+      "GET /novels/12/": { body: novelDetail({ is_owner: true }) },
+      "GET /novels/12/chapters/?include=deleted": { body: [] },
+    });
+    renderPage("/novels/12");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete novel" }));
+
+    expect(confirm.mock.calls[0][0]).toMatch(/restore it from your dashboard within 3 days/);
+  });
+
+  it("does not ask for deleted chapters when the viewer is not the owner", async () => {
+    const fetchMock = mockApi({ ...signedIn(), ...CHAPTERS, "GET /novels/12/": { body: novelDetail({ is_owner: false }) } });
+    renderPage("/novels/12");
+
+    await screen.findByRole("heading", { level: 1 });
+    expect(callsTo(fetchMock, "GET", "/novels/12/chapters/?include=deleted")).toHaveLength(0);
   });
 });
