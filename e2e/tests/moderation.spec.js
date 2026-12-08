@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { api, signIn } from "../support/session.js";
 
-// req_013: what a banned reader sees. The admin acts through the API (the admin dashboard comes in a later PR).
+// req_013: what a banned reader sees. The admin acts through the API here (the dashboard UI is in admin.spec.js).
 test("TC-013-21 reader banned from a novel, then site-wide", async ({ page, browser, baseURL }) => {
   const writer = await browser.newContext();
   await signIn(writer, baseURL, { role: "WRITER", name: "E2E Writer" });

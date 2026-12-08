@@ -9,15 +9,21 @@ from rest_framework.views import APIView
 
 from api.images import crop_to_ratio, open_image, to_webp
 from api.exceptions import NotOwner
-from api.permissions import IsOwner, IsWriter
+from api.permissions import IsAdmin, IsOwner, IsWriter
 from chapters.services import draft_and_scheduled_counts
 from api.security import log_security_event
 
 from moderation.services import check_novel_access
 
-from .models import ModerationState, Novel
+from .models import ModerationState, Novel, Tag
 from . import services
-from .serializers import DeletedNovelSerializer, MyNovelSerializer, NovelDetailSerializer
+from .serializers import (
+    DeletedNovelSerializer,
+    MyNovelSerializer,
+    NovelDetailSerializer,
+    TagCreateSerializer,
+    TagSerializer,
+)
 
 
 def visible_novels():
@@ -144,3 +150,34 @@ class MyNovelListView(generics.ListAPIView):
         context = {**self.get_serializer_context(), "counts": draft_and_scheduled_counts([n.id for n in page])}
         serializer_class = DeletedNovelSerializer if self._deleted() else self.serializer_class
         return serializer_class(page, context=context, **kwargs)
+
+
+class TagListView(generics.ListAPIView):
+    """GET /tags/ — the admin-managed tag list, by name (req_020). Not paginated."""
+
+    permission_classes = [AllowAny]
+    serializer_class = TagSerializer
+    pagination_class = None
+    queryset = Tag.objects.order_by("name")
+
+
+class AdminTagCreateView(generics.CreateAPIView):
+    """POST /admin/tags/ (req_017, req_020)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = TagCreateSerializer
+
+    def perform_create(self, serializer):
+        tag = serializer.save()
+        log_security_event("tag_created", self.request, tag_id=tag.pk)
+
+
+class AdminTagDeleteView(generics.DestroyAPIView):
+    """DELETE /admin/tags/{id}/ — also removes the tag from every novel (req_020)."""
+
+    permission_classes = [IsAdmin]
+    queryset = Tag.objects.all()
+
+    def perform_destroy(self, tag):
+        log_security_event("tag_deleted", self.request, tag_id=tag.pk)
+        tag.delete()  # the novel ↔ tag rows go with it

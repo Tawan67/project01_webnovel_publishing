@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router";
 import Layout from "./components/Layout.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 import BannedPage from "./pages/BannedPage.jsx";
 import ChapterEditorPage from "./pages/ChapterEditorPage.jsx";
 import ChapterPage from "./pages/ChapterPage.jsx";
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="signin" element={<SignInPage />} />
         <Route path="banned" element={<BannedPage />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="admin" element={<AdminPage />} />
         <Route path="novels/new" element={<NovelFormPage />} />
         <Route path="novels/:novelId" element={<NovelPage />} />
         <Route path="novels/:novelId/edit" element={<NovelFormPage />} />

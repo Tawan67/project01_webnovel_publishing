@@ -388,7 +388,7 @@ Query: `?include=all` (owner only; ignored for others) adds DRAFT and SCHEDULED 
 → **200** `ChapterListItem[]` (not paginated, ordered by `position`) · **404** novel hidden or missing
 
 ### GET `/tags/`
-→ **200** `Tag[]`
+→ **200** `Tag[]` (not paginated, ordered by name). A fresh database has `romance`, `comedy`, `glue`, `drama`.
 
 ### GET `/writers/{id}/`
 ```json
@@ -658,7 +658,7 @@ Admins delete comments with `DELETE /comments/{id}/`.
   }]
 }
 ```
-`q` matches email or display name. The UI shows `email` with a copy button.
+`q` matches email or display name (case-insensitive). `role`: `READER` / `WRITER` (non-admins in that active role) or `ADMIN`. `banned`: `true` / `false` = has / has no active SITE ban. Newest first. `active_site_ban` is `null` or `{ "id": 9, "reason": "Spam", "expires_at": "2026-12-14T15:20:00Z" }` (the SITE ban that ends last; `expires_at = null` = permanent). The UI shows `email` with a copy button.
 
 ### POST `/admin/novels/{id}/ban/` (same for chapters)
 ```json
@@ -714,7 +714,7 @@ No body. Lifting a SITE ban removes the email from the blocklist. → **200** Ba
 ```json
 { "name": "fantasy" }
 ```
-→ **201** `Tag` · **400** `VALIDATION_ERROR` (duplicate name)
+The name is trimmed, inner spaces collapsed and lower-cased (max 50); `slug` is made from it (words joined by `-`, Thai kept). → **201** `Tag` · **400** `VALIDATION_ERROR` (duplicate name or slug, no letters / numbers)
 
 ### DELETE `/admin/tags/{id}/`
 Removes the tag from all novels. → **204**

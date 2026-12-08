@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
 import LikeButton from "../components/LikeButton.jsx";
 import { buttonClasses } from "../components/buttonClasses.js";
+import AdminContentActions from "../components/admin/AdminContentActions.jsx";
 import PageState from "../components/PageState.jsx";
 import RestoreList from "../components/RestoreList.jsx";
 import { useApi } from "../hooks/useApi.js";
@@ -82,6 +83,7 @@ export default function NovelPage() {
             )}
           </dl>
           <LikeButton key={novel.id} novel={novel} />
+          <AdminContentActions kind="novels" item={novel} after="/" />
           {canManage && (
             <div className="flex flex-wrap gap-2">
               <Link to={`/novels/${novel.id}/chapters/new`} className={buttonClasses()}>Add chapter</Link>

@@ -167,4 +167,29 @@ describe("NovelPage", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(callsTo(fetchMock, "GET", "/novels/12/chapters/?include=deleted")).toHaveLength(0);
   });
+
+  it("TC-017-10 an admin bans the novel from its page", async () => {
+    vi.spyOn(window, "prompt").mockReturnValue("Plagiarism");
+    const fetchMock = mockApi({
+      ...signedIn({ is_admin: true, active_role: "READER" }), ...CHAPTERS,
+      "GET /novels/12/": { body: novelDetail() },
+      "POST /admin/novels/12/ban/": { body: { id: 12, state: "BANNED" } },
+      "GET /home/": { body: { recently_updated: [], recommended: { most_liked: [], most_read: [] }, liked_recently_updated: [] } },
+    });
+    renderPage("/novels/12");
+
+    const admin = await screen.findByRole("region", { name: "Admin actions" });
+    fireEvent.click(within(admin).getByRole("button", { name: "Ban novel" }));
+
+    expect(await screen.findByRole("heading", { name: "Recently updated" })).toBeInTheDocument();
+    expect(callsTo(fetchMock, "POST", "/admin/novels/12/ban/")).toEqual([{ reason: "Plagiarism" }]);
+  });
+
+  it("shows no admin actions to non-admins", async () => {
+    mockApi({ ...signedIn(), ...CHAPTERS, "GET /novels/12/": { body: novelDetail() } });
+    renderPage("/novels/12");
+
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("region", { name: "Admin actions" })).toBeNull();
+  });
 });

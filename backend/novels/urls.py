@@ -8,5 +8,8 @@ urlpatterns = [
     path("novels/<int:pk>/", views.NovelDetailView.as_view(), name="novel-detail"),
     path("novels/<int:pk>/cover/", views.NovelCoverView.as_view(), name="novel-cover"),
     path("novels/<int:pk>/restore/", views.NovelRestoreView.as_view(), name="novel-restore"),
+    path("tags/", views.TagListView.as_view(), name="tags"),
+    path("admin/tags/", views.AdminTagCreateView.as_view(), name="admin-tags"),
+    path("admin/tags/<int:pk>/", views.AdminTagDeleteView.as_view(), name="admin-tag-delete"),
     path("me/novels/", views.MyNovelListView.as_view(), name="my-novels"),
 ]

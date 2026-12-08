@@ -55,3 +55,24 @@ class BanCreateSerializer(serializers.Serializer):
         if data["scope"] == BanScope.SITE and data["novel_id"] is not None:
             raise serializers.ValidationError({"novel_id": ["Must be null when scope is SITE."]})
         return data
+
+
+class ActiveBanSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    reason = serializers.CharField()
+    expires_at = serializers.DateTimeField(allow_null=True)
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    """A row of GET /admin/users/ (req_017): includes the email, so admin only."""
+
+    active_site_ban = serializers.SerializerMethodField()
+
+    class Meta:
+        model = get_user_model()
+        fields = ["id", "email", "display_name", "active_role", "is_admin", "date_joined", "active_site_ban"]
+        read_only_fields = fields
+
+    def get_active_site_ban(self, user):
+        ban = self.context["site_bans"].get(user.id)
+        return ActiveBanSerializer(ban).data if ban else None

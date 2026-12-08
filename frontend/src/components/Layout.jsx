@@ -29,6 +29,9 @@ export default function Layout() {
                 {me.active_role === "WRITER" && (
                   <Link to="/dashboard" className="text-sm font-medium text-brand-600 hover:underline">Dashboard</Link>
                 )}
+                {me.is_admin && (
+                  <Link to="/admin" className="text-sm font-medium text-red-700 hover:underline">Admin</Link>
+                )}
                 <RoleSwitch />
                 {me.avatar_url && (
                   <img src={me.avatar_url} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
