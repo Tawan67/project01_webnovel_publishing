@@ -64,8 +64,8 @@ Every error has the same shape:
 | 404 | `NOT_FOUND` | Does not exist, or hidden (banned / deleted / not yet published) |
 | 409 | `TAG_COOLDOWN` | Tag change within 7 days; `details.next_tag_change_at` |
 | 409 | `EMAIL_BLOCKED` | Sign-up with a blocklisted email |
-| 413 | `FILE_TOO_LARGE` | Image > 5 MB, cover > 2 MB |
-| 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images) or not `.txt`/`.docx` (chapters) |
+| 413 | `FILE_TOO_LARGE` | Image > 5 MB or > 40 megapixels, cover > 2 MB, chapter file (Mode 2) > 2 MB |
+| 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images; the file content is checked, not the name) or not a readable `.txt` (UTF-8) / `.docx` (chapters) |
 | 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user); `details.retry_after` (seconds) and `Retry-After` header |
 | 500 | `INTERNAL_ERROR` | Unexpected server error; never contains internal details |
 
@@ -490,8 +490,15 @@ The editor inserts the image as its own paragraph; it is sent as `<img src="{url
 ```
 
 ### POST `/novels/{id}/batches/`
-`multipart/form-data`, field `files` (repeat for each file; `.txt` or `.docx`). Title = file name without extension, content = file text. Chapters keep the order the files were sent.
-→ **201** Batch · **415** `UNSUPPORTED_FILE_TYPE` (`details.files` lists rejected file names; nothing is created)
+`multipart/form-data`, field `files` (repeat for each file; `.txt` or `.docx`). Title = file name without extension (≤ 300 characters), content = file text. Chapters keep the order the files were sent and get the next free positions of the novel.
+- Limits: 1–50 files per request, each ≤ 2 MB. `.txt` must be UTF-8 (a BOM is fine).
+- Conversion: every non-empty line (`.txt`) or paragraph (`.docx`) becomes one `<p>`; `.docx` formatting, images and tables are dropped. The result is sanitised like Mode 1.
+- If any file is rejected, nothing is created.
+
+→ **201** Batch · **400** `VALIDATION_ERROR` (`details.files`: no files, more than 50, or a file with no text) · **413** `FILE_TOO_LARGE` (`details.files`) · **415** `UNSUPPORTED_FILE_TYPE` (`details.files` lists the wrong-type or unreadable files) · **403** `NOT_OWNER`
+
+> Batch endpoints below: **400** `VALIDATION_ERROR` when the batch is no longer `PREVIEW` (except `GET`); **403** `NOT_OWNER` for other writers; **404** when the novel is deleted.
+> A Mode 1 chapter added while a batch is still in preview gets a position after the batch's chapters.
 
 ### GET `/batches/{id}/`
 → **200** Batch
@@ -502,14 +509,14 @@ Change order:
 { "sort_mode": "ALPHABETICAL" }
 { "sort_mode": "MANUAL", "chapter_ids": [503, 501, 502] }
 ```
-`ALPHABETICAL` = natural sort by file name (`Ch 2` before `Ch 10`). `UPLOAD_ORDER` restores the original order. → **200** Batch
+`ALPHABETICAL` = natural sort by file name (`Ch 2` before `Ch 10`, case-insensitive). `UPLOAD_ORDER` restores the original order. `MANUAL` needs `chapter_ids` = every chapter of the batch exactly once (otherwise 400). The batch's chapters swap positions; `chapters` is returned in the new order. → **200** Batch
 
 ### PATCH `/batches/{id}/chapters/{chapter_id}/`
 Edit one chapter in the preview, or mark it checked:
 ```json
 { "title": "Chapter 13 — Rain", "content_html": "<p>...</p>", "reviewed": true }
 ```
-→ **200** the chapter object
+All fields optional; same limits and sanitising as Mode 1. → **200** the chapter object
 
 ### POST `/batches/{id}/confirm/`
 Publishes the batch. **Skip** in the UI calls this directly without reviewing the rest.
@@ -521,9 +528,10 @@ Publishes the batch. **Skip** in the UI calls this directly without reviewing th
 - `FIXED_INTERVAL`: max 7 chapters; `interval_unit` = `MINUTE` | `HOUR` | `DAY`; `interval_value` 1–2880 / 1–48 / 1–2 respectively. The +3-day limit applies to the first chapter only.
 
 → **200** Batch with `status = CONFIRMED` and each chapter's `publish_at` · **400** `SCHEDULE_OUT_OF_RANGE` / `BATCH_TOO_LARGE`
+> **Phase 2:** only `NOW` (also the default when `schedule` is left out); `SAME_TIME` / `FIXED_INTERVAL` → 400 `VALIDATION_ERROR` (`details.schedule`) until req_022 (Phase 5). Every chapter is published at once, in the shown order.
 
 ### DELETE `/batches/{id}/`
-Cancel; deletes the batch's draft chapters. Only while `status = PREVIEW`. → **204**
+Cancel; deletes the batch's draft chapters and sets `status = CANCELLED`. Only while `status = PREVIEW` (otherwise 400). → **204**
 
 ---
 

@@ -1,6 +1,51 @@
 import { expect, test } from "@playwright/test";
-import { png } from "../support/files.js";
+import { DOCX_TYPE, docx, png } from "../support/files.js";
 import { api, signIn } from "../support/session.js";
+
+// Phase 2 "done when": a writer uploads 10 .docx files, reorders them, edits one in the preview,
+// presses Skip, and all 10 chapters appear with the correct titles and order.
+test("TC-005-17 writer uploads 10 .docx files, reorders, edits one, Skips and all 10 are published", async ({ page, baseURL }) => {
+  await signIn(page.context(), baseURL, { role: "WRITER" });
+  const novel = await (await api(page.context(), baseURL)).createNovel();
+  const uploadOrder = [7, 10, 1, 4, 2, 9, 3, 6, 8, 5];
+  const files = uploadOrder.map((n) => ({
+    name: `Chapter ${n}.docx`, mimeType: DOCX_TYPE, buffer: docx([`Chapter ${n} opening.`, `ตอนที่ ${n} ภาษาไทย`]),
+  }));
+
+  await page.goto(`/novels/${novel.id}`);
+  await page.getByRole("link", { name: "Upload files" }).click();
+  await page.getByLabel("Chapter files").setInputFiles(files);
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("heading", { name: "Check 10 chapters" })).toBeVisible();
+  const list = page.getByRole("list", { name: "Chapters to publish" });
+  await expect(list.getByRole("listitem").first()).toContainText("Chapter 7");
+
+  // Reorder: alphabetical (natural sort: 2 before 10), then move Chapter 10 to the top by hand.
+  await page.getByLabel("Order").selectOption("ALPHABETICAL");
+  await expect(list.getByRole("listitem").last()).toContainText("Chapter 10");
+  for (let i = 0; i < 9; i++) await page.getByRole("button", { name: "Move Chapter 10 up" }).click();
+  await expect(page.getByRole("button", { name: "Move Chapter 10 up" })).toBeDisabled();
+  await expect(page.getByLabel("Order")).toHaveValue("MANUAL");
+
+  // Review the first chapter, edit it, then Skip the rest.
+  await page.getByRole("button", { name: "Review one by one" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Chapter 10" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Chapter title").fill("Chapter 10 — Prologue");
+  await page.getByLabel("Content").fill("Edited in the preview.");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("chapter-content")).toHaveText("Edited in the preview.");
+  await page.getByRole("button", { name: "Skip — publish all now" }).click();
+
+  // All 10 chapters are public, in the shown order, with the right titles and the edit.
+  await expect(page.getByRole("heading", { level: 1, name: novel.title })).toBeVisible();
+  const expected = ["Chapter 10 — Prologue", ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Chapter ${n}`)];
+  await expect(page.getByRole("region", { name: "Chapters" }).getByRole("link")).toHaveText(expected);
+  await page.getByRole("link", { name: "Chapter 10 — Prologue" }).click();
+  await expect(page.getByTestId("chapter-content")).toHaveText("Edited in the preview.");
+  await page.getByRole("link", { name: /next chapter/i }).first().click();
+  await expect(page.getByTestId("chapter-content")).toContainText("ตอนที่ 1 ภาษาไทย");
+});
 
 test("TC-004-07 image inserted in the editor appears at that spot in preview and on the reader page", async ({ page, baseURL }) => {
   await signIn(page.context(), baseURL, { role: "WRITER" });

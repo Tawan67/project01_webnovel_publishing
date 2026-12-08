@@ -12,6 +12,38 @@ class ChapterStatus(models.TextChoices):
     PUBLISHED = "PUBLISHED", "Published"
 
 
+class BatchStatus(models.TextChoices):
+    PREVIEW = "PREVIEW", "Preview"
+    CONFIRMED = "CONFIRMED", "Confirmed"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class SortMode(models.TextChoices):
+    UPLOAD_ORDER = "UPLOAD_ORDER", "Upload order"
+    ALPHABETICAL = "ALPHABETICAL", "Alphabetical"
+    MANUAL = "MANUAL", "Manual"
+
+
+class ScheduleMode(models.TextChoices):
+    NOW = "NOW", "Now"
+    SAME_TIME = "SAME_TIME", "Same time"  # Phase 5 (req_022)
+    FIXED_INTERVAL = "FIXED_INTERVAL", "Fixed interval"  # Phase 5 (req_022)
+
+
+class UploadBatch(models.Model):
+    """Mode 2 multi-file upload (req_005). Its chapters stay DRAFT until the batch is confirmed."""
+
+    novel = models.ForeignKey("novels.Novel", on_delete=models.CASCADE, related_name="upload_batches")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="upload_batches")
+    status = models.CharField(max_length=20, choices=BatchStatus.choices, default=BatchStatus.PREVIEW)
+    sort_mode = models.CharField(max_length=20, choices=SortMode.choices, default=SortMode.UPLOAD_ORDER)
+    schedule_mode = models.CharField(max_length=20, choices=ScheduleMode.choices, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Batch {self.pk} ({self.status})"
+
+
 class Chapter(models.Model):
     novel = models.ForeignKey("novels.Novel", on_delete=models.CASCADE, related_name="chapters")
     title = models.CharField(max_length=300)
@@ -21,6 +53,11 @@ class Chapter(models.Model):
     publish_at = models.DateTimeField(null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     state = models.CharField(max_length=20, choices=ModerationState.choices, default=ModerationState.ACTIVE)
+    # Mode 2 only (req_005): the batch, the uploaded file and its place in the upload.
+    batch = models.ForeignKey(UploadBatch, on_delete=models.SET_NULL, null=True, blank=True, related_name="chapters")
+    file_name = models.CharField(max_length=255, blank=True)
+    upload_order = models.PositiveIntegerField(null=True, blank=True)
+    reviewed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

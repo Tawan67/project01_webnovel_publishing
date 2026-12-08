@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 import Layout from "./components/Layout.jsx";
 import ChapterEditorPage from "./pages/ChapterEditorPage.jsx";
 import ChapterPage from "./pages/ChapterPage.jsx";
+import ChapterUploadPage from "./pages/ChapterUploadPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import NovelFormPage from "./pages/NovelFormPage.jsx";
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="novels/:novelId" element={<NovelPage />} />
         <Route path="novels/:novelId/edit" element={<NovelFormPage />} />
         <Route path="novels/:novelId/chapters/new" element={<ChapterEditorPage />} />
+        <Route path="novels/:novelId/chapters/upload" element={<ChapterUploadPage />} />
         <Route path="chapters/:chapterId" element={<ChapterPage />} />
         <Route path="chapters/:chapterId/edit" element={<ChapterEditorPage />} />
         <Route path="*" element={<NotFoundPage />} />
