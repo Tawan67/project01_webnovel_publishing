@@ -20,6 +20,7 @@ class NovelLikeView(APIView):
     """PUT (like) / DELETE (unlike) /novels/{id}/like/ — idempotent (req_012)."""
 
     http_method_names = ["put", "delete", "options"]
+    write_throttle_scope = "like"  # req_028 A06
 
     def _novel(self, pk):
         novel = get_object_or_404(visible_novels(), pk=pk)
@@ -54,6 +55,7 @@ class ChapterCommentListView(generics.ListCreateAPIView):
     """GET (public, oldest first, paginated) / POST (user) /chapters/{id}/comments/ (req_012)."""
 
     serializer_class = CommentSerializer
+    write_throttle_scope = "comment"  # req_028 A06: posting comments, 5 per minute per user
 
     def get_permissions(self):
         return [AllowAny()] if self.request.method == "GET" else [IsAuthenticated()]

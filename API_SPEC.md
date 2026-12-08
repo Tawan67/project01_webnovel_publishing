@@ -67,7 +67,7 @@ Every error has the same shape:
 | 409 | `RESTORE_EXPIRED` | Restoring a deleted novel / chapter more than 72 h after deletion; `details.restore_until` |
 | 413 | `FILE_TOO_LARGE` | Image > 5 MB or > 40 megapixels, cover > 2 MB, chapter file (Mode 2) > 2 MB |
 | 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images; the file content is checked, not the name) or not a readable `.txt` (UTF-8) / `.docx` (chapters) |
-| 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user); `details.retry_after` (seconds) and `Retry-After` header |
+| 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user; also per user: posting comments 5/min, like / unlike 30/min); `details.retry_after` (seconds) and `Retry-After` header |
 | 500 | `INTERNAL_ERROR` | Unexpected server error; never contains internal details |
 
 - `VALIDATION_ERROR` with a non-field error puts it under `details.non_field_errors`.

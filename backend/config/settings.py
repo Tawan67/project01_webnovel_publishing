@@ -168,9 +168,14 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "api.pagination.StandardPagination",
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "api.exceptions.exception_handler",
-    # OWASP A06 (req_028): per-IP limit for guests, per-user limit when signed in.
-    "DEFAULT_THROTTLE_CLASSES": ["api.throttling.AnonRateThrottle", "api.throttling.UserRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"anon": "120/min", "user": "300/min"},
+    # OWASP A06 (req_028): per-IP limit for guests, per-user limit when signed in, and stricter
+    # per-user limits on writes that other people see (views set `write_throttle_scope`).
+    "DEFAULT_THROTTLE_CLASSES": [
+        "api.throttling.AnonRateThrottle",
+        "api.throttling.UserRateThrottle",
+        "api.throttling.WriteRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "120/min", "user": "300/min", "comment": "5/min", "like": "30/min"},
 }
 
 

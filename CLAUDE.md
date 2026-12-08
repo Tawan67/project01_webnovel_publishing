@@ -98,6 +98,7 @@ docker compose down -v             # stop + delete DB volume  ⚠️ all data lo
 docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py migrate
 docker compose exec backend python manage.py createsuperuser
+docker compose exec backend python manage.py set_admin --email <x>   # make a site admin (sign in with Google once first; --remove to undo)
 docker compose exec backend python manage.py test
 docker compose exec backend python manage.py shell
 ```
@@ -218,7 +219,7 @@ npm test
 - Write endpoints open to guests on purpose (only `POST /stats/visit/` so far) go into `PUBLIC_WRITES` in `api/tests/test_security_access.py` with a reason, instead of `ACCESS_MATRIX`.
 - Guests are told apart only by the `anon_id` cookie (`stats/visitors.py`: `anon_id(request)` + `AnonymousIdMiddleware`); never use the IP address or the session for read / visit counting.
 - Log security events with `api.security.log_security_event(event, request, **fields)`. Log user ids, never emails, tokens or cookies. 401 / 403 / 429 are already logged by the exception handler.
-- Rate limits live in `settings.REST_FRAMEWORK` (`api/throttling.py` uses the `X-Real-IP` that nginx sets). Exempt an endpoint only with a reason (`throttle_classes = []`, like `/health/`).
+- Rate limits live in `settings.REST_FRAMEWORK` (`api/throttling.py` uses the `X-Real-IP` that nginx sets). Exempt an endpoint only with a reason (`throttle_classes = []`, like `/health/`). Writes other people see get a stricter per-user limit: set `write_throttle_scope = "<rate>"` on the view and add the rate (e.g. `comment`, `like`); GET requests are never counted.
 - Cache: Redis when `REDIS_URL` is set (docker compose), otherwise per-process memory. In tests the cache is a dummy one, so throttling and the admin lockout are off; their tests switch on `LocMemCache` (and patch `SimpleRateThrottle.THROTTLE_RATES` for throttling). If rate limits ever get in the way of local / E2E testing, raise the rates or disable them for tests — don't remove them.
 - The Django admin login locks an IP out after 5 failed passwords for 15 minutes (`accounts/lockout.py`, `accounts.admin_apps.SecureAdminConfig` replaces `django.contrib.admin`).
 - CI runs `pip-audit` (backend) and `npm audit` (frontend, e2e) and fails on any known vulnerability (TC-028-16).
