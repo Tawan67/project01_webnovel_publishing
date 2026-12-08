@@ -155,6 +155,11 @@ Google is always mocked in tests — never call real Google.
 | TC-006-03 | A | DRAFT or SCHEDULED chapter: guest / owner | 404 / 200 |
 | TC-006-04 | A | Chapter of a banned or deleted novel | 404 |
 | TC-006-05 | E | Click next / previous | Navigates to the right chapter |
+| TC-006-06 | U | Reader page: toolbar on a middle chapter / the first chapter; site header; Home | Toolbar: Previous, Contents, Next (first chapter: Previous disabled, not a link). Header has Novel info (`/novels/{id}`) on the reader page only |
+| TC-006-07 | U | Click Contents | Pop-up lists every chapter from `GET /novels/{id}/chapters/` in order, current one `aria-current="page"`; choosing one opens it and closes the pop-up; Close closes it |
+| TC-006-08 | E | Long chapter at 360 and 1440 px: scroll down to the middle, then up a little | Toolbar always visible; header hidden after scrolling down, visible again (with Novel info) after scrolling up |
+| TC-006-09 | E | Open Contents, choose another chapter; open again and press Esc | That chapter opens; Esc closes the pop-up |
+| TC-006-10 | U | `useHideOnScroll`: scroll down past the header, scroll up, back near the top, inactive | Hidden / shown / shown / never hidden |
 
 ## req_007 — Novel info page
 

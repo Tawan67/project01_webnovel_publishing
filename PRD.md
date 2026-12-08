@@ -160,6 +160,15 @@ The product is a website for publishing web novels. A novel is made of ordered c
 
 - Shows the content of a single chapter, including its images (req_010).
 - Has **previous / next chapter** navigation.
+- A **reader toolbar** stays at the bottom of the screen while reading (sticky): **Previous**, **Contents** and **Next**. When there is no previous / next chapter, that button stays in place but is disabled.
+- On the reader page the **site header** hides while the reader scrolls down and comes back as soon as they scroll up (or tab into it), so a 360 px screen keeps as much room for text as possible. It has an extra **Novel info** button (opens the novel page). On other pages the header is not sticky.
+- **Contents** opens a pop-up listing every published chapter of the novel in order, with the current chapter highlighted and scrolled into view. Choosing a chapter opens it; Esc, Close or a click outside closes the pop-up.
+- Previous / next links also appear at the end of the chapter, before the comments.
+
+**Acceptance criteria**
+- The toolbar is visible without scrolling anywhere in a long chapter, at 360 and 1440 px, and never causes horizontal scrolling (req_030).
+- Scrolling down hides the site header; scrolling up shows it again with Novel info, at 360 and 1440 px.
+- Contents lists the same chapters as the novel page, and choosing one opens that chapter.
 
 ---
 

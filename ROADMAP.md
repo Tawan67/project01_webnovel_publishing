@@ -92,6 +92,7 @@ Based on PRD v0.9. Every req_id (001–030) is assigned to exactly one phase; a 
 | 021 | Liked novels list page |
 | 018 | Edit / delete own comments; admin deletes any comment |
 | 024 | Report novels / chapters / comments → admin review queue |
+| 006 (more) | Reader page: sticky toolbar (Previous · Contents · Next), Contents pop-up, header that hides on scroll down with Novel info (added 2026-12-08, done first) |
 
 **New dependencies:** `pythainlp`.
 
