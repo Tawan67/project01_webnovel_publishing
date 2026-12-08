@@ -131,6 +131,10 @@ Google is always mocked in tests — never call real Google.
 | TC-005-11 | A | Guest opens a chapter of a batch still in `PREVIEW` | 404 |
 | TC-005-12 | A | `DELETE` batch in `PREVIEW` / after `CONFIRMED` | 204 and drafts removed / 400 |
 | TC-005-13 | A | Another writer reads or edits the batch | 403 `NOT_OWNER` |
+| TC-005-14 | A | A file > 2 MB / more than 50 files / no files | 413 `FILE_TOO_LARGE` (`details.files`) / 400 / 400; nothing created |
+| TC-005-15 | A | `.txt` that is not UTF-8, or a broken `.docx` | 415 `UNSUPPORTED_FILE_TYPE`, `details.files` lists it; nothing created |
+| TC-005-16 | A | `PATCH` / confirm a batch that is no longer in `PREVIEW` | 400 `VALIDATION_ERROR` |
+| TC-005-17 | E | Writer uploads 10 `.docx` files, reorders them, edits one in the preview, presses Skip | All 10 chapters published with the right titles, order and the edited content (Phase 2 "done when") |
 
 ## req_006 — Chapter reader page
 

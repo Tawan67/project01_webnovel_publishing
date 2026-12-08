@@ -86,6 +86,9 @@ class Chapter {
   +datetime publish_at
   +datetime published_at
   +ModerationState state
+  +str file_name
+  +int upload_order
+  +bool reviewed
   +datetime created_at
   +datetime updated_at
   +is_visible_to(user) bool
@@ -382,7 +385,7 @@ StatsService ..> User : uses
 - **Search:** `Novel.title_tokens` is filled by PyThaiNLP when the novel is saved.
 - **ChapterRead:** at most one row per viewer per chapter per 24 h. A viewer is `User`, or `anonymous_id` (cookie) for guests. `Novel.total_reads` and `total_likes` are cached counters.
 - **RecommendationEntry** is a snapshot rebuilt every hour: 5 MOST_LIKED, then 5 MOST_READ excluding those, over a rolling 30-day window.
-- **UploadBatch (Mode 2):** chapters stay DRAFT until `confirm()`. FIXED_INTERVAL allows max 7 chapters, one unit only, interval 1 to 2 days / 48 h / 2880 min. The +3-day limit applies to `base_publish_at` only.
+- **UploadBatch (Mode 2):** fields `novel`, `created_by`, `status`, `sort_mode`, `schedule_mode`, `created_at` (Phase 2); `base_publish_at`, `interval_value`, `interval_unit` come with scheduling (Phase 5). `Chapter.batch` (SET_NULL), `file_name`, `upload_order` and `reviewed` are filled only for Mode 2 chapters. Chapters get positions when uploaded; reordering swaps positions within the batch. Cancelling deletes the batch's drafts and sets `CANCELLED`. Chapters stay DRAFT until `confirm()`. FIXED_INTERVAL allows max 7 chapters, one unit only, interval 1 to 2 days / 48 h / 2880 min. The +3-day limit applies to `base_publish_at` only.
 - **Chapter (Mode 1)** uses `publish_at` directly without an UploadBatch.
 - **Report** points to its target by `target_type` + `target_id` (a Django GenericForeignKey can be used instead).
 - **18+ confirmation:** stored on `User.age_confirmed` for signed-in users, and in the browser for guests.

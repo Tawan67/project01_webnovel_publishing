@@ -27,3 +27,8 @@ def next_position(novel):
     """Position for a new chapter. Counts every row (also deleted ones): (novel, position) is unique."""
     last = novel.chapters.order_by("-position").values_list("position", flat=True).first()
     return (last or 0) + 1
+
+
+def batch_chapters(batch):
+    """A Mode 2 batch's chapters in the order shown in the preview (= publishing order)."""
+    return batch.chapters.filter(state=ModerationState.ACTIVE).order_by("position")
