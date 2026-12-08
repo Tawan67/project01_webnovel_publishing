@@ -72,3 +72,49 @@ describe("NovelFormPage", () => {
     expect(screen.queryByLabelText("Title")).toBeNull();
   });
 });
+
+describe("NovelFormPage cover (req_011)", () => {
+  const owned = (fields = {}) => novelDetail({ id: 12, is_owner: true, ...fields });
+
+  it("uploads a cover and shows the new one", async () => {
+    const fetchMock = mockApi({
+      ...signedIn(),
+      "GET /novels/12/": { body: owned() },
+      "PUT /novels/12/cover/": { body: { cover_url: "/media/covers/12-ab12cd34.webp" } },
+    });
+    renderPage("/novels/12/edit");
+    const picker = await screen.findByLabelText("Upload cover");
+    const file = new File(["x"], "cover.jpg", { type: "image/jpeg" });
+
+    fireEvent.change(picker, { target: { files: [file] } });
+
+    await waitFor(() => expect(screen.getByAltText("Current cover")).toHaveAttribute("src", "/media/covers/12-ab12cd34.webp"));
+    expect(callsTo(fetchMock, "PUT", "/novels/12/cover/")[0].get("file")).toBe(file);
+    expect(screen.getByRole("button", { name: "Remove cover" })).toBeInTheDocument();
+  });
+
+  it("removes the cover, back to the placeholder", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /novels/12/": { body: owned({ cover_url: "/media/covers/12-ab12cd34.webp" }) },
+      "DELETE /novels/12/cover/": { body: { cover_url: "/static/placeholder-cover.webp" } },
+    });
+    renderPage("/novels/12/edit");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Remove cover" }));
+
+    await waitFor(() => expect(screen.getByAltText("Current cover")).toHaveAttribute("src", "/static/placeholder-cover.webp"));
+    expect(screen.queryByRole("button", { name: "Remove cover" })).toBeNull();
+  });
+
+  it("rejects a cover over 2 MB before uploading it", async () => {
+    const fetchMock = mockApi({ ...signedIn(), "GET /novels/12/": { body: owned() } });
+    renderPage("/novels/12/edit");
+    const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], "big.png", { type: "image/png" });
+
+    fireEvent.change(await screen.findByLabelText("Upload cover"), { target: { files: [big] } });
+
+    expect(await screen.findByText("The image is larger than 2 MB.")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "PUT", "/novels/12/cover/")).toEqual([]);
+  });
+});

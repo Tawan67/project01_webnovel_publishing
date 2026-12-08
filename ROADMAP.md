@@ -51,7 +51,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 | 005 | Mode 2: multi-file `.txt` / `.docx` upload, preview, edit, Skip, ordering (upload / alphabetical / manual). Publish **now** only — scheduling comes in Phase 5 |
 | 017 (part) | Writer dashboard: my novels, create novel, upload chapters |
 
-**New dependencies:** `Pillow`, `python-docx`; a media volume in Docker Compose.
+**New dependencies:** `Pillow`, `python-docx` (pulls in `lxml`, `typing_extensions`); a `media` volume in Docker Compose that nginx serves at `/media/`.
 
 **Done when:** a writer uploads 10 `.docx` files, reorders them, edits one in the preview, presses Skip, and all 10 chapters appear with the correct titles and order.
 

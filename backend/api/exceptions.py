@@ -83,3 +83,15 @@ class NotOwner(APIError):
     status_code = 403
     default_code = "NOT_OWNER"
     default_detail = "You are not the owner of this item."
+
+
+class FileTooLarge(APIError):
+    status_code = 413
+    default_code = "FILE_TOO_LARGE"
+    default_detail = "The file is too large."
+
+
+class UnsupportedFileType(APIError):
+    status_code = 415
+    default_code = "UNSUPPORTED_FILE_TYPE"
+    default_detail = "This file type is not supported."

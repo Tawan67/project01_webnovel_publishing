@@ -117,7 +117,7 @@ Every error has the same shape:
 {
   "id": 12,
   "title": "Dark Magic Academy",
-  "cover_url": "/media/covers/12.webp",
+  "cover_url": "/media/covers/12-3fa9c1d2.webp",
   "author_name": "Mira",
   "writer": { "id": 5, "display_name": "Tawan", "avatar_url": "..." },
   "type": "TRANSLATED",
@@ -129,7 +129,7 @@ Every error has the same shape:
   "last_published_at": "2026-12-07T11:30:00Z"
 }
 ```
-`cover_url` is always set; it points to the placeholder cover (`/static/placeholder-cover.webp`) when the novel has none. Until cover upload (req_011, Phase 2) every novel returns the placeholder.
+`cover_url` is always set; it points to the placeholder cover (`/static/placeholder-cover.webp`) when the novel has none. Uploaded files under `/media/` are served by nginx, not by the API.
 
 ### NovelDetail
 NovelCard fields, plus:
@@ -351,14 +351,14 @@ The owner must be in the Writer role: an owner who switched back to Reader gets 
 → **204** (soft delete: `state = DELETED`; all chapters become hidden) · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER`
 
 ### PUT `/novels/{id}/cover/`
-`multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 2 MB). Stored cropped to 2:3.
+`multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 2 MB). Stored as WebP, centre-cropped to 2:3 and scaled down to at most 600 × 900; metadata (EXIF / GPS) is removed. Every upload gets a new file name, so browsers never show a cached old cover; the old file is deleted.
 ```json
-{ "cover_url": "/media/covers/12.webp" }
+{ "cover_url": "/media/covers/12-3fa9c1d2.webp" }
 ```
-→ **200** · **413** `FILE_TOO_LARGE` · **415** `UNSUPPORTED_FILE_TYPE`
+→ **200** · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` · **404** · **413** `FILE_TOO_LARGE` · **415** `UNSUPPORTED_FILE_TYPE` (also when `file` is missing)
 
 ### DELETE `/novels/{id}/cover/`
-→ **200** `{ "cover_url": "/static/placeholder-cover.webp" }`
+→ **200** `{ "cover_url": "/static/placeholder-cover.webp" }` · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER`
 
 ### PUT `/novels/{id}/tags/`
 ```json

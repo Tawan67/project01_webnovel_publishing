@@ -6,4 +6,5 @@ from . import views
 urlpatterns = [
     path("novels/", views.NovelCreateView.as_view(), name="novel-create"),
     path("novels/<int:pk>/", views.NovelDetailView.as_view(), name="novel-detail"),
+    path("novels/<int:pk>/cover/", views.NovelCoverView.as_view(), name="novel-cover"),
 ]

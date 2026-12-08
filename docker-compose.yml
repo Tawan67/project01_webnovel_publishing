@@ -24,6 +24,10 @@ services:
     env_file: .env
     environment:
       REDIS_URL: redis://redis:6379/0
+      DJANGO_MEDIA_ROOT: /app/media
+    volumes:
+      # Uploaded covers / chapter images (req_010, req_011); nginx serves them read-only.
+      - media:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -34,8 +38,11 @@ services:
     build: ./frontend
     ports:
       - "8080:80"
+    volumes:
+      - media:/usr/share/nginx/media:ro
     depends_on:
       - backend
 
 volumes:
   pgdata:
+  media:
