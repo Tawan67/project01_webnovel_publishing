@@ -1,4 +1,4 @@
-# Roadmap — Web Novel Publishing Platform
+# Roadmap — SpiralNovel (Web Novel Publishing Platform)
 
 Based on PRD v0.9. Every req_id (001–032) is assigned to exactly one phase; a few are delivered in parts (marked "part").
 

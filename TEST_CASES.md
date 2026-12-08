@@ -1,4 +1,4 @@
-# Test Cases — Web Novel Publishing Platform
+# Test Cases — SpiralNovel (Web Novel Publishing Platform)
 
 Based on PRD v0.9, `API_SPEC.md` and `DB_DIAGRAM.md`. Every requirement (req_001–req_030) has test cases here.
 A requirement is **done** only when all of its test cases are implemented and pass in CI (see `CLAUDE.md` → Testing).
