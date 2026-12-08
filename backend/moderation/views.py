@@ -1,6 +1,7 @@
 """Admin moderation endpoints under /admin/ (req_013). Every view needs is_admin."""
 
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, serializers, status
@@ -14,8 +15,8 @@ from novels.models import ModerationState
 from novels.services import novel_for_moderation, set_novel_state, soft_delete
 
 from .models import Ban
-from .serializers import BanCreateSerializer, BanSerializer
-from .services import create_ban, lift_ban
+from .serializers import AdminUserSerializer, BanCreateSerializer, BanSerializer
+from .services import active_site_bans, create_ban, lift_ban, site_banned_user_ids
 
 
 class ModerationReasonSerializer(serializers.Serializer):
@@ -157,3 +158,32 @@ class BanLiftView(APIView):
     def post(self, request, pk):
         ban = lift_ban(request, get_object_or_404(Ban.objects.select_related("user", "novel"), pk=pk))
         return Response(BanSerializer(ban).data)
+
+
+class AdminUserListView(generics.ListAPIView):
+    """GET /admin/users/?q=&role=READER|WRITER|ADMIN&banned=true|false (paginated, req_017)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = AdminUserSerializer
+
+    def get_queryset(self):
+        users = get_user_model().objects.order_by("-date_joined", "-id")
+        params = self.request.query_params
+        q = params.get("q", "").strip()
+        if q:
+            users = users.filter(Q(email__icontains=q) | Q(display_name__icontains=q))
+        role = params.get("role")
+        if role == "ADMIN":
+            users = users.filter(is_admin=True)
+        elif role in ("READER", "WRITER"):
+            users = users.filter(active_role=role, is_admin=False)
+        if params.get("banned") == "true":
+            users = users.filter(id__in=site_banned_user_ids())
+        elif params.get("banned") == "false":
+            users = users.exclude(id__in=site_banned_user_ids())
+        return users
+
+    def get_serializer(self, *args, **kwargs):
+        users = args[0] if args else []
+        kwargs["context"] = {**self.get_serializer_context(), "site_bans": active_site_bans([u.id for u in users])}
+        return self.serializer_class(*args, **kwargs)

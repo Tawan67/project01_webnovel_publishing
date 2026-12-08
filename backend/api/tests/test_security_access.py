@@ -56,6 +56,9 @@ ADMIN_ROUTES = [
     ("api/v1/admin/bans/", "get"),
     ("api/v1/admin/bans/", "post"),
     ("api/v1/admin/bans/<int:pk>/lift/", "post"),
+    ("api/v1/admin/users/", "get"),
+    ("api/v1/admin/tags/", "post"),
+    ("api/v1/admin/tags/<int:pk>/", "delete"),
 ]
 
 # Write endpoints open to guests on purpose: (route, method) → reason. Keep this list short.

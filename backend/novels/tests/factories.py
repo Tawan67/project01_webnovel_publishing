@@ -20,7 +20,8 @@ def create_novel(writer, **fields):
 
 
 def create_tag(name):
-    return Tag.objects.create(name=name, slug=slugify(name))
+    """The tag `name`; the starter tags (romance, comedy, glue, drama) already exist from a data migration."""
+    return Tag.objects.get_or_create(name=name, defaults={"slug": slugify(name)})[0]
 
 
 def novel_payload(**overrides):

@@ -1,0 +1,38 @@
+import { useSearchParams } from "react-router";
+import AdminBans from "../components/admin/AdminBans.jsx";
+import AdminTags from "../components/admin/AdminTags.jsx";
+import AdminUsers from "../components/admin/AdminUsers.jsx";
+import RequireAdmin from "../components/RequireAdmin.jsx";
+
+const TABS = [
+  { id: "users", label: "Users", Panel: AdminUsers },
+  { id: "bans", label: "Bans", Panel: AdminBans },
+  { id: "tags", label: "Tags", Panel: AdminTags },
+];
+
+/** /admin (req_017): users, bans and tags. Content moderation is on the novel / chapter pages. */
+export default function AdminPage() {
+  const [params, setParams] = useSearchParams();
+  const current = TABS.find((tab) => tab.id === params.get("tab")) ?? TABS[0];
+  const { Panel } = current;
+
+  return (
+    <RequireAdmin>
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold text-slate-900">Admin</h1>
+        <div role="tablist" aria-label="Admin sections" className="flex gap-1 border-b border-slate-200">
+          {TABS.map((tab) => (
+            <button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={tab.id === current.id}
+              aria-controls="admin-panel" onClick={() => setParams({ tab: tab.id })}
+              className="-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 aria-selected:border-brand-600 aria-selected:text-brand-700">
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" id="admin-panel" aria-labelledby={`tab-${current.id}`}>
+          <Panel key={current.id} />
+        </div>
+      </div>
+    </RequireAdmin>
+  );
+}

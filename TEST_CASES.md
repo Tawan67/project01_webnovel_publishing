@@ -304,6 +304,8 @@ Google is always mocked in tests — never call real Google.
 | TC-017-05 | E | Admin dashboard: click copy next to an email | Email is in the clipboard |
 | TC-017-06 | E | Account settings | Email shown read-only; theme selector present |
 | TC-017-07 | E | Non-admin opens the admin dashboard route | Redirected / "not allowed" page |
+| TC-017-09 | U | Admin dashboard: search users with filters, ban a user (site / one novel, days / permanent), lift a ban, add / delete a tag | The right API calls are made; lists refresh; duplicate tag name error shown |
+| TC-017-10 | U | Admin opens a novel / chapter page | "Admin actions" with Ban and Delete (confirm; admin delete says the writer cannot restore); hidden for non-admins |
 
 ## req_018 — Edit & delete comments
 

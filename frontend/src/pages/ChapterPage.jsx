@@ -3,6 +3,7 @@ import Button from "../components/Button.jsx";
 import { buttonClasses } from "../components/buttonClasses.js";
 import ChapterContent from "../components/ChapterContent.jsx";
 import CommentSection from "../components/CommentSection.jsx";
+import AdminContentActions from "../components/admin/AdminContentActions.jsx";
 import PageState from "../components/PageState.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
@@ -59,6 +60,7 @@ export default function ChapterPage() {
             <Button variant="danger" onClick={handleDelete}>Delete chapter</Button>
           </div>
         )}
+        <AdminContentActions kind="chapters" item={chapter} after={`/novels/${chapter.novel.id}`} />
       </header>
       <ChapterNav chapter={chapter} where="top" />
       <ChapterContent html={chapter.content_html} />

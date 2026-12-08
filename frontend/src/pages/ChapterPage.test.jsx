@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { chapterDetail, comment } from "../test/fixtures.js";
 import { GUEST, callsTo, mockApi, signedIn } from "../test/mockApi.js";
@@ -147,5 +147,23 @@ describe("ChapterPage", () => {
     expect(await screen.findByRole("heading", { name: "You cannot open this novel" })).toBeInTheDocument();
     expect(screen.getByText("You are banned from this novel until 14 Dec 2026, 22:20.")).toBeInTheDocument();
     expect(screen.queryByText("The hall was silent.")).toBeNull();
+  });
+
+  it("TC-017-10 an admin deletes the chapter after confirming; the writer is told it cannot be restored", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = mockApi({
+      ...signedIn({ is_admin: true }), ...NO_COMMENTS,
+      "GET /chapters/301/": { body: chapterDetail() },
+      "DELETE /admin/chapters/301/": { status: 204 },
+      "GET /novels/12/": { body: { error: { code: "NOT_FOUND" } }, status: 404 },
+      "GET /novels/12/chapters/": { body: [] },
+    });
+    renderPage("/chapters/301");
+
+    const admin = await screen.findByRole("region", { name: "Admin actions" });
+    fireEvent.click(within(admin).getByRole("button", { name: "Delete chapter (admin)" }));
+
+    await waitFor(() => expect(callsTo(fetchMock, "DELETE", "/admin/chapters/301/")).toHaveLength(1));
+    expect(confirm.mock.calls[0][0]).toMatch(/cannot restore/);
   });
 });

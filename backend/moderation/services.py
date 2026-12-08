@@ -32,6 +32,14 @@ def active_site_ban(user):
     return _longest(Ban.objects.active().filter(user=user, scope=BanScope.SITE))
 
 
+def active_site_bans(user_ids):
+    """{user_id: the active SITE ban that ends last} for the given users (admin user list, req_017)."""
+    bans = {}
+    for ban in Ban.objects.active().filter(scope=BanScope.SITE, user_id__in=user_ids):
+        bans.setdefault(ban.user_id, []).append(ban)
+    return {user_id: _longest(user_bans) for user_id, user_bans in bans.items()}
+
+
 def active_novel_ban(user, novel):
     if not (user and user.is_authenticated):
         return None

@@ -1,5 +1,8 @@
+import unicodedata
+
 from django.core.validators import URLValidator
 from django.db import transaction
+from django.db.models import Q
 from rest_framework import serializers
 
 from accounts.serializers import UserPublicSerializer
@@ -17,6 +20,36 @@ class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
         fields = ["id", "name", "slug"]
+
+
+def tag_slug(name):
+    """Lower-case words joined by "-". Unlike Django's slugify it keeps Thai vowel and tone marks."""
+    def keep(char):
+        return char.isalnum() or unicodedata.category(char).startswith("M")
+
+    words = "".join(c if keep(c) else " " for c in name.lower()).split()
+    return "-".join(words)
+
+
+class TagCreateSerializer(serializers.ModelSerializer):
+    """POST /admin/tags/ (req_020): the name is trimmed and lower-cased; the slug is made from it."""
+
+    class Meta:
+        model = Tag
+        fields = ["id", "name", "slug"]
+        read_only_fields = ["id", "slug"]
+        extra_kwargs = {"name": {"validators": []}}  # duplicates are checked below, case-insensitively
+
+    def validate_name(self, name):
+        name = " ".join(name.split()).lower()
+        if not tag_slug(name):
+            raise serializers.ValidationError("Use letters or numbers.")
+        if Tag.objects.filter(Q(name=name) | Q(slug=tag_slug(name))).exists():
+            raise serializers.ValidationError("A tag with this name already exists.")
+        return name
+
+    def create(self, data):
+        return Tag.objects.create(name=data["name"], slug=tag_slug(data["name"]))
 
 
 class RelatedLinkSerializer(serializers.ModelSerializer):
