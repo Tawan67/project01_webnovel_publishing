@@ -251,7 +251,8 @@ Every API request from a site-banned user (any endpoint) ends their session and 
 ```json
 { "display_name": "Tawan T.", "theme": "DARK" }
 ```
-All fields optional. Only `display_name` and `theme` can be changed; other fields (`email`, `active_role`, `is_admin`, …) are ignored. → **200** `Me`
+All fields optional. Only `display_name` and `theme` can be changed; other fields (`email`, `active_role`, `is_admin`, …) are ignored. → **200** `Me` · **400** `VALIDATION_ERROR`
+`display_name` (req_031): plain text, 1–50 characters after trimming spaces (stored trimmed); empty, only spaces or longer → **400** `VALIDATION_ERROR` with `details.display_name`.
 
 ### POST `/me/role/`
 ```json
