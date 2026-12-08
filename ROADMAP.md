@@ -70,7 +70,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 
 **Also:** start recording `ChapterRead` (needed for Recommended) and `SiteVisit` (needed for Phase 5 stats), so data has built up by then.
 
-**New dependencies:** a background job runner (e.g. Celery + Redis) for ban expiry and ranking recompute.
+**New dependencies:** none. Background jobs (ban clean-up, ranking recompute) use a small runner in `api/jobs.py` plus a `scheduler` service in Docker Compose (decided 2026-12-08). Jobs are plain functions, so Celery + Redis can replace the runner later without touching them.
 
 **Done when:** all P0 reqs (001–014) pass their acceptance criteria → **MVP launch**.
 

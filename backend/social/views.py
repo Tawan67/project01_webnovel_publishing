@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from api.exceptions import NotOwner
 from api.security import log_security_event
 from chapters.services import readable_chapter_or_404
+from moderation.services import check_novel_access, site_banned_user_ids
 from novels.models import Novel
 from novels.services import add_to_counter, visible_novels
 
@@ -21,7 +22,9 @@ class NovelLikeView(APIView):
     http_method_names = ["put", "delete", "options"]
 
     def _novel(self, pk):
-        return get_object_or_404(visible_novels(), pk=pk)
+        novel = get_object_or_404(visible_novels(), pk=pk)
+        check_novel_access(self.request.user, novel)  # per-novel ban (req_013)
+        return novel
 
     def _result(self, novel, is_liked):
         total = Novel.objects.values_list("total_likes", flat=True).get(pk=novel.pk)
@@ -55,12 +58,21 @@ class ChapterCommentListView(generics.ListCreateAPIView):
     def get_permissions(self):
         return [AllowAny()] if self.request.method == "GET" else [IsAuthenticated()]
 
+    def _chapter(self, pk):
+        chapter = readable_chapter_or_404(pk)
+        check_novel_access(self.request.user, chapter.novel)  # per-novel ban (req_013)
+        return chapter
+
     def get_queryset(self):
-        chapter = readable_chapter_or_404(self.kwargs["pk"])
-        return Comment.objects.filter(chapter=chapter).select_related("user").order_by("created_at", "id")
+        chapter = self._chapter(self.kwargs["pk"])
+        return (
+            Comment.objects.filter(chapter=chapter)
+            .exclude(user__in=site_banned_user_ids())  # hidden while the author is site-banned (req_013)
+            .select_related("user").order_by("created_at", "id")
+        )
 
     def create(self, request, pk):
-        chapter = readable_chapter_or_404(pk)
+        chapter = self._chapter(pk)
         serializer = CommentCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         comment = Comment.objects.create(chapter=chapter, user=request.user, body=serializer.validated_data["body"])

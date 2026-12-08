@@ -244,6 +244,8 @@ Google redirects the browser here (`?code=…&state=…`). Never called by the f
 ### GET `/me/`
 → **200** `Me` · **401** `NOT_AUTHENTICATED` (guest) · **403** `ACCOUNT_BANNED`
 
+Every API request from a site-banned user (any endpoint) ends their session and returns **403** `ACCOUNT_BANNED` with `details.expires_at`; the SPA then shows `/banned?until=…`.
+
 ### PATCH `/me/`
 ```json
 { "display_name": "Tawan T.", "theme": "DARK" }
@@ -658,6 +660,8 @@ Admins delete comments with `DELETE /comments/{id}/`.
 ### DELETE `/admin/novels/{id}/` (same for chapters)
 → **204** (`state = DELETED`)
 
+Ban / unban / delete work on any novel or chapter that is not DELETED (a deleted one → **404**, so it cannot be brought back by unban). Banning again is allowed and changes nothing. Each action is written to the security log.
+
 ### Ban object
 ```json
 {
@@ -683,11 +687,13 @@ Admins delete comments with `DELETE /comments/{id}/`.
 ```json
 { "user_id": 21, "scope": "SITE", "novel_id": null, "reason": "Spam", "duration_days": 30 }
 ```
-- `scope = NOVEL` requires `novel_id`.
-- `duration_days`: positive integer, or `null` = permanent.
-- `scope = SITE` also signs the user out and blocklists their email.
+- `scope = NOVEL` requires `novel_id`; `scope = SITE` requires `novel_id = null`.
+- `duration_days`: 1–36500, or `null` = permanent. `reason`: optional, max 500 characters.
+- `scope = SITE` also signs the user out (on their next request) and blocklists their email until the longest active SITE ban ends.
+- Admins cannot be banned, and an admin cannot ban themselves.
+- A ban stops counting the moment `expires_at` passes (no job needs to run first).
 
-→ **201** Ban
+→ **201** Ban · **400** `VALIDATION_ERROR` (unknown user / novel, admin or self, scope / `novel_id` mismatch, bad duration)
 
 ### POST `/admin/bans/{id}/lift/`
 No body. Lifting a SITE ban removes the email from the blocklist. → **200** Ban (`is_active = false`)

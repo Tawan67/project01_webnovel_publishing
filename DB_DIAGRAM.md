@@ -156,6 +156,7 @@ class Ban {
 
 class BlockedEmail {
   +str email
+  +datetime expires_at
   +datetime created_at
 }
 
@@ -321,9 +322,9 @@ Chapter "1" --> "0..*" ChapterRead : counted in
 User "0..1" --> "0..*" ChapterRead : reader
 User "0..1" --> "0..*" SiteVisit : visitor
 User "1" --> "0..*" Ban : banned user
-User "1" --> "0..*" Ban : issued by admin
+User "1" --> "0..*" Ban : issued / lifted by admin
 Novel "0..1" --> "0..*" Ban : scope NOVEL
-Ban "1" --> "0..1" BlockedEmail : scope SITE
+User "1" ..> "0..1" BlockedEmail : by email, while a SITE ban is active
 User "1" --> "0..*" Report : reporter
 User "0..1" --> "0..*" Report : resolved by admin
 Novel "1" --> "0..*" RecommendationEntry : ranked in
@@ -381,7 +382,8 @@ StatsService ..> User : uses
 - **Like** is unique per (user, novel).
 - **Comment** is plain text (max 2000 characters), soft-deleted (`is_deleted`) so admins can still review reported comments; `is_edited` is set by `edit()` (req_018). Comments and likes are deleted with their user, chapter or novel (CASCADE).
 - **Novel visibility:** hidden when `state != ACTIVE`, when the owner has an active SITE ban, or when the viewer has an active NOVEL ban for it.
-- **Ban.expires_at = null** means permanent. `SchedulerService.expire_bans()` lifts expired bans and removes the BlockedEmail.
+- **Ban.expires_at = null** means permanent. A ban is active while `lifted_at` is null and `expires_at` is null or in the future (`Ban.objects.active()`), so it ends on time without any job. `lifted_at` / `lifted_by` record an early lift by an admin. `created_by` / `lifted_by` are SET_NULL; `novel` must be set exactly when `scope = NOVEL` (check constraint).
+- **BlockedEmail** (lower-case email) keeps `expires_at` = end of the user's longest active SITE ban (null = permanent); it is updated when a SITE ban is created or lifted, and also ends on time by itself. The `expire_bans` job (`moderation/jobs.py`, every minute) only deletes expired rows.
 - **Tag cooldown:** `Novel.tags_changed_at` + 7 days = `next_tag_change_at()`. Tags chosen when the novel is created do not start the cooldown. Only admins create or delete `Tag`.
 - **Search:** `Novel.title_tokens` is filled by PyThaiNLP when the novel is saved.
 - **ChapterRead:** at most one row per viewer per chapter per 24 h, only for PUBLISHED chapters. A viewer is `User` (then `anonymous_id` is empty), or `anonymous_id` (the `anon_id` cookie) for guests. `Novel.total_reads` and `total_likes` are cached counters, changed in the same transaction as the ChapterRead / Like row.

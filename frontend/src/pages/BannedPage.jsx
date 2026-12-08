@@ -1,0 +1,19 @@
+import { useSearchParams } from "react-router";
+import { banEnd } from "../utils/formatDate.js";
+
+/** Where the backend sends a banned user after Google sign-in, and where the SPA sends them on 403 ACCOUNT_BANNED (req_013). */
+export default function BannedPage() {
+  const [params] = useSearchParams();
+  const emailBlocked = params.get("reason") === "email_blocked";
+
+  return (
+    <div className="mx-auto max-w-md rounded-lg border border-red-200 bg-white p-8 text-center shadow-sm">
+      <h1 className="text-2xl font-bold text-slate-900">{emailBlocked ? "Sign-up blocked" : "Account banned"}</h1>
+      <p className="mt-3 text-slate-700">
+        {emailBlocked
+          ? "This email address is blocked, so it cannot be used to create an account."
+          : `This account is banned ${banEnd(params.get("until"))}. You cannot sign in until the ban ends.`}
+      </p>
+    </div>
+  );
+}

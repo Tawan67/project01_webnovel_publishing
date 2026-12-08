@@ -34,6 +34,23 @@ services:
       redis:
         condition: service_healthy
 
+  scheduler:
+    # Background jobs (api/jobs.py): runs the due jobs every 60 s, e.g. expire_bans (req_013).
+    # Same image and settings as backend; no ports. Replace with celery worker + beat if a queue is ever added.
+    build: ./backend
+    command: ["python", "manage.py", "run_jobs", "--loop"]
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DJANGO_MEDIA_ROOT: /app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started  # backend runs the migrations
+
   frontend:
     build: ./frontend
     ports:

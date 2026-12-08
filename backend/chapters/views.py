@@ -14,7 +14,8 @@ from api.images import open_image, to_webp
 from api.security import log_security_event
 from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
-from novels.services import mark_published
+from moderation.services import check_novel_access, site_banned_user_ids
+from novels.services import mark_published, visible_novels
 from stats.services import record_chapter_read
 
 from .models import Chapter, ChapterImage, ChapterStatus
@@ -54,7 +55,9 @@ class NovelChapterListView(generics.ListAPIView):
         return [AllowAny()] if self.request.method == "GET" else [IsWriter()]
 
     def _novel(self):
-        return get_object_or_404(Novel, pk=self.kwargs["novel_id"], state=ModerationState.ACTIVE)
+        novel = get_object_or_404(visible_novels(), pk=self.kwargs["novel_id"])
+        check_novel_access(self.request.user, novel)
+        return novel
 
     def get_queryset(self):
         novel = self._novel()
@@ -95,7 +98,7 @@ class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         return Chapter.objects.filter(
             state=ModerationState.ACTIVE, novel__state=ModerationState.ACTIVE
-        ).select_related("novel")
+        ).exclude(novel__writer__in=site_banned_user_ids()).select_related("novel")
 
     def get_permissions(self):
         return [AllowAny()] if self.request.method == "GET" else [IsWriter(), IsOwner()]
@@ -105,6 +108,7 @@ class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_object(self):
         chapter = super().get_object()
+        check_novel_access(self.request.user, chapter.novel)  # per-novel ban (req_013)
         # Not yet published → hidden from everyone except the owner (404, not 403).
         if chapter.status != ChapterStatus.PUBLISHED and not _is_owner(self.request.user, chapter.novel):
             raise Http404

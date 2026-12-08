@@ -13,10 +13,11 @@ function manage(...args) {
   }).trim();
 }
 
-/** Signs a new throwaway user into the browser context. Returns { email }. */
-export async function signIn(context, baseURL, { role = "READER", name = "E2E User" } = {}) {
-  const email = `${role.toLowerCase()}-${randomUUID().slice(0, 8)}@e2e.test`;
-  const sessionKey = manage("e2e_login", "--email", email, "--role", role, "--name", name).split("\n").pop();
+/** Signs a new throwaway user (or admin, with `admin: true`) into the browser context. Returns { email }. */
+export async function signIn(context, baseURL, { role = "READER", name = "E2E User", admin = false } = {}) {
+  const email = `${admin ? "admin" : role.toLowerCase()}-${randomUUID().slice(0, 8)}@e2e.test`;
+  const flags = admin ? ["--admin"] : [];
+  const sessionKey = manage("e2e_login", "--email", email, "--role", role, "--name", name, ...flags).split("\n").pop();
   await context.addCookies([{ name: "sessionid", value: sessionKey, url: baseURL, httpOnly: true, sameSite: "Lax" }]);
   return { email };
 }
@@ -40,6 +41,9 @@ export async function api(context, baseURL) {
     return response.status() === 204 ? null : response.json();
   };
   return {
+    me: () => call("GET", "/api/v1/me/"),
+    /** Admin only: POST /admin/bans/ (req_013). */
+    ban: (body) => call("POST", "/api/v1/admin/bans/", body),
     createNovel: (fields = {}) =>
       call("POST", "/api/v1/novels/", {
         title: `E2E novel ${randomUUID().slice(0, 6)}`, author_name: "E2E Author", type: "ORIGINAL",

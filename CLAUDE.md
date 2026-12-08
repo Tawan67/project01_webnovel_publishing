@@ -35,7 +35,9 @@ This file holds the project's context and rules. Read it before starting any tas
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
 - **All endpoints are DRF views under `/api/v1/`** (req_014).
-- Shared API behaviour lives in `api/`: error format (`api/exceptions.py` — raise an `APIError` subclass for the codes in `API_SPEC.md`), pagination (`api/pagination.py`), session auth that returns 401 to guests (`api/authentication.py`), shared permissions `IsWriter` / `IsOwner` that raise `WRITER_ROLE_REQUIRED` / `NOT_OWNER` (`api/permissions.py`).
+- Shared API behaviour lives in `api/`: error format (`api/exceptions.py` — raise an `APIError` subclass for the codes in `API_SPEC.md`), pagination (`api/pagination.py`), session auth that returns 401 to guests (`api/authentication.py`), shared permissions `IsWriter` / `IsOwner` / `IsAdmin` that raise `WRITER_ROLE_REQUIRED` / `NOT_OWNER` / `ADMIN_REQUIRED` (`api/permissions.py`). The session auth class also ends the session of a site-banned user (403 `ACCOUNT_BANNED`).
+- Bans (req_013): anything that opens or changes a novel calls `moderation.services.check_novel_access(user, novel)` (403 `NOVEL_BANNED_FOR_USER`), and public queries hide site-banned users' content via `novels.services.visible_novels()` / `site_banned_user_ids()`.
+- **Background jobs** (no Celery): a job is a plain function in `<app>/jobs.py` with `@job(every=timedelta(...))` from `api/jobs.py`; one-off work uses `enqueue(name, **kwargs)` (runs after commit). Jobs must be idempotent, take JSON-serialisable arguments only and never depend on a request; correctness must not wait for a job (it only cleans up or precomputes). `api/jobs.py` is the only module that knows how jobs run — moving to Celery later means changing only that file, `requirements.txt`, a new `config/celery.py` and the `scheduler` service. Run due jobs once with `python manage.py run_jobs`.
 - Apps read each other's data through a `services.py` module (e.g. `chapters/services.py: published_chapters(novel)`), not through each other's models / views.
 - DRF defaults (`settings.REST_FRAMEWORK`): session auth + CSRF, **`IsAuthenticated` unless a view sets `permission_classes`**, JSON only.
 - Custom user model `accounts.User` (`AUTH_USER_MODEL`); always reference it via `settings.AUTH_USER_MODEL` / `get_user_model()`.
@@ -72,11 +74,11 @@ This file holds the project's context and rules. Read it before starting any tas
 | Playwright | `@playwright/test` ^1.65.2 | Chromium only; config in `e2e/playwright.config.js`; own `package.json` |
 
 - Runs against the full stack from `docker compose up` (`http://localhost:8080`), timezone `Asia/Bangkok`. Override with `E2E_BASE_URL`.
-- Google sign-in is mocked with the backend command `python manage.py e2e_login --email <x>@e2e.test --role WRITER` (prints a session key; only `@e2e.test` addresses are accepted). Use `signIn()` / `api()` from `e2e/support/session.js`; they call it through `docker compose exec`.
+- Google sign-in is mocked with the backend command `python manage.py e2e_login --email <x>@e2e.test --role WRITER` (prints a session key; only `@e2e.test` addresses are accepted; add `--admin` for an admin, e.g. `signIn(context, baseURL, { admin: true })`). Use `signIn()` / `api()` from `e2e/support/session.js`; they call it through `docker compose exec`.
 - After the run, `globalTeardown` deletes every `@e2e.test` user, their novels and their uploaded files (`e2e_login --cleanup`). Set `E2E_KEEP_DATA=1` to keep them.
 
 ### Infrastructure
-- `docker-compose.yml` has 4 services: `db` (with healthcheck), `redis` (`redis:8.12.1-alpine`, cache only, no persistence), `backend` (gets `REDIS_URL=redis://redis:6379/0` and `DJANGO_MEDIA_ROOT=/app/media`), `frontend`.
+- `docker-compose.yml` has 5 services: `db` (with healthcheck), `redis` (`redis:8.12.1-alpine`, cache only, no persistence), `backend` (gets `REDIS_URL=redis://redis:6379/0` and `DJANGO_MEDIA_ROOT=/app/media`), `scheduler` (same image as backend, runs `python manage.py run_jobs --loop`: due background jobs every 60 s; no ports), `frontend`.
 - Only `frontend` is exposed, at **http://localhost:8080** — the backend is reached only through nginx's `/api/` (so `/admin/` is not reachable from outside the compose network). nginx adds the SPA security headers (CSP etc.) in `frontend/nginx.conf`; keep the CSP in sync when the SPA needs a new origin (e.g. images, fonts).
 - DB data lives in the `pgdata` volume; uploaded covers / chapter images in the `media` volume (backend writes it, nginx serves it read-only at `/media/` with a locked-down CSP). `/api/` accepts request bodies up to 110 MB (Mode 2 uploads).
 

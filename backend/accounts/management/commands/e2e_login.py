@@ -1,6 +1,7 @@
 """Sign in a throwaway E2E test user without Google (CLAUDE.md: E2E tests mock Google sign-in).
 
     python manage.py e2e_login --email writer-1@e2e.test --role WRITER   → prints a session key
+    python manage.py e2e_login --email admin-1@e2e.test --admin          → same, for an admin (moderation tests)
     python manage.py e2e_login --cleanup                                 → deletes all @e2e.test data
 
 Not reachable over HTTP: it runs only where you already have a shell in the backend container.
@@ -14,6 +15,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import Role
 from chapters.models import ChapterImage
+from moderation.models import BlockedEmail
 from novels.models import Novel
 
 E2E_DOMAIN = "@e2e.test"
@@ -26,9 +28,10 @@ class Command(BaseCommand):
         parser.add_argument("--email")
         parser.add_argument("--role", choices=[Role.READER, Role.WRITER], default=Role.READER)
         parser.add_argument("--name", default="E2E User")
+        parser.add_argument("--admin", action="store_true", help="Make the @e2e.test user an admin.")
         parser.add_argument("--cleanup", action="store_true", help="Delete every @e2e.test user and their novels.")
 
-    def handle(self, *args, email=None, role, name, cleanup, **options):
+    def handle(self, *args, email=None, role, name, cleanup, admin=False, **options):
         users = get_user_model().objects
         if cleanup:
             test_users = users.filter(email__endswith=E2E_DOMAIN)
@@ -39,6 +42,7 @@ class Command(BaseCommand):
                 image.image.delete(save=False)
             novels, _ = Novel.objects.filter(writer__in=test_users).delete()
             deleted, _ = test_users.delete()
+            BlockedEmail.objects.filter(email__endswith=E2E_DOMAIN).delete()  # left by site-ban tests
             self.stdout.write(f"deleted {deleted} e2e users ({novels} novel rows)")
             return
 
@@ -47,6 +51,9 @@ class Command(BaseCommand):
         user, _ = users.get_or_create(email=email.lower(), defaults={"display_name": name})
         if user.active_role != role:
             user.switch_role(role)
+        if admin and not user.is_admin:
+            user.is_admin = True
+            user.save(update_fields=["is_admin"])
 
         session = SessionStore()
         session[SESSION_KEY] = str(user.pk)

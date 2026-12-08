@@ -6,6 +6,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from accounts.tests.factories import create_user, create_writer
+from moderation.models import BlockedEmail
 from novels.models import Novel
 from novels.tests.factories import create_novel
 
@@ -28,6 +29,15 @@ class E2ELoginCommandTests(TestCase):
         self.assertEqual(response.json()["email"], "writer-1@e2e.test")
         self.assertEqual(response.json()["active_role"], "WRITER")
 
+    def test_admin_flag_makes_an_e2e_admin(self):
+        session_key = e2e_login("--email", "admin-1@e2e.test", "--admin")
+
+        client = APIClient()
+        client.cookies["sessionid"] = session_key
+
+        self.assertTrue(client.get("/api/v1/me/").json()["is_admin"])
+        self.assertEqual(client.get("/api/v1/admin/bans/").status_code, 200)
+
     def test_refuses_real_email_addresses(self):
         """Never usable to act as a real account."""
         create_user(email="someone@gmail.com")
@@ -40,10 +50,12 @@ class E2ELoginCommandTests(TestCase):
     def test_cleanup_removes_only_e2e_data(self):
         e2e_login("--email", "w@e2e.test", "--role", "WRITER")
         create_novel(User.objects.get(email="w@e2e.test"))
+        BlockedEmail.objects.create(email="banned@e2e.test")
         real = create_writer(email="real@gmail.com")
         create_novel(real)
 
         e2e_login("--cleanup")
 
         self.assertFalse(User.objects.filter(email__endswith="@e2e.test").exists())
+        self.assertFalse(BlockedEmail.objects.filter(email__endswith="@e2e.test").exists())
         self.assertEqual(list(Novel.objects.values_list("writer__email", flat=True)), ["real@gmail.com"])

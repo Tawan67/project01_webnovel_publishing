@@ -2,7 +2,7 @@
 
 from rest_framework.permissions import BasePermission
 
-from .exceptions import NotOwner, WriterRoleRequired
+from .exceptions import AdminRequired, NotOwner, WriterRoleRequired
 
 
 class IsWriter(BasePermission):
@@ -22,4 +22,15 @@ class IsOwner(BasePermission):
     def has_object_permission(self, request, view, obj):
         if view.get_owner(obj) != request.user:
             raise NotOwner()
+        return True
+
+
+class IsAdmin(BasePermission):
+    """`is_admin = true`. Guests get 401, everyone else 403 ADMIN_REQUIRED (req_013, req_017)."""
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        if not request.user.is_admin:
+            raise AdminRequired()
         return True
