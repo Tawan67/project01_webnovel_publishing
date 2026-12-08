@@ -1,8 +1,10 @@
 """Interface other apps use to read chapters (req_014: no reaching into internals)."""
 
+from django.db.models import Count, Q
+
 from novels.models import ModerationState
 
-from .models import ChapterStatus
+from .models import Chapter, ChapterStatus
 
 
 def published_chapters(novel):
@@ -32,3 +34,17 @@ def next_position(novel):
 def batch_chapters(batch):
     """A Mode 2 batch's chapters in the order shown in the preview (= publishing order)."""
     return batch.chapters.filter(state=ModerationState.ACTIVE).order_by("position")
+
+
+def draft_and_scheduled_counts(novel_ids):
+    """{novel_id: (draft_count, scheduled_count)} for the writer dashboard (req_017).
+    Drafts still in a Mode 2 preview are not counted: they are not saved drafts yet (req_023)."""
+    rows = (
+        Chapter.objects.filter(novel_id__in=novel_ids, state=ModerationState.ACTIVE)
+        .values("novel_id")
+        .annotate(
+            drafts=Count("id", filter=Q(status=ChapterStatus.DRAFT, batch__isnull=True)),
+            scheduled=Count("id", filter=Q(status=ChapterStatus.SCHEDULED)),
+        )
+    )
+    return {row["novel_id"]: (row["drafts"], row["scheduled"]) for row in rows}

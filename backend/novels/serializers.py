@@ -41,6 +41,24 @@ class NovelCardSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class MyNovelSerializer(NovelCardSerializer):
+    """NovelCard + draft / scheduled chapter counts, for the writer dashboard (req_017).
+    The view passes `counts` = {novel_id: (drafts, scheduled)} in the context."""
+
+    draft_count = serializers.SerializerMethodField()
+    scheduled_count = serializers.SerializerMethodField()
+
+    class Meta(NovelCardSerializer.Meta):
+        fields = NovelCardSerializer.Meta.fields + ["draft_count", "scheduled_count"]
+        read_only_fields = fields
+
+    def get_draft_count(self, novel):
+        return self.context.get("counts", {}).get(novel.id, (0, 0))[0]
+
+    def get_scheduled_count(self, novel):
+        return self.context.get("counts", {}).get(novel.id, (0, 0))[1]
+
+
 class NovelDetailSerializer(serializers.ModelSerializer):
     """`NovelDetail` in API_SPEC.md; also the body of POST / PATCH /novels/."""
 

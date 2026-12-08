@@ -6,6 +6,8 @@ export const getNovelChapters = (id) => apiFetch(`/novels/${id}/chapters/`);
 export const createNovel = (data) => apiFetch("/novels/", { method: "POST", body: data });
 export const updateNovel = (id, data) => apiFetch(`/novels/${id}/`, { method: "PATCH", body: data });
 export const deleteNovel = (id) => apiFetch(`/novels/${id}/`, { method: "DELETE" });
+export const getMyNovels = () => apiFetch("/me/novels/");
+
 export function uploadCover(id, file) {
   const form = new FormData();
   form.append("file", file);

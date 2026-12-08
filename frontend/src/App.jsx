@@ -3,6 +3,7 @@ import Layout from "./components/Layout.jsx";
 import ChapterEditorPage from "./pages/ChapterEditorPage.jsx";
 import ChapterPage from "./pages/ChapterPage.jsx";
 import ChapterUploadPage from "./pages/ChapterUploadPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import NovelFormPage from "./pages/NovelFormPage.jsx";
@@ -15,6 +16,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="signin" element={<SignInPage />} />
+        <Route path="dashboard" element={<DashboardPage />} />
         <Route path="novels/new" element={<NovelFormPage />} />
         <Route path="novels/:novelId" element={<NovelPage />} />
         <Route path="novels/:novelId/edit" element={<NovelFormPage />} />

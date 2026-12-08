@@ -9,10 +9,11 @@ from rest_framework.views import APIView
 
 from api.images import crop_to_ratio, open_image, to_webp
 from api.permissions import IsOwner, IsWriter
+from chapters.services import draft_and_scheduled_counts
 from api.security import log_security_event
 
 from .models import ModerationState, Novel
-from .serializers import NovelDetailSerializer
+from .serializers import MyNovelSerializer, NovelDetailSerializer
 
 
 def visible_novels():
@@ -99,3 +100,19 @@ class NovelCoverView(APIView):
             novel.save(update_fields=["cover", "updated_at"])
         return Response({"cover_url": novel.cover_url})
 
+
+class MyNovelListView(generics.ListAPIView):
+    """GET /me/novels/ — the writer dashboard's novel list (req_017)."""
+
+    serializer_class = MyNovelSerializer
+    permission_classes = [IsWriter]
+
+    def get_queryset(self):
+        return (
+            Novel.objects.filter(writer=self.request.user).exclude(state=ModerationState.DELETED)
+            .select_related("writer").prefetch_related("tags").order_by("-updated_at", "-id")
+        )
+
+    def get_serializer(self, page, **kwargs):
+        context = {**self.get_serializer_context(), "counts": draft_and_scheduled_counts([n.id for n in page])}
+        return self.serializer_class(page, context=context, **kwargs)

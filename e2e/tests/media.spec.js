@@ -12,8 +12,9 @@ test("TC-005-17 writer uploads 10 .docx files, reorders, edits one, Skips and al
     name: `Chapter ${n}.docx`, mimeType: DOCX_TYPE, buffer: docx([`Chapter ${n} opening.`, `ตอนที่ ${n} ภาษาไทย`]),
   }));
 
-  await page.goto(`/novels/${novel.id}`);
-  await page.getByRole("link", { name: "Upload files" }).click();
+  // Start from the writer dashboard (req_017).
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: `Upload files to ${novel.title}` }).click();
   await page.getByLabel("Chapter files").setInputFiles(files);
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(page.getByRole("heading", { name: "Check 10 chapters" })).toBeVisible();
