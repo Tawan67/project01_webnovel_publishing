@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
+import { linkClasses } from "../components/buttonClasses.js";
 import ChapterContent from "../components/ChapterContent.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import ImagePicker from "../components/ImagePicker.jsx";
 import PageState from "../components/PageState.jsx";
+import PageTitle from "../components/PageTitle.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
 import TextField from "../components/TextField.jsx";
 import { createChapter, getChapter, previewChapter, updateChapter, uploadImage } from "../services/chapters.js";
@@ -96,7 +98,7 @@ function ChapterEditor() {
           <p>This is exactly how the chapter will look. Nothing is published until you click Confirm.</p>
         </div>
         <ErrorMessage error={error} />
-        <h2 className="text-2xl font-bold text-slate-900">{preview.title}</h2>
+        <PageTitle as="h2">{preview.title}</PageTitle>
         <ChapterContent html={preview.content_html} />
         <div className="flex gap-2 border-t border-slate-200 pt-4">
           <Button onClick={handleConfirm} disabled={busy}>Confirm</Button>
@@ -109,8 +111,8 @@ function ChapterEditor() {
   return (
     <form onSubmit={handleUpload} className="mx-auto max-w-2xl space-y-5" noValidate>
       <div>
-        {novel && <Link to={`/novels/${novel.id}`} className="text-sm text-brand-600 hover:underline">{novel.title || "Back to novel"}</Link>}
-        <h1 className="text-2xl font-bold text-slate-900">{heading}</h1>
+        {novel && <Link to={`/novels/${novel.id}`} className={`text-sm ${linkClasses()}`}>{novel.title || "Back to novel"}</Link>}
+        <PageTitle>{heading}</PageTitle>
       </div>
       <ErrorMessage error={error} />
       <TextField label="Chapter title" value={draft.title} maxLength={300} error={errors.title}

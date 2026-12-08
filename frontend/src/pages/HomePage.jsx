@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { buttonClasses } from "../components/buttonClasses.js";
 import NovelCard from "../components/NovelCard.jsx";
 import PageState from "../components/PageState.jsx";
+import PageTitle from "../components/PageTitle.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { getHome } from "../services/novels.js";
@@ -36,7 +37,7 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-4">
-        <h1 className="text-3xl font-bold text-slate-900">Web Novel</h1>
+        <PageTitle size="lg">Web Novel</PageTitle>
         {me?.active_role === "WRITER" && (
           <Link to="/novels/new" className={`ml-auto ${buttonClasses()}`}>Create novel</Link>
         )}

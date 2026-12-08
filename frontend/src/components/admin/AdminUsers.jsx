@@ -5,6 +5,7 @@ import { banEnd, formatDate } from "../../utils/formatDate.js";
 import Button from "../Button.jsx";
 import CopyButton from "../CopyButton.jsx";
 import PageState from "../PageState.jsx";
+import Panel from "../Panel.jsx";
 import TextField from "../TextField.jsx";
 import BanForm from "./BanForm.jsx";
 
@@ -45,7 +46,7 @@ export default function AdminUsers() {
       {(loading || error) && <PageState loading={loading} error={error} />}
       {data && data.results.length === 0 && <p className="text-slate-500">No users found.</p>}
       {data && data.results.length > 0 && (
-        <ul aria-label="Users" className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        <Panel as="ul" divided aria-label="Users">
           {data.results.map((user) => (
             <li key={user.id} aria-label={user.email} className="space-y-2 p-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -71,7 +72,7 @@ export default function AdminUsers() {
               )}
             </li>
           ))}
-        </ul>
+        </Panel>
       )}
       {data && (data.previous || data.next) && (
         <div className="flex justify-between">

@@ -10,3 +10,13 @@ const VARIANTS = {
 export function buttonClasses(variant = "primary") {
   return `${BASE} ${VARIANTS[variant]}`;
 }
+
+const LINKS = {
+  primary: "text-brand-600 hover:underline", // a link in text
+  subtle: "hover:text-brand-600 hover:underline", // a title that is also a link (keeps its own colour)
+};
+
+/** Text link look for <Link> and <a>. Add layout classes (text-sm, mt-4, …) next to it. */
+export function linkClasses(variant = "primary") {
+  return LINKS[variant];
+}

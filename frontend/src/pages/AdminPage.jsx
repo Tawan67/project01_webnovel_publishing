@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router";
 import AdminBans from "../components/admin/AdminBans.jsx";
 import AdminTags from "../components/admin/AdminTags.jsx";
 import AdminUsers from "../components/admin/AdminUsers.jsx";
+import PageTitle from "../components/PageTitle.jsx";
 import RequireAdmin from "../components/RequireAdmin.jsx";
 
 const TABS = [
@@ -19,7 +20,7 @@ export default function AdminPage() {
   return (
     <RequireAdmin>
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold text-slate-900">Admin</h1>
+        <PageTitle size="lg">Admin</PageTitle>
         <div role="tablist" aria-label="Admin sections" className="flex gap-1 border-b border-slate-200">
           {TABS.map((tab) => (
             <button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={tab.id === current.id}

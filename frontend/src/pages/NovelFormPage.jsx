@@ -4,6 +4,7 @@ import Button from "../components/Button.jsx";
 import CoverEditor from "../components/CoverEditor.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import PageState from "../components/PageState.jsx";
+import PageTitle from "../components/PageTitle.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
 import TextField from "../components/TextField.jsx";
 import { createNovel, getNovel, updateNovel } from "../services/novels.js";
@@ -78,7 +79,7 @@ function NovelForm() {
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-5" noValidate>
-      <h1 className="text-2xl font-bold text-slate-900">{isNew ? "Create novel" : "Edit novel"}</h1>
+      <PageTitle>{isNew ? "Create novel" : "Edit novel"}</PageTitle>
       <ErrorMessage error={submitError} />
 
       {isNew ? (

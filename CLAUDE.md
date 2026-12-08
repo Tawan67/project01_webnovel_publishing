@@ -196,6 +196,9 @@ npm test
 - **Styling = Tailwind utility classes** in `className`. Rules:
   - No new `.css` files per component. The only CSS file is `src/index.css`: `@import "tailwindcss";`, design tokens in `@theme` (colours, fonts), and rare global base styles.
   - Repeated class groups → extract a component (e.g. `Button.jsx`), not `@apply`.
+  - Use the shared pieces instead of repeating classes: `PageTitle` (page headings), `Panel` (white bordered box / list, `divided` for rows), `Button` / `buttonClasses()` (buttons, button-looking links), `linkClasses()` (text links), `NovelCard` (a novel in any list; pass extra content as children), `PageState` (loading / not found / error), `SignInPrompt`, `ErrorMessage`, `TextField`.
+  - API calls from a button or form go through `useAction()` (`{ run, busy, error }`); data shown on a page loads with `useApi()`.
+  - Fonts are set once in `@theme`: `--font-sans` for the whole site, `--font-reading` for chapter text (used only by `ChapterContent.jsx`). Brand colours are `--color-brand-*`.
   - No `<style>` tags or `style="..."` HTML (e.g. in chapter content): the nginx CSP (`style-src 'self'`) blocks them in production. Avoid React `style={...}` too (it is not blocked, but keep styling in Tailwind); allowed only for truly dynamic values such as a computed width.
   - Dark mode (req_026, Phase 5) uses Tailwind's `dark:` variant.
   - Tests never query by Tailwind class names (use role / label, see Testing).

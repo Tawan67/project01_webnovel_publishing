@@ -1,6 +1,8 @@
 import { useSearchParams } from "react-router";
 import { buttonClasses } from "../components/buttonClasses.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import PageTitle from "../components/PageTitle.jsx";
+import Panel from "../components/Panel.jsx";
 import { googleSignInUrl } from "../services/api.js";
 
 const ERRORS = {
@@ -19,8 +21,8 @@ export default function SignInPage() {
   const next = safeNext(params.get("next"));
 
   return (
-    <div className="mx-auto max-w-sm rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
-      <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
+    <Panel className="mx-auto max-w-sm p-8 text-center shadow-sm">
+      <PageTitle>Sign in</PageTitle>
       <p className="mt-2 text-sm text-slate-600">Sign in or create an account with your Google account.</p>
       {error && <div className="mt-4"><ErrorMessage>{error}</ErrorMessage></div>}
       <a href={googleSignInUrl(next)} className={`mt-6 w-full ${buttonClasses("secondary")}`}>
@@ -32,6 +34,6 @@ export default function SignInPage() {
         </svg>
         Continue with Google
       </a>
-    </div>
+    </Panel>
   );
 }

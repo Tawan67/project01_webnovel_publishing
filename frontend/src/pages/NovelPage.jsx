@@ -1,9 +1,11 @@
 import { Link, useNavigate, useParams } from "react-router";
-import Button from "../components/Button.jsx";
-import LikeButton from "../components/LikeButton.jsx";
-import { buttonClasses } from "../components/buttonClasses.js";
 import AdminContentActions from "../components/admin/AdminContentActions.jsx";
+import Button from "../components/Button.jsx";
+import { buttonClasses, linkClasses } from "../components/buttonClasses.js";
+import LikeButton from "../components/LikeButton.jsx";
 import PageState from "../components/PageState.jsx";
+import PageTitle from "../components/PageTitle.jsx";
+import Panel from "../components/Panel.jsx";
 import RestoreList from "../components/RestoreList.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
@@ -60,7 +62,7 @@ export default function NovelPage() {
       <div className="flex flex-col gap-6 sm:flex-row">
         <img src={novel.cover_url} alt="" className="aspect-[2/3] w-44 flex-none self-start rounded-lg object-cover shadow" />
         <div className="min-w-0 flex-1 space-y-4">
-          <h1 className="text-3xl font-bold text-slate-900">{novel.title}</h1>
+          <PageTitle size="lg">{novel.title}</PageTitle>
           {novel.tags.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="Tags">
               {novel.tags.map((tag) => (
@@ -108,7 +110,7 @@ export default function NovelPage() {
           <ul className="list-inside list-disc">
             {novel.related_links.map((link) => (
               <li key={link.id}>
-                <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-600 hover:underline">
+                <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className={linkClasses()}>
                   {link.label || link.url}
                 </a>
               </li>
@@ -124,16 +126,16 @@ export default function NovelPage() {
         {chapters.length === 0 ? (
           <p className="text-slate-500">No chapters yet.</p>
         ) : (
-          <ol className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+          <Panel as="ol" divided>
             {chapters.map((chapter) => (
               <li key={chapter.id} className="flex items-center justify-between gap-4 px-4 py-2">
-                <Link to={`/chapters/${chapter.id}`} className="text-slate-900 hover:text-brand-600 hover:underline">
+                <Link to={`/chapters/${chapter.id}`} className={`text-slate-900 ${linkClasses("subtle")}`}>
                   {chapter.title}
                 </Link>
                 <span className="flex-none text-xs text-slate-500">{formatDate(chapter.published_at)}</span>
               </li>
             ))}
-          </ol>
+          </Panel>
         )}
       </section>
     </article>

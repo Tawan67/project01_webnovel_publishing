@@ -1,10 +1,11 @@
 import { Link, useNavigate, useParams } from "react-router";
+import AdminContentActions from "../components/admin/AdminContentActions.jsx";
 import Button from "../components/Button.jsx";
-import { buttonClasses } from "../components/buttonClasses.js";
+import { buttonClasses, linkClasses } from "../components/buttonClasses.js";
 import ChapterContent from "../components/ChapterContent.jsx";
 import CommentSection from "../components/CommentSection.jsx";
-import AdminContentActions from "../components/admin/AdminContentActions.jsx";
 import PageState from "../components/PageState.jsx";
+import PageTitle from "../components/PageTitle.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { deleteChapter, getChapter } from "../services/chapters.js";
@@ -45,10 +46,10 @@ export default function ChapterPage() {
   return (
     <article className="mx-auto max-w-2xl space-y-6">
       <header className="space-y-1">
-        <Link to={`/novels/${chapter.novel.id}`} className="text-sm text-brand-600 hover:underline">
+        <Link to={`/novels/${chapter.novel.id}`} className={`text-sm ${linkClasses()}`}>
           {chapter.novel.title}
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900">{chapter.title}</h1>
+        <PageTitle>{chapter.title}</PageTitle>
         {chapter.published_at && (
           <p className="text-sm text-slate-500">
             Published <time dateTime={chapter.published_at}>{formatDate(chapter.published_at)}</time>

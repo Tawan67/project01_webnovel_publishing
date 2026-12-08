@@ -1,25 +1,20 @@
-import { useState } from "react";
+import { useAction } from "../../hooks/useAction.js";
 import { useApi } from "../../hooks/useApi.js";
 import { getBans, liftBan } from "../../services/admin.js";
 import { banEnd } from "../../utils/formatDate.js";
 import Button from "../Button.jsx";
 import ErrorMessage from "../ErrorMessage.jsx";
 import PageState from "../PageState.jsx";
+import Panel from "../Panel.jsx";
 
 /** Bans tab (req_013): active bans with a Lift button. */
 export default function AdminBans() {
   const { data, error, loading, reload } = useApi(() => getBans({ active: "true" }), "admin-bans");
-  const [liftError, setLiftError] = useState(null);
+  const { run, error: liftError } = useAction();
 
   async function handleLift(ban) {
     if (!window.confirm(`Lift the ban on ${ban.user_email}?`)) return;
-    setLiftError(null);
-    try {
-      await liftBan(ban.id);
-      reload();
-    } catch (err) {
-      setLiftError(err);
-    }
+    if (await run(() => liftBan(ban.id))) reload();
   }
 
   if (loading || error) return <PageState loading={loading} error={error} />;
@@ -27,7 +22,7 @@ export default function AdminBans() {
   return (
     <div className="space-y-3">
       <ErrorMessage error={liftError} />
-      <ul aria-label="Active bans" className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+      <Panel as="ul" divided aria-label="Active bans">
         {data.results.map((ban) => (
           <li key={ban.id} aria-label={`Ban on ${ban.user_email}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
             <span className="font-medium text-slate-900">{ban.user_email}</span>
@@ -41,7 +36,7 @@ export default function AdminBans() {
             </Button>
           </li>
         ))}
-      </ul>
+      </Panel>
     </div>
   );
 }
