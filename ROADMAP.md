@@ -6,8 +6,8 @@ Based on PRD v0.9. Every req_id (001–031) is assigned to exactly one phase; a 
 |---|---|---|---|
 | 1 | Foundation, Auth & basic CRUD | 001, 002, 003, 004, 006, 007, 009, 014, 028 | Sign in, write and read a text-only novel |
 | 2 | Media & bulk upload | 005, 010, 011 | Covers, chapter images, multi-file upload |
-| 3 | Engagement & moderation — **MVP launch** | 008, 012, 013 | All P0 done → public launch |
-| 4 | Discovery & community | 015, 016, 018, 020, 021, 024 | Search, tags, writer pages, liked list, reports |
+| 3 | Engagement & moderation — **MVP launch** | 008, 012, 013, 029, 030 | All P0 done → public launch |
+| 4 | Discovery & community | 015, 016, 018, 020, 021, 024, 031 | Search, tags, writer pages, liked list, reports, profile page |
 | 5 | Writer tools, analytics & polish | 019, 022, 023, 025, 026, 027 | Scheduling, drafts, stats, 18+, theme, copy deterrent |
 
 `017` (additional pages) is built across phases, one page at a time. `028` (security baseline) starts in Phase 1 and applies to every later endpoint. `030` (responsive layout, added 2026-12-08) was checked against every page at the end of Phase 3 and applies to every later page.
