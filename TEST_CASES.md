@@ -53,6 +53,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 028 | Security baseline (OWASP Top 10:2025) | 1 (applies to all later phases) |
 | 029 | Restore deleted novel / chapter within 3 days | 3 |
 | 030 | Responsive layout (mobile to desktop) | 3 (applies to all later pages) |
+| 031 | Profile page | 4 |
 
 ---
 
@@ -102,7 +103,7 @@ Google is always mocked in tests — never call real Google.
 | TC-003-05 | A | Writer `POST /novels/` with required fields | 201; owner = the writer |
 | TC-003-06 | A | Writer adds a chapter to own novel / to another writer's novel | 201 / 403 `NOT_OWNER` |
 | TC-003-07 | A | Owner switches back to READER | Their novels stay public; writer-only endpoints return 403 `WRITER_ROLE_REQUIRED` |
-| TC-003-08 | E | Home as guest / as signed-in user | Role switch hidden / visible and works without reload |
+| TC-003-08 | E | Profile page as signed-in user (req_031); site header | Role switch on the Profile page works without reload; no role switch in the header; guests cannot open the page |
 
 ## req_004 — Chapter upload Mode 1: manual editor + preview
 
@@ -155,6 +156,11 @@ Google is always mocked in tests — never call real Google.
 | TC-006-03 | A | DRAFT or SCHEDULED chapter: guest / owner | 404 / 200 |
 | TC-006-04 | A | Chapter of a banned or deleted novel | 404 |
 | TC-006-05 | E | Click next / previous | Navigates to the right chapter |
+| TC-006-06 | U | Reader page: toolbar on a middle chapter / the first chapter; site header; Home | Toolbar: Previous, Contents, Next (first chapter: Previous disabled, not a link). Header has Novel info (`/novels/{id}`) on the reader page only |
+| TC-006-07 | U | Click Contents | Pop-up lists every chapter from `GET /novels/{id}/chapters/` in order, current one `aria-current="page"`; choosing one opens it and closes the pop-up; Close closes it |
+| TC-006-08 | E | Long chapter at 360 and 1440 px: scroll down to the middle, then up a little | Toolbar always visible; header hidden after scrolling down, visible again (with Novel info) after scrolling up |
+| TC-006-09 | E | Open Contents, choose another chapter; open again and press Esc | That chapter opens; Esc closes the pop-up |
+| TC-006-10 | U | `useHideOnScroll`: scroll down past the header, scroll up, back near the top, inactive | Hidden / shown / shown / never hidden |
 
 ## req_007 — Novel info page
 
@@ -312,7 +318,7 @@ Google is always mocked in tests — never call real Google.
 | TC-017-03 | A | `GET /me/chapters/?status=SCHEDULED` | Only the writer's own scheduled chapters |
 | TC-017-04 | A | Admin `GET /admin/users/?q=&role=&banned=` | Users with `email`; filters work |
 | TC-017-05 | E | Admin dashboard: click copy next to an email | Email is in the clipboard |
-| TC-017-06 | E | Account settings | Email shown read-only; theme selector present |
+| TC-017-06 | E | Profile page (req_031) in Phase 5 | Theme selector present (email read-only: TC-031-02) |
 | TC-017-07 | E | Non-admin opens the admin dashboard route | Redirected / "not allowed" page |
 | TC-017-09 | U | Admin dashboard: search users with filters, ban a user (site / one novel, days / permanent), lift a ban, add / delete a tag | The right API calls are made; lists refresh; duplicate tag name error shown |
 | TC-017-10 | U | Admin opens a novel / chapter page | "Admin actions" with Ban and Delete (confirm; admin delete says the writer cannot restore); hidden for non-admins |
@@ -476,3 +482,15 @@ Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `stat
 |---|---|---|---|
 | TC-030-01 | E | Every page (`/`, `/signin`, `/dashboard`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/novels/:id/chapters/upload`, `/chapters/:id`, `/chapters/:id/edit`, `/admin`) at 360, 768 and 1440 px, with a long unbroken novel title, synopsis, chapter text, comment and display name (Thai + Latin, no spaces) | No horizontal scroll (`scrollWidth <= innerWidth`) |
 | TC-030-02 | E | Signed-in writer opens Home at 360 px | Every header link and button is fully inside the screen |
+
+## req_031 — Profile page: display name, role switch, account info
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-031-01 | U | Site header as signed-in user (with / without Google picture) and as guest | Avatar (or first letter of the display name) at the top right links to `/profile`; guest sees "Sign in"; no role switch in the header |
+| TC-031-02 | U | Open `/profile` | Avatar, display name, email read-only, "Member since" in UTC+7, role switch, Edit display name, Sign out |
+| TC-031-03 | U | Guest opens `/profile` | Sign-in page with `next=/profile` |
+| TC-031-04 | A | `PATCH /me/` with `display_name` `"  Ploy  "` / `""` / `"   "` / 51 chars / 50 chars | Saved as `"Ploy"` / 400 / 400 / 400 `VALIDATION_ERROR` (`details.display_name`) / saved |
+| TC-031-05 | U | Save a new display name; then an invalid one | Header and page show the new name without reload; the API error is shown under the field |
+| TC-031-06 | E | User comments, changes display name on the Profile page, reopens the chapter | Old comment shows the new name |
+| TC-031-07 | E | Switch Reader → Writer on the Profile page | Dashboard link appears in the header without reload; switching back hides it |

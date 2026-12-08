@@ -1,5 +1,9 @@
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed";
+const SIZES = {
+  normal: "px-4",
+  compact: "px-2 sm:px-4", // several buttons in one row on a 360 px screen (reader toolbar)
+};
 const VARIANTS = {
   primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-400",
   secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 disabled:text-slate-400",
@@ -7,8 +11,8 @@ const VARIANTS = {
 };
 
 /** Button look for <button> (Button.jsx) and for links that look like buttons. */
-export function buttonClasses(variant = "primary") {
-  return `${BASE} ${VARIANTS[variant]}`;
+export function buttonClasses(variant = "primary", size = "normal") {
+  return `${BASE} ${SIZES[size]} ${VARIANTS[variant]}`;
 }
 
 const LINKS = {

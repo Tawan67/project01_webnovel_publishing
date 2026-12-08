@@ -65,6 +65,7 @@ A website where writers publish web novels (original or translated) chapter by c
 | 028 | Security baseline — OWASP Top 10:2025 (non-functional) | P0 | new |
 | 029 | Writer: restore a deleted novel or chapter within 3 days | P1 | new |
 | 030 | Responsive layout: mobile to desktop (non-functional) | P0 | new |
+| 031 | Profile page: display name, role switch, account info | P1 | new |
 
 ---
 
@@ -100,13 +101,13 @@ The product is a website for publishing web novels. A novel is made of ordered c
 **Priority:** P0 · **Source:** 2.2
 
 - Every signed-in account starts as a **Reader**.
-- From the **Home page**, a signed-in user can switch their role between **Reader** and **Writer** at any time with one click (no extra sign-up).
+- From their **Profile page** (req_031), a signed-in user can switch their role between **Reader** and **Writer** at any time with one click (no extra sign-up). *(Changed 2026-12-08: the switch used to be on the Home page / site header.)*
 - A Writer has every Reader permission (inherits Reader).
 - A Writer can create novels.
 - A Writer can add new chapters to **their own** novels only.
 
 **Acceptance criteria**
-- The role switch is visible on the Home page only to signed-in users, and takes effect immediately.
+- The role switch is on the Profile page (only signed-in users can open it), and takes effect immediately without a reload.
 - Writer-only features (create novel, upload chapters, Writer dashboard) are available only while the role is Writer (enforced by the backend).
 - Switching back to Reader does not delete the user's novels; they stay published.
 - Admin is not selectable through the switch.
@@ -160,6 +161,15 @@ The product is a website for publishing web novels. A novel is made of ordered c
 
 - Shows the content of a single chapter, including its images (req_010).
 - Has **previous / next chapter** navigation.
+- A **reader toolbar** stays at the bottom of the screen while reading (sticky): **Previous**, **Contents** and **Next**. When there is no previous / next chapter, that button stays in place but is disabled.
+- On the reader page the **site header** hides while the reader scrolls down and comes back as soon as they scroll up (or tab into it), so a 360 px screen keeps as much room for text as possible. It has an extra **Novel info** button (opens the novel page). On other pages the header is not sticky.
+- **Contents** opens a pop-up listing every published chapter of the novel in order, with the current chapter highlighted and scrolled into view. Choosing a chapter opens it; Esc, Close or a click outside closes the pop-up.
+- Previous / next links also appear at the end of the chapter, before the comments.
+
+**Acceptance criteria**
+- The toolbar is visible without scrolling anywhere in a long chapter, at 360 and 1440 px, and never causes horizontal scrolling (req_030).
+- Scrolling down hides the site header; scrolling up shows it again with Novel info, at 360 and 1440 px.
+- Contents lists the same chapters as the novel page, and choosing one opens that chapter.
 
 ---
 
@@ -338,7 +348,7 @@ The system must be able to support new features in the future without major rewr
 | Sign-in / Sign-up | "Continue with Google" button (req_002) |
 | Writer dashboard | My novels, create novel, upload chapters (req_004, req_005), scheduled chapters (req_022), drafts (req_023) |
 | Admin dashboard | Moderation (req_013), reports (req_024), statistics (req_019), tag list management (req_020), user list with each user's email (viewable and one-click copy) |
-| Account settings | Profile, email (from Google, read-only), theme (req_026) |
+| Profile (account settings) | See req_031: display name, role switch, email (from Google, read-only), theme (req_026) |
 
 (The Liked list page is covered by req_021.)
 
@@ -521,6 +531,29 @@ Every page must be usable on any screen from a **360 px wide phone** to a deskto
 **Acceptance criteria**
 - All TC-030 test cases pass in CI.
 - A new page is added to the TC-030-01 page list in the same change that adds the page.
+
+---
+
+### req_031 — Profile page: display name, role switch, account info
+**Priority:** P1 · **Source:** new (decided 2026-12-08)
+
+- A signed-in user's **avatar** (Google picture, or the first letter of their display name when there is none) sits at the **top right of the site header**. Clicking it opens their **Profile page** (`/profile`).
+- The Profile page shows:
+  - avatar, **display name**, email (from Google, read-only) and "Member since" date (UTC+7);
+  - the **Reader ⇄ Writer role switch** (req_003). It moves here from the site header; the header keeps the Dashboard link for Writers and the Admin link for admins;
+  - an **Edit display name** form;
+  - **Sign out**;
+  - the theme setting, once req_026 is built (Phase 5).
+- **Display name** is the name other people see: next to the user's comments (req_012), and as the writer name on novels and the Writer info page (req_016). It is not unique, and changing it updates it everywhere, including old comments.
+  - 1–50 characters after trimming spaces; empty or longer → error shown under the field.
+  - Saved as plain text (never rendered as HTML).
+- Guests opening `/profile` go to the sign-in page and come back to `/profile` afterwards (req_002).
+
+**Acceptance criteria**
+- The avatar in the header opens the Profile page; guests see "Sign in" instead.
+- The role switch works from the Profile page and is no longer in the header.
+- A changed display name appears on the user's existing and new comments right away.
+- Invalid display names are rejected by the backend (`400 VALIDATION_ERROR`), not only by the form.
 
 ---
 

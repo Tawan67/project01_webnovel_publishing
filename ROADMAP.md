@@ -1,13 +1,13 @@
 # Roadmap — Web Novel Publishing Platform
 
-Based on PRD v0.9. Every req_id (001–030) is assigned to exactly one phase; a few are delivered in parts (marked "part").
+Based on PRD v0.9. Every req_id (001–031) is assigned to exactly one phase; a few are delivered in parts (marked "part").
 
 | Phase | Name | Main reqs | Result |
 |---|---|---|---|
 | 1 | Foundation, Auth & basic CRUD | 001, 002, 003, 004, 006, 007, 009, 014, 028 | Sign in, write and read a text-only novel |
 | 2 | Media & bulk upload | 005, 010, 011 | Covers, chapter images, multi-file upload |
-| 3 | Engagement & moderation — **MVP launch** | 008, 012, 013 | All P0 done → public launch |
-| 4 | Discovery & community | 015, 016, 018, 020, 021, 024 | Search, tags, writer pages, liked list, reports |
+| 3 | Engagement & moderation — **MVP launch** | 008, 012, 013, 029, 030 | All P0 done → public launch |
+| 4 | Discovery & community | 015, 016, 018, 020, 021, 024, 031 | Search, tags, writer pages, liked list, reports, profile page |
 | 5 | Writer tools, analytics & polish | 019, 022, 023, 025, 026, 027 | Scheduling, drafts, stats, 18+, theme, copy deterrent |
 
 `017` (additional pages) is built across phases, one page at a time. `028` (security baseline) starts in Phase 1 and applies to every later endpoint. `030` (responsive layout, added 2026-12-08) was checked against every page at the end of Phase 3 and applies to every later page.
@@ -92,6 +92,8 @@ Based on PRD v0.9. Every req_id (001–030) is assigned to exactly one phase; a 
 | 021 | Liked novels list page |
 | 018 | Edit / delete own comments; admin deletes any comment |
 | 024 | Report novels / chapters / comments → admin review queue |
+| 006 (more) | Reader page: sticky toolbar (Previous · Contents · Next), Contents pop-up, header that hides on scroll down with Novel info (added 2026-12-08, done first) |
+| 031 | Profile page (avatar in the header → `/profile`): edit display name, role switch moved here from the header, account info (added 2026-12-08) |
 
 **New dependencies:** `pythainlp`.
 
@@ -111,7 +113,7 @@ Based on PRD v0.9. Every req_id (001–030) is assigned to exactly one phase; a 
 | 025 | Content rating 18+ with one-click confirmation |
 | 026 | Dark / Light theme (default = system theme; saved in browser or account) |
 | 027 | Discourage copying on the Chapter reader page |
-| 017 (rest) | Account settings page; scheduled chapters and drafts in the Writer dashboard; stats in the Admin dashboard |
+| 017 (rest) | Theme setting on the Profile page (req_031); scheduled chapters and drafts in the Writer dashboard; stats in the Admin dashboard |
 
 **Done when:** every req (001–027) passes its acceptance criteria.
 
