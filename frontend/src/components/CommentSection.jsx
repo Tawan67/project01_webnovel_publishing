@@ -20,14 +20,14 @@ function CommentItem({ comment, onDelete }) {
   return (
     <li className="space-y-1 py-3">
       <p className="text-sm">
-        <span className="font-medium text-slate-900">{comment.user.display_name}</span>{" "}
-        <time dateTime={comment.created_at} className="text-slate-500">{formatDate(comment.created_at)}</time>
+        <span className="font-medium text-fg">{comment.user.display_name}</span>{" "}
+        <time dateTime={comment.created_at} className="text-fg-subtle">{formatDate(comment.created_at)}</time>
       </p>
       {comment.is_deleted ? (
-        <p className="text-sm italic text-slate-500">Comment deleted</p>
+        <p className="text-sm italic text-fg-subtle">Comment deleted</p>
       ) : (
         // Plain text: React escapes it, so HTML in a comment is shown as text, never rendered.
-        <p className="whitespace-pre-line break-words text-slate-800">{comment.body}</p>
+        <p className="whitespace-pre-line break-words text-fg-soft">{comment.body}</p>
       )}
       {comment.can_delete && (
         <Button variant="danger" className="px-2 py-1 text-xs" onClick={() => onDelete(comment)}>
@@ -109,15 +109,15 @@ export default function CommentSection({ chapterId }) {
   }
 
   return (
-    <section aria-labelledby="comments" className="space-y-4 border-t border-slate-200 pt-6">
+    <section aria-labelledby="comments" className="space-y-4 border-t border-line pt-6">
       <h2 id="comments" className="text-xl font-semibold">Comments ({count})</h2>
       <ErrorMessage error={error} />
       {loading ? (
-        <p className="text-sm text-slate-500">Loading comments…</p>
+        <p className="text-sm text-fg-subtle">Loading comments…</p>
       ) : comments.length === 0 ? (
-        <p className="text-sm text-slate-500">No comments yet.</p>
+        <p className="text-sm text-fg-subtle">No comments yet.</p>
       ) : (
-        <ul aria-label="Comments" className="divide-y divide-slate-200">
+        <ul aria-label="Comments" className="divide-y divide-line">
           {comments.map((comment) => (
             <CommentItem key={comment.id} comment={comment} onDelete={handleDelete} />
           ))}

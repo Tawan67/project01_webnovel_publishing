@@ -65,6 +65,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | TC-G-02 | U | Convert schedule input `day_offset=0, hour=20, minute=0` (UTC+7) at a fixed "now" (Phase 5, req_022) | Stored as 13:00 UTC the same day |
 | TC-G-03 | E | Chapter published at `2026-12-07T13:00:00Z` | Frontend shows 7 Dec 2026, 20:00 |
 | TC-G-04 | A | `POST` / `PATCH` / `DELETE` without `X-CSRFToken` while signed in | 403 |
+| TC-G-05 | U | Scan frontend `src/` (not tests) and `index.html` for Tailwind palette colour classes (`slate-*`, `red-*`, `white`, …) | None: only the semantic colour tokens from `src/index.css` (so a theme changes only that file, req_026) |
 
 ---
 

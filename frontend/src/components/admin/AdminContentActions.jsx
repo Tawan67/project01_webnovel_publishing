@@ -33,8 +33,8 @@ export default function AdminContentActions({ kind, item, after }) {
   }
 
   return (
-    <section aria-label="Admin actions" className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 p-2">
-      <span className="text-xs font-semibold uppercase text-red-700">Admin</span>
+    <section aria-label="Admin actions" className="flex flex-wrap items-center gap-2 rounded-md border border-danger-200 bg-danger-50 p-2">
+      <span className="text-xs font-semibold uppercase text-danger-700">Admin</span>
       <Button variant="danger" disabled={busy} onClick={handleBan}>Ban {what}</Button>
       <Button variant="danger" disabled={busy} onClick={handleDelete}>Delete {what} (admin)</Button>
       <ErrorMessage error={error} />

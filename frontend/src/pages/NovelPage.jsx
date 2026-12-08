@@ -19,8 +19,8 @@ function Field({ label, value }) {
   if (!value) return null;
   return (
     <div>
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="text-slate-900">{value}</dd>
+      <dt className="text-sm text-fg-subtle">{label}</dt>
+      <dd className="text-fg">{value}</dd>
     </div>
   );
 }
@@ -100,7 +100,7 @@ export default function NovelPage() {
       {novel.synopsis && (
         <section aria-labelledby="synopsis">
           <h2 id="synopsis" className="mb-2 text-xl font-semibold">Synopsis</h2>
-          <p className="whitespace-pre-line text-slate-700">{novel.synopsis}</p>
+          <p className="whitespace-pre-line text-fg-body">{novel.synopsis}</p>
         </section>
       )}
 
@@ -124,15 +124,15 @@ export default function NovelPage() {
       <section aria-labelledby="chapters">
         <h2 id="chapters" className="mb-2 text-xl font-semibold">Chapters</h2>
         {chapters.length === 0 ? (
-          <p className="text-slate-500">No chapters yet.</p>
+          <p className="text-fg-subtle">No chapters yet.</p>
         ) : (
           <Panel as="ol" divided>
             {chapters.map((chapter) => (
               <li key={chapter.id} className="flex items-center justify-between gap-4 px-4 py-2">
-                <Link to={`/chapters/${chapter.id}`} className={`text-slate-900 ${linkClasses("subtle")}`}>
+                <Link to={`/chapters/${chapter.id}`} className={`text-fg ${linkClasses("subtle")}`}>
                   {chapter.title}
                 </Link>
-                <span className="flex-none text-xs text-slate-500">{formatDate(chapter.published_at)}</span>
+                <span className="flex-none text-xs text-fg-subtle">{formatDate(chapter.published_at)}</span>
               </li>
             ))}
           </Panel>

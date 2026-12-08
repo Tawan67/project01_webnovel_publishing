@@ -8,9 +8,9 @@ export default function BannedPage() {
   const emailBlocked = params.get("reason") === "email_blocked";
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-red-200 bg-white p-8 text-center shadow-sm">
+    <div className="mx-auto max-w-md rounded-lg border border-danger-200 bg-surface p-8 text-center shadow-sm">
       <PageTitle>{emailBlocked ? "Sign-up blocked" : "Account banned"}</PageTitle>
-      <p className="mt-3 text-slate-700">
+      <p className="mt-3 text-fg-body">
         {emailBlocked
           ? "This email address is blocked, so it cannot be used to create an account."
           : `This account is banned ${banEnd(params.get("until"))}. You cannot sign in until the ban ends.`}

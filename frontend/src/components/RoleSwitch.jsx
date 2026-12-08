@@ -24,7 +24,7 @@ export default function RoleSwitch() {
   }
 
   return (
-    <div role="group" aria-label="Role" className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
+    <div role="group" aria-label="Role" className="inline-flex rounded-md border border-line-strong bg-surface p-0.5">
       {ROLES.map(({ value, label }) => {
         const active = me.active_role === value;
         return (
@@ -35,7 +35,7 @@ export default function RoleSwitch() {
             disabled={busy}
             onClick={() => choose(value)}
             className={`rounded px-3 py-1 text-sm font-medium ${
-              active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100"
+              active ? "bg-brand-600 text-on-brand" : "text-fg-muted hover:bg-surface-strong"
             }`}
           >
             {label}

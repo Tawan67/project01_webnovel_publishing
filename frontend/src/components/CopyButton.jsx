@@ -12,7 +12,7 @@ export default function CopyButton({ text, label }) {
 
   return (
     <button type="button" onClick={handleCopy} aria-label={label}
-      className="rounded border border-slate-300 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-100">
+      className="rounded border border-line-strong px-2 py-0.5 text-xs text-fg-body hover:bg-surface-strong">
       {copied ? "Copied" : "Copy"}
     </button>
   );

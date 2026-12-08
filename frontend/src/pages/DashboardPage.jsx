@@ -43,13 +43,13 @@ function Dashboard() {
       {loading || error ? (
         <PageState loading={loading} error={error} />
       ) : data.results.length === 0 ? (
-        <p className="text-slate-500">You have no novels yet.</p>
+        <p className="text-fg-subtle">You have no novels yet.</p>
       ) : (
         <ul className="space-y-3" aria-label="My novels">
           {data.results.map((novel) => (
             <li key={novel.id}>
               <NovelCard novel={novel} headingLevel={2}>
-                <p className="mt-1 text-xs text-slate-500">{writerNotes(novel)}</p>
+                <p className="mt-1 text-xs text-fg-subtle">{writerNotes(novel)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Link to={`/novels/${novel.id}/chapters/new`} aria-label={`Add chapter to ${novel.title}`}
                     className={buttonClasses("secondary")}>Add chapter</Link>

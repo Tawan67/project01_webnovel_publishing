@@ -8,7 +8,7 @@ function Message({ title, children }) {
   return (
     <div className="py-10 text-center">
       <PageTitle>{title}</PageTitle>
-      <p className="mt-2 text-slate-600">{children}</p>
+      <p className="mt-2 text-fg-muted">{children}</p>
       <Link to="/" className={`mt-4 inline-block ${linkClasses()}`}>Back to home</Link>
     </div>
   );
@@ -16,7 +16,7 @@ function Message({ title, children }) {
 
 /** Loading / not found / error states shared by pages that load data. */
 export default function PageState({ loading, error }) {
-  if (loading) return <p className="py-10 text-center text-slate-500">Loading…</p>;
+  if (loading) return <p className="py-10 text-center text-fg-subtle">Loading…</p>;
   if (error?.status === 404) {
     return <Message title="Not found">This page does not exist or has been removed.</Message>;
   }

@@ -23,7 +23,7 @@ export default function SignInPage() {
   return (
     <Panel className="mx-auto max-w-sm p-8 text-center shadow-sm">
       <PageTitle>Sign in</PageTitle>
-      <p className="mt-2 text-sm text-slate-600">Sign in or create an account with your Google account.</p>
+      <p className="mt-2 text-sm text-fg-muted">Sign in or create an account with your Google account.</p>
       {error && <div className="mt-4"><ErrorMessage>{error}</ErrorMessage></div>}
       <a href={googleSignInUrl(next)} className={`mt-6 w-full ${buttonClasses("secondary")}`}>
         <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">

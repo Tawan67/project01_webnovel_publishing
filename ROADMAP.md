@@ -125,7 +125,7 @@ Display name (req_031): used everywhere (comments, writer name, Writer page), 1â
 | 023 | Chapter drafts |
 | 019 | Admin statistics: website traffic (day / week / month), user counts by type |
 | 025 | Content rating 18+ with one-click confirmation |
-| 026 | Dark / Light theme (default = system theme; saved in browser or account) |
+| 026 | Dark / Light theme (default = system theme; saved in browser or account). Components already use semantic colour tokens (2026-12-08), so dark mode is a second set of token values in `src/index.css` |
 | 027 | Discourage copying on the Chapter reader page |
 | 017 (rest) | Theme setting on the Profile page (req_031); scheduled chapters and drafts in the Writer dashboard; stats in the Admin dashboard |
 

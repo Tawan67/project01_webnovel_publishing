@@ -124,7 +124,7 @@ function ChapterEditor() {
   if (preview) {
     return (
       <section aria-labelledby="preview-heading" className="mx-auto max-w-2xl space-y-6">
-        <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="rounded-md border border-warning-300 bg-warning-50 px-4 py-3 text-sm text-warning-800">
           <h1 id="preview-heading" className="font-semibold">Preview</h1>
           <p>This is exactly how the chapter will look. Nothing is published until you click Confirm.</p>
         </div>

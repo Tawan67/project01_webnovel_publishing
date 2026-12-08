@@ -14,9 +14,9 @@ function NovelSection({ id, title, level = 2, novels, state, empty }) {
   if (novels?.length === 0 && !empty) return null;
   return (
     <section aria-labelledby={id}>
-      <Heading id={id} className={`mb-4 font-semibold text-slate-900 ${level === 2 ? "text-xl" : "text-lg"}`}>{title}</Heading>
+      <Heading id={id} className={`mb-4 font-semibold text-fg ${level === 2 ? "text-xl" : "text-lg"}`}>{title}</Heading>
       {!novels && state}
-      {novels?.length === 0 && <p className="text-slate-500">{empty}</p>}
+      {novels?.length === 0 && <p className="text-fg-subtle">{empty}</p>}
       {novels?.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2">
           {novels.map((novel) => (
@@ -48,7 +48,7 @@ export default function HomePage() {
 
       {hasRecommended && (
         <section aria-labelledby="recommended" className="space-y-6">
-          <h2 id="recommended" className="text-xl font-semibold text-slate-900">Recommended</h2>
+          <h2 id="recommended" className="text-xl font-semibold text-fg">Recommended</h2>
           <NovelSection id="most-liked" title="Most liked" level={3} novels={recommended.most_liked} />
           <NovelSection id="most-read" title="Most read" level={3} novels={recommended.most_read} />
         </section>

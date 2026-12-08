@@ -10,7 +10,7 @@ export default function RequireWriter({ children }) {
   if (!me) return <SignInPrompt />;
   if (me.active_role !== "WRITER") {
     return (
-      <div className="space-y-3 py-10 text-center text-slate-600">
+      <div className="space-y-3 py-10 text-center text-fg-muted">
         <p>Switch to the Writer role to continue.</p>
         <RoleSwitch />
       </div>

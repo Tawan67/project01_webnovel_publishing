@@ -12,7 +12,7 @@ export default function RequireAdmin({ children }) {
     return (
       <div className="py-10 text-center">
         <PageTitle>Not allowed</PageTitle>
-        <p className="mt-2 text-slate-600">Only admins can open this page.</p>
+        <p className="mt-2 text-fg-muted">Only admins can open this page.</p>
       </div>
     );
   }

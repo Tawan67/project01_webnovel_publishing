@@ -44,22 +44,22 @@ export default function AdminUsers() {
       </form>
 
       {(loading || error) && <PageState loading={loading} error={error} />}
-      {data && data.results.length === 0 && <p className="text-slate-500">No users found.</p>}
+      {data && data.results.length === 0 && <p className="text-fg-subtle">No users found.</p>}
       {data && data.results.length > 0 && (
         <Panel as="ul" divided aria-label="Users">
           {data.results.map((user) => (
             <li key={user.id} aria-label={user.email} className="space-y-2 p-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="font-medium text-slate-900">{user.display_name || "(no name)"}</span>
-                <span className="flex items-center gap-2 text-sm text-slate-700">
+                <span className="font-medium text-fg">{user.display_name || "(no name)"}</span>
+                <span className="flex items-center gap-2 text-sm text-fg-body">
                   {user.email}
                   <CopyButton text={user.email} label={`Copy email ${user.email}`} />
                 </span>
-                <span className="text-sm text-slate-500">
+                <span className="text-sm text-fg-subtle">
                   {user.is_admin ? "Admin" : ROLE_LABELS[user.active_role]} · joined {formatDate(user.date_joined)}
                 </span>
                 {user.active_site_ban && (
-                  <span className="text-sm font-medium text-red-700">Banned {banEnd(user.active_site_ban.expires_at)}</span>
+                  <span className="text-sm font-medium text-danger-700">Banned {banEnd(user.active_site_ban.expires_at)}</span>
                 )}
                 {!user.is_admin && banning !== user.id && (
                   <Button variant="danger" className="ml-auto" aria-label={`Ban ${user.email}`} onClick={() => setBanning(user.id)}>

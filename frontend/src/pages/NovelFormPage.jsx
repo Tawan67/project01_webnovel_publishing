@@ -83,7 +83,7 @@ function NovelForm() {
       <ErrorMessage error={submitError} />
 
       {isNew ? (
-        <p className="text-sm text-slate-500">You can add a cover image after creating the novel.</p>
+        <p className="text-sm text-fg-subtle">You can add a cover image after creating the novel.</p>
       ) : (
         coverUrl && <CoverEditor novelId={novelId} coverUrl={coverUrl} onChange={setCoverUrl} />
       )}
@@ -108,8 +108,8 @@ function NovelForm() {
       </div>
 
       {form.type === "TRANSLATED" && (
-        <fieldset className="space-y-4 rounded-lg border border-slate-200 p-4">
-          <legend className="px-1 text-sm font-semibold text-slate-700">Translated novel</legend>
+        <fieldset className="space-y-4 rounded-lg border border-line p-4">
+          <legend className="px-1 text-sm font-semibold text-fg-body">Translated novel</legend>
           <TextField label="Original title" value={form.original_title} onChange={set("original_title")} error={errors.original_title} />
           <TextField label="Original language" value={form.original_language} onChange={set("original_language")} error={errors.original_language} />
           <TextField label="Translator" value={form.translator} onChange={set("translator")} error={errors.translator}
@@ -121,7 +121,7 @@ function NovelForm() {
         error={errors.synopsis} maxLength={5000} />
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium text-slate-700">Related links</legend>
+        <legend className="text-sm font-medium text-fg-body">Related links</legend>
         {form.related_links.map((link, index) => (
           <div key={index} className="flex items-end gap-2">
             <div className="flex-1">

@@ -20,15 +20,15 @@ export default function RestoreList({ title, label, items, onRestore }) {
   }
 
   return (
-    <section aria-label={label} className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
+    <section aria-label={label} className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-4">
+      <h2 className="font-semibold text-fg">{title}</h2>
       <ErrorMessage error={error} />
-      <ul className="divide-y divide-amber-200">
+      <ul className="divide-y divide-warning-200">
         {items.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
             <div className="min-w-0">
-              <p className="font-medium text-slate-900">{item.title}</p>
-              <p className="text-xs text-slate-600">
+              <p className="font-medium text-fg">{item.title}</p>
+              <p className="text-xs text-fg-muted">
                 Deleted {formatDate(item.deleted_at)} · can be restored until {formatDate(item.restore_until)}
               </p>
             </div>
