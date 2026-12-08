@@ -65,9 +65,10 @@ def readable_chapter_or_404(pk):
 
 
 # Admin moderation (req_013) — used by the moderation app.
-def chapter_for_moderation(pk):
-    """Any chapter that is not deleted (ACTIVE or BANNED), in any novel. Otherwise 404."""
-    return get_object_or_404(Chapter.objects.exclude(state=ModerationState.DELETED), pk=pk)
+def chapter_for_moderation(pk, include_deleted=False):
+    """Any chapter, in any novel. Deleted ones only with include_deleted. Otherwise 404."""
+    chapters = Chapter.objects.all() if include_deleted else Chapter.objects.exclude(state=ModerationState.DELETED)
+    return get_object_or_404(chapters, pk=pk)
 
 
 def set_chapter_state(chapter, state):

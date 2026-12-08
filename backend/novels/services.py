@@ -1,11 +1,15 @@
 """Interface other apps use for novels (req_014)."""
 
 from django.db.models import F
+from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
+from api.exceptions import RestoreExpired
 
 from moderation.services import site_banned_user_ids
 
-from .models import ModerationState, Novel
+from .models import RESTORE_WINDOW, ModerationState, Novel
 
 
 def visible_novels():
@@ -37,11 +41,45 @@ def add_to_counter(novel_id, field, delta):
 
 
 # Admin moderation (req_013) — used by the moderation app.
-def novel_for_moderation(pk):
-    """Any novel that is not deleted (ACTIVE or BANNED), whoever wrote it. Otherwise 404."""
-    return get_object_or_404(Novel.objects.exclude(state=ModerationState.DELETED), pk=pk)
+def novel_for_moderation(pk, include_deleted=False):
+    """Any novel, whoever wrote it. Deleted ones only with include_deleted. Otherwise 404."""
+    novels = Novel.objects.all() if include_deleted else Novel.objects.exclude(state=ModerationState.DELETED)
+    return get_object_or_404(novels, pk=pk)
 
 
 def set_novel_state(novel, state):
     novel.state = state
     novel.save(update_fields=["state", "updated_at"])
+
+
+# Delete & restore (req_029) — shared by novels and chapters (both have state / deleted_at / deleted_by).
+def soft_delete(item, by_user):
+    """Hide a novel / chapter. Only the owner's own deletions can be restored later."""
+    item.state = ModerationState.DELETED
+    item.deleted_at = timezone.now()
+    item.deleted_by = by_user
+    item.save(update_fields=["state", "deleted_at", "deleted_by", "updated_at"])
+
+
+def restore_until(item):
+    return item.deleted_at + RESTORE_WINDOW
+
+
+def restorable(items, owner):
+    """Of `items` (a queryset), the ones `owner` deleted that can still be restored."""
+    return items.filter(
+        state=ModerationState.DELETED, deleted_by=owner, deleted_at__gt=timezone.now() - RESTORE_WINDOW
+    )
+
+
+def restore(item, owner):
+    """Undo the owner's deletion. 404 if there is nothing the owner can restore; 409 after 72 h."""
+    if item.state != ModerationState.DELETED or item.deleted_at is None or item.deleted_by_id != owner.pk:
+        raise Http404
+    if timezone.now() >= restore_until(item):
+        raise RestoreExpired(restore_until(item))
+    item.state = ModerationState.ACTIVE
+    item.deleted_at = None
+    item.deleted_by = None
+    item.save(update_fields=["state", "deleted_at", "deleted_by", "updated_at"])
+    return item

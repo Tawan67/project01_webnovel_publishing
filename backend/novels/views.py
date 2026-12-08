@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.images import crop_to_ratio, open_image, to_webp
+from api.exceptions import NotOwner
 from api.permissions import IsOwner, IsWriter
 from chapters.services import draft_and_scheduled_counts
 from api.security import log_security_event
@@ -16,7 +17,7 @@ from moderation.services import check_novel_access
 
 from .models import ModerationState, Novel
 from . import services
-from .serializers import MyNovelSerializer, NovelDetailSerializer
+from .serializers import DeletedNovelSerializer, MyNovelSerializer, NovelDetailSerializer
 
 
 def visible_novels():
@@ -60,10 +61,24 @@ class NovelDetailView(generics.RetrieveUpdateDestroyAPIView):
         return novel
 
     def perform_destroy(self, novel):
-        # Soft delete: the row stays for moderation; the novel and its chapters become 404.
-        novel.state = ModerationState.DELETED
-        novel.save(update_fields=["state", "updated_at"])
+        # Soft delete: the row stays; the novel and its chapters become 404; restorable for 72 h (req_029).
+        services.soft_delete(novel, self.request.user)
         log_security_event("novel_deleted", self.request, novel_id=novel.pk)
+
+
+class NovelRestoreView(APIView):
+    """POST /novels/{id}/restore/ — the owner undoes their deletion within 72 h (req_029)."""
+
+    permission_classes = [IsWriter]
+
+    def post(self, request, pk):
+        novel = get_object_or_404(Novel, pk=pk)
+        if novel.writer_id != request.user.id:
+            raise NotOwner()
+        check_novel_access(request.user, novel)
+        services.restore(novel, request.user)
+        log_security_event("novel_restored", request, novel_id=novel.pk)
+        return Response(NovelDetailSerializer(visible_novels().get(pk=novel.pk), context={"request": request}).data)
 
 
 COVER_MAX_BYTES = 2 * 1024 * 1024
@@ -116,12 +131,16 @@ class MyNovelListView(generics.ListAPIView):
     serializer_class = MyNovelSerializer
     permission_classes = [IsWriter]
 
+    def _deleted(self):
+        return self.request.query_params.get("deleted") == "true"
+
     def get_queryset(self):
-        return (
-            Novel.objects.filter(writer=self.request.user).exclude(state=ModerationState.DELETED)
-            .select_related("writer").prefetch_related("tags").order_by("-updated_at", "-id")
-        )
+        mine = Novel.objects.filter(writer=self.request.user).select_related("writer").prefetch_related("tags")
+        if self._deleted():  # "Recently deleted": still restorable (req_029)
+            return services.restorable(mine, self.request.user).order_by("-deleted_at", "-id")
+        return mine.exclude(state=ModerationState.DELETED).order_by("-updated_at", "-id")
 
     def get_serializer(self, page, **kwargs):
         context = {**self.get_serializer_context(), "counts": draft_and_scheduled_counts([n.id for n in page])}
-        return self.serializer_class(page, context=context, **kwargs)
+        serializer_class = DeletedNovelSerializer if self._deleted() else self.serializer_class
+        return serializer_class(page, context=context, **kwargs)

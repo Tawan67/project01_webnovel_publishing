@@ -7,6 +7,10 @@ export const createNovel = (data) => apiFetch("/novels/", { method: "POST", body
 export const updateNovel = (id, data) => apiFetch(`/novels/${id}/`, { method: "PATCH", body: data });
 export const deleteNovel = (id) => apiFetch(`/novels/${id}/`, { method: "DELETE" });
 export const getMyNovels = () => apiFetch("/me/novels/");
+// Restore within 3 days of deleting (req_029)
+export const getDeletedNovels = () => apiFetch("/me/novels/?deleted=true");
+export const restoreNovel = (id) => apiFetch(`/novels/${id}/restore/`, { method: "POST" });
+export const getDeletedChapters = (novelId) => apiFetch(`/novels/${novelId}/chapters/?include=deleted`);
 
 export function uploadCover(id, file) {
   const form = new FormData();

@@ -51,6 +51,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 026 | Dark / Light theme | 5 |
 | 027 | Discourage copying | 5 |
 | 028 | Security baseline (OWASP Top 10:2025) | 1 (applies to all later phases) |
+| 029 | Restore deleted novel / chapter within 3 days | 3 |
 
 ---
 
@@ -440,3 +441,18 @@ Google is always mocked in tests — never call real Google.
 | TC-028-19 | U | A06 | Settings with `REDIS_URL` set / not set | Default cache is Redis / local memory |
 
 Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `state` (callback tests in req_002), CSRF (TC-G-04), password URLs absent (TC-002-09).
+
+## req_029 — Writer: restore a deleted novel or chapter within 3 days
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-029-01 | A | Owner deletes a novel; `GET /me/novels/?deleted=true` | Listed with `deleted_at` and `restore_until` = `deleted_at` + 72 h; not in the normal list |
+| TC-029-02 | A | Owner restores within 72 h | 200 `NovelDetail`; novel, its chapters, likes and reads are visible again |
+| TC-029-03 | A | Restore 72 h + 1 s after deletion (fixed `now`) | 409 `RESTORE_EXPIRED` with `details.restore_until`; still deleted; no longer listed |
+| TC-029-04 | A | Novel / chapter deleted by an admin | Not listed; owner restore → 404 |
+| TC-029-05 | A | Restore: guest / reader / another writer | 401 / 403 `WRITER_ROLE_REQUIRED` / 403 `NOT_OWNER` (access matrix) |
+| TC-029-06 | A | Owner deletes a chapter; `GET /novels/{id}/chapters/?include=deleted`; restores it | Listed with `restore_until`; after restore readable again and back in prev / next |
+| TC-029-07 | A | Chapter restore after 72 h; chapter of a deleted novel; chapter that is not deleted | 409 `RESTORE_EXPIRED` / 404 / 404 |
+| TC-029-08 | A | Chapter deleted on its own, then the novel deleted and restored | The chapter stays deleted (still restorable in its own window) |
+| TC-029-09 | U | Dashboard “Recently deleted” and novel page “Deleted chapters” | Shown with the restore deadline in UTC+7; Restore calls the API and moves the item back; delete confirmations mention the 3 days |
+| TC-029-10 | E | Writer deletes a chapter and the novel, restores the novel from the dashboard, then the chapter from the novel page | Both readable by a guest again |

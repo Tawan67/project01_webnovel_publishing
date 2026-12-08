@@ -64,6 +64,7 @@ Every error has the same shape:
 | 404 | `NOT_FOUND` | Does not exist, or hidden (banned / deleted / not yet published) |
 | 409 | `TAG_COOLDOWN` | Tag change within 7 days; `details.next_tag_change_at` |
 | 409 | `EMAIL_BLOCKED` | Sign-up with a blocklisted email |
+| 409 | `RESTORE_EXPIRED` | Restoring a deleted novel / chapter more than 72 h after deletion; `details.restore_until` |
 | 413 | `FILE_TOO_LARGE` | Image > 5 MB or > 40 megapixels, cover > 2 MB, chapter file (Mode 2) > 2 MB |
 | 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images; the file content is checked, not the name) or not a readable `.txt` (UTF-8) / `.docx` (chapters) |
 | 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user); `details.retry_after` (seconds) and `Retry-After` header |
@@ -294,6 +295,7 @@ Called once when the SPA loads. Records one `SiteVisit` per visitor per day. No 
 | GET | `/novels/{id}/` | Public | 007 |
 | PATCH | `/novels/{id}/` | Owner | 009 |
 | DELETE | `/novels/{id}/` | Owner | 009 |
+| POST | `/novels/{id}/restore/` | Owner | 029 |
 | PUT | `/novels/{id}/cover/` | Owner | 011 |
 | DELETE | `/novels/{id}/cover/` | Owner | 011 |
 | PUT | `/novels/{id}/tags/` | Owner | 020 |
@@ -350,7 +352,11 @@ The owner must be in the Writer role: an owner who switched back to Reader gets 
 → **200** `NovelDetail` · **401** guest · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` · **404**
 
 ### DELETE `/novels/{id}/`
-→ **204** (soft delete: `state = DELETED`; all chapters become hidden) · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER`
+→ **204** (soft delete: `state = DELETED`; all chapters become hidden; restorable for 72 h, req_029) · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER`
+
+### POST `/novels/{id}/restore/` · Owner · req 029
+No body. Brings back a novel the owner deleted less than 72 h ago, with its chapters (except ones deleted on their own before it).
+→ **200** `NovelDetail` · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` / `NOVEL_BANNED_FOR_USER` · **404** (not deleted, or deleted by an admin) · **409** `RESTORE_EXPIRED` (`details.restore_until`)
 
 ### PUT `/novels/{id}/cover/`
 `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 2 MB). Stored as WebP, centre-cropped to 2:3 and scaled down to at most 600 × 900; metadata (EXIF / GPS) is removed. Every upload gets a new file name, so browsers never show a cached old cover; the old file is deleted.
@@ -377,7 +383,8 @@ Replaces the novel's tags. Tag ids must exist in the admin-managed list.
 → **200** · **409** `TAG_COOLDOWN`
 
 ### GET `/novels/{id}/chapters/`
-Query: `?include=all` (owner only; ignored for others) adds DRAFT and SCHEDULED chapters. Banned / deleted chapters are never listed.
+Query: `?include=all` (owner only; ignored for others) adds DRAFT and SCHEDULED chapters. Banned / deleted chapters are never listed, except:
+`?include=deleted` (owner only; others get the normal list) returns **only** the chapters the owner deleted that can still be restored, each with extra `"deleted_at"` and `"restore_until"` (req_029).
 → **200** `ChapterListItem[]` (not paginated, ordered by `position`) · **404** novel hidden or missing
 
 ### GET `/tags/`
@@ -405,6 +412,7 @@ The writer's novels: `GET /novels/?writer=5`. → **200** · **404**
 | GET | `/chapters/{id}/` | Public | 006 |
 | PATCH | `/chapters/{id}/` | Owner | 009, 022, 023 |
 | DELETE | `/chapters/{id}/` | Owner | 009 |
+| POST | `/chapters/{id}/restore/` | Owner | 029 |
 | POST | `/images/` | Writer | 010 |
 
 ### POST `/chapters/preview/`
@@ -445,7 +453,10 @@ All fields optional. `schedule` is only allowed while the chapter is DRAFT or SC
 → **200** `ChapterDetail`
 
 ### DELETE `/chapters/{id}/`
-→ **204** (soft delete)
+→ **204** (soft delete; restorable for 72 h, req_029)
+
+### POST `/chapters/{id}/restore/` · Owner · req 029
+No body. → **200** `ChapterDetail` · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` / `NOVEL_BANNED_FOR_USER` · **404** (not deleted, deleted by an admin, or its novel is deleted / hidden) · **409** `RESTORE_EXPIRED` (`details.restore_until`)
 
 ### POST `/images/`
 Upload an image for chapter content (before or while editing). `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 5 MB, ≤ 40 megapixels). Stored re-encoded as WebP at its original size, without metadata (EXIF / GPS); `size_bytes` is the stored size.
@@ -598,6 +609,7 @@ No body. Idempotent.
 
 ### GET `/me/novels/`
 The writer's own novels (not deleted), most recently changed first.
+`?deleted=true` instead lists the novels the writer deleted that can still be restored (req_029), most recently deleted first, each with extra `"deleted_at"` and `"restore_until"`.
 → **200** paginated `NovelCard`, each with extra `"draft_count": 2, "scheduled_count": 1` · **401** · **403** `WRITER_ROLE_REQUIRED`
 `draft_count` counts saved drafts only (req_023), not chapters waiting in a Mode 2 preview.
 
@@ -660,7 +672,7 @@ Admins delete comments with `DELETE /comments/{id}/`.
 ### DELETE `/admin/novels/{id}/` (same for chapters)
 → **204** (`state = DELETED`)
 
-Ban / unban / delete work on any novel or chapter that is not DELETED (a deleted one → **404**, so it cannot be brought back by unban). Banning again is allowed and changes nothing. Each action is written to the security log.
+Ban / unban work on any novel or chapter that is not DELETED (a deleted one → **404**, so it cannot be brought back by unban). DELETE also works on content its writer already deleted: after an admin deletion the writer can no longer restore it (req_029). Banning again is allowed and changes nothing. Each action is written to the security log.
 
 ### Ban object
 ```json
