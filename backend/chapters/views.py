@@ -15,6 +15,7 @@ from api.security import log_security_event
 from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
 from novels.services import mark_published
+from stats.services import record_chapter_read
 
 from .models import Chapter, ChapterImage, ChapterStatus
 from .serializers import (
@@ -108,6 +109,12 @@ class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
         if chapter.status != ChapterStatus.PUBLISHED and not _is_owner(self.request.user, chapter.novel):
             raise Http404
         return chapter
+
+    def retrieve(self, request, *args, **kwargs):
+        chapter = self.get_object()
+        if chapter.status == ChapterStatus.PUBLISHED:
+            record_chapter_read(request, chapter)  # once per viewer per 24 h (req_008)
+        return Response(self.get_serializer(chapter).data)
 
     def update(self, request, *args, **kwargs):
         chapter = self.get_object()

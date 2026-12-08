@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from accounts.serializers import UserPublicSerializer
 from chapters.services import published_chapters
+from social.services import is_liked
 
 from .models import Novel, NovelType, RelatedLink, Tag
 
@@ -116,10 +117,7 @@ class NovelDetailSerializer(serializers.ModelSerializer):
         return serializers.DateTimeField().to_representation(next_at)
 
     def get_is_liked(self, novel):
-        user = self._user()
-        if not (user and user.is_authenticated):
-            return None
-        return False  # Likes arrive in Phase 3 (req_012)
+        return is_liked(self._user(), novel)
 
     def get_is_owner(self, novel):
         return self._is_owner(novel)

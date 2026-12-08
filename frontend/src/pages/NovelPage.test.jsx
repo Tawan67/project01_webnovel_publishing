@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { novelDetail } from "../test/fixtures.js";
-import { GUEST, mockApi, signedIn } from "../test/mockApi.js";
+import { GUEST, callsTo, mockApi, signedIn } from "../test/mockApi.js";
 import { renderPage } from "../test/renderPage.jsx";
 
 const CHAPTERS = {
@@ -71,5 +71,37 @@ describe("NovelPage", () => {
     renderPage("/novels/12");
 
     expect(await screen.findByRole("heading", { name: "Not found" })).toBeInTheDocument();
+  });
+
+  it("TC-012-11 a guest gets a sign-in link that comes back to the novel", async () => {
+    mockApi({ ...GUEST, ...CHAPTERS, "GET /novels/12/": { body: novelDetail({ total_likes: 843 }) } });
+    renderPage("/novels/12");
+
+    const link = await screen.findByRole("link", { name: "Sign in to like" });
+    expect(link).toHaveAttribute("href", "/signin?next=%2Fnovels%2F12");
+    expect(screen.getByText("843 likes")).toBeInTheDocument();
+  });
+
+  it("TC-012-11 a signed-in reader likes and unlikes the novel", async () => {
+    const fetchMock = mockApi({
+      ...signedIn({ active_role: "READER" }), ...CHAPTERS,
+      "GET /novels/12/": { body: novelDetail({ is_liked: false, total_likes: 0 }) },
+      "PUT /novels/12/like/": { body: { is_liked: true, total_likes: 1 } },
+      "DELETE /novels/12/like/": { body: { is_liked: false, total_likes: 0 } },
+    });
+    renderPage("/novels/12");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Like" }));
+
+    const liked = await screen.findByRole("button", { name: "Liked" });
+    expect(liked).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("1 like")).toBeInTheDocument();
+
+    fireEvent.click(liked);
+
+    expect(await screen.findByRole("button", { name: "Like" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("0 likes")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "PUT", "/novels/12/like/")).toHaveLength(1);
+    expect(callsTo(fetchMock, "DELETE", "/novels/12/like/")).toHaveLength(1);
   });
 });

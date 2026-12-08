@@ -213,6 +213,8 @@ npm test
 - Every new **write endpoint** goes into `ACCESS_MATRIX` in `api/tests/test_security_access.py` (TC-028-01 fails otherwise), with guest 401 / wrong role 403 / not owner 403 tests.
 - Use the ORM only. `.raw()`, `.extra()`, `cursor()` and `RawSQL()` are blocked by TC-028-09; any exception needs a security review first.
 - Make server-owned fields read-only in serializers. Validate user URLs as `http` / `https` **in the serializer**: DRF drops model `URLValidator`s.
+- Write endpoints open to guests on purpose (only `POST /stats/visit/` so far) go into `PUBLIC_WRITES` in `api/tests/test_security_access.py` with a reason, instead of `ACCESS_MATRIX`.
+- Guests are told apart only by the `anon_id` cookie (`stats/visitors.py`: `anon_id(request)` + `AnonymousIdMiddleware`); never use the IP address or the session for read / visit counting.
 - Log security events with `api.security.log_security_event(event, request, **fields)`. Log user ids, never emails, tokens or cookies. 401 / 403 / 429 are already logged by the exception handler.
 - Rate limits live in `settings.REST_FRAMEWORK` (`api/throttling.py` uses the `X-Real-IP` that nginx sets). Exempt an endpoint only with a reason (`throttle_classes = []`, like `/health/`).
 - Cache: Redis when `REDIS_URL` is set (docker compose), otherwise per-process memory. In tests the cache is a dummy one, so throttling and the admin lockout are off; their tests switch on `LocMemCache` (and patch `SimpleRateThrottle.THROTTLE_RATES` for throttling). If rate limits ever get in the way of local / E2E testing, raise the rates or disable them for tests — don't remove them.

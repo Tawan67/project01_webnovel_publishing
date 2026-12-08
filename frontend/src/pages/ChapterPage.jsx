@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
 import { buttonClasses } from "../components/buttonClasses.js";
 import ChapterContent from "../components/ChapterContent.jsx";
+import CommentSection from "../components/CommentSection.jsx";
 import PageState from "../components/PageState.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
@@ -62,6 +63,7 @@ export default function ChapterPage() {
       <ChapterNav chapter={chapter} where="top" />
       <ChapterContent html={chapter.content_html} />
       <ChapterNav chapter={chapter} where="bottom" />
+      {chapter.status === "PUBLISHED" && <CommentSection key={chapter.id} chapterId={chapter.id} />}
     </article>
   );
 }

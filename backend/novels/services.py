@@ -1,5 +1,7 @@
 """Interface other apps use for novels (req_014)."""
 
+from django.db.models import F
+
 from .models import ModerationState, Novel
 
 
@@ -21,3 +23,10 @@ def recently_updated(limit):
 def mark_published(novel, when):
     """A chapter of `novel` was published at `when`."""
     Novel.objects.filter(pk=novel.pk).update(last_published_at=when)
+
+
+def add_to_counter(novel_id, field, delta):
+    """Atomically change a cached counter (`total_reads` / `total_likes`) of a novel."""
+    if field not in ("total_reads", "total_likes"):
+        raise ValueError(field)
+    Novel.objects.filter(pk=novel_id).update(**{field: F(field) + delta})
