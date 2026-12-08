@@ -304,7 +304,8 @@ User "1" --> "0..*" Novel : owns
 Novel "1" *-- "0..*" Chapter : contains
 Novel "1" *-- "0..*" RelatedLink : has
 Novel "0..*" --> "0..*" Tag : tagged with
-Chapter "1" *-- "0..*" ChapterImage : embeds
+User "1" --> "0..*" ChapterImage : uploads
+Chapter "0..*" ..> "0..*" ChapterImage : shows by URL
 User "1" --> "0..*" UploadBatch : creates
 Novel "1" --> "0..*" UploadBatch : target
 UploadBatch "0..1" o-- "1..*" Chapter : groups
@@ -370,6 +371,7 @@ StatsService ..> User : uses
 - **Foreign keys:** `Novel.writer` → User (the owner, `PROTECT`), `RelatedLink.novel`, `Chapter.novel` (`CASCADE`, but novels are only soft-deleted). `ModerationState` lives in `novels.models` and is shared with `chapters`.
 - **RelatedLink.url** accepts only `http` / `https` (req_028, A01); the same rule is enforced in the API serializer.
 - **Novel.cover** (Phase 2, req_011) is a WebP file cropped to 2:3 (at most 600 × 900) under `media/covers/`, with a new file name on every upload; `cover_url()` returns the placeholder when it is empty. **Novel.title_tokens** comes with search (Phase 4).
+- **ChapterImage** (req_010) belongs to the user who uploaded it (`uploader`, CASCADE), because images are uploaded before the chapter is saved. Chapters show it by its URL (`/media/chapters/<random>.webp`) in `content_html`; there is no foreign key from Chapter. Every upload is re-encoded to WebP (metadata removed).
 - **User.active_role** is READER or WRITER (switchable from Home). Admin is a separate flag `is_admin`, so it cannot be switched on by the user.
 - **SocialAccount** comes from django-allauth (Google provider); no password field. allauth also adds `EmailAddress`, `SocialApp` and `SocialToken` tables (unused: the Google app is configured from env, tokens are not stored).
 - **Like** is unique per (user, novel).

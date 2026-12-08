@@ -61,6 +61,7 @@ This file holds the project's context and rules. Read it before starting any tas
 
 - Not Next.js — a plain Vite SPA. Pages: `/`, `/signin`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/chapters/:id`, `/chapters/:id/edit`.
 - The signed-in user comes from `useAuth()` (`AuthProvider` loads `/me/` once; `me` is `null` for guests). API calls go through `services/api.js` (`apiFetch` adds the CSRF header and throws `ApiError` with `code` / `details`; pass a `FormData` as `body` for file uploads).
+- In the Mode 1 editor an image is a paragraph of its own written as `[image: /media/chapters/<name>.webp]` (`utils/chapterText.js`); the "Insert image" button (`components/ImagePicker.jsx`) uploads it and adds that line.
 - Chapter HTML is rendered only by `components/ChapterContent.jsx` (preview and reader page share it, req_004). It is already sanitised by the backend; never render other user HTML with `dangerouslySetInnerHTML`.
 - Static files the backend links to (e.g. the placeholder cover `/static/placeholder-cover.webp`) live in `frontend/public/`.
 - In dev, Vite proxies `/api` → `http://localhost:8000`.

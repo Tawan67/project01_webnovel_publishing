@@ -187,6 +187,7 @@ Google is always mocked in tests — never call real Google.
 | TC-010-03 | A | GIF, or a text file renamed `.jpg` | 415 `UNSUPPORTED_FILE_TYPE` (content checked, not just extension) |
 | TC-010-04 | A | Reader / guest `POST /images/` | 403 / 401 |
 | TC-010-05 | E | Chapter with a 3000 px wide image at 360, 768, 1440 px viewport | No horizontal scroll (`scrollWidth <= innerWidth`) |
+| TC-010-06 | A | JPG with EXIF (GPS) data | Stored file is WebP without the EXIF data |
 
 ## req_011 — Novel cover image
 

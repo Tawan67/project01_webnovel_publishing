@@ -446,12 +446,12 @@ All fields optional. `schedule` is only allowed while the chapter is DRAFT or SC
 → **204** (soft delete)
 
 ### POST `/images/`
-Upload an image for chapter content (before or while editing). `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 5 MB).
+Upload an image for chapter content (before or while editing). `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 5 MB, ≤ 40 megapixels). Stored re-encoded as WebP at its original size, without metadata (EXIF / GPS); `size_bytes` is the stored size.
 ```json
-{ "id": 88, "url": "/media/chapters/88.webp", "width": 1200, "height": 800, "size_bytes": 245760 }
+{ "id": 88, "url": "/media/chapters/5f0c9a1e2b7d4c36.webp", "width": 1200, "height": 800, "size_bytes": 245760 }
 ```
-The editor inserts `<img src="{url}" data-image-id="{id}">` into `content_html`.
-→ **201** · **413** `FILE_TOO_LARGE` · **415** `UNSUPPORTED_FILE_TYPE`
+The editor inserts the image as its own paragraph; it is sent as `<img src="{url}" alt="">` in `content_html` (`data-image-id` is optional). Readers' browsers scale it down to the screen width.
+→ **201** · **401** · **403** `WRITER_ROLE_REQUIRED` · **413** `FILE_TOO_LARGE` · **415** `UNSUPPORTED_FILE_TYPE`
 
 ---
 

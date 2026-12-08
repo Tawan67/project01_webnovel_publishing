@@ -13,6 +13,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import Role
+from chapters.models import ChapterImage
 from novels.models import Novel
 
 E2E_DOMAIN = "@e2e.test"
@@ -31,9 +32,11 @@ class Command(BaseCommand):
         users = get_user_model().objects
         if cleanup:
             test_users = users.filter(email__endswith=E2E_DOMAIN)
-            # Uploaded files are not removed with their rows, so delete them first (req_011).
+            # Uploaded files are not removed with their rows, so delete them first (req_010, req_011).
             for novel in Novel.objects.filter(writer__in=test_users).exclude(cover=""):
                 novel.cover.delete(save=False)
+            for image in ChapterImage.objects.filter(uploader__in=test_users):
+                image.image.delete(save=False)
             novels, _ = Novel.objects.filter(writer__in=test_users).delete()
             deleted, _ = test_users.delete()
             self.stdout.write(f"deleted {deleted} e2e users ({novels} novel rows)")

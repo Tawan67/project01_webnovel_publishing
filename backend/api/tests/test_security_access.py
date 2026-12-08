@@ -28,6 +28,7 @@ ACCESS_MATRIX = [
     ("api/v1/novels/<int:novel_id>/chapters/", "post", True, True),
     ("api/v1/chapters/<int:pk>/", "patch", True, True),
     ("api/v1/chapters/<int:pk>/", "delete", True, True),
+    ("api/v1/images/", "post", True, False),
 ]
 
 

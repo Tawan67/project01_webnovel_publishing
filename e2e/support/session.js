@@ -29,10 +29,11 @@ export function cleanupTestData() {
 export async function api(context, baseURL) {
   await context.request.get("/api/v1/auth/csrf/");
   const csrf = (await context.cookies(baseURL)).find((c) => c.name === "csrftoken").value;
-  const call = async (method, url, data) => {
+  // `body` is JSON, or { multipart: { field: { name, mimeType, buffer } } } for file uploads.
+  const call = async (method, url, body) => {
     const response = await context.request.fetch(url, {
       method,
-      data,
+      ...(body?.multipart ? { multipart: body.multipart } : { data: body }),
       headers: { "X-CSRFToken": csrf, Referer: `${baseURL}/`, Origin: baseURL },
     });
     if (!response.ok()) throw new Error(`${method} ${url} → ${response.status()} ${await response.text()}`);
@@ -46,5 +47,8 @@ export async function api(context, baseURL) {
       }),
     addChapter: (novelId, title, contentHtml = `<p>${title} text.</p>`) =>
       call("POST", `/api/v1/novels/${novelId}/chapters/`, { title, content_html: contentHtml }),
+    /** POST /images/ with a PNG buffer → { id, url, width, height, size_bytes } (req_010). */
+    uploadImage: (buffer, name = "image.png") =>
+      call("POST", "/api/v1/images/", { multipart: { file: { name, mimeType: "image/png", buffer } } }),
   };
 }

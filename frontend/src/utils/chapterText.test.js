@@ -21,3 +21,23 @@ describe("htmlToText", () => {
     expect(htmlToText(textToHtml(text))).toBe(text);
   });
 });
+
+describe("images in editor text (req_010)", () => {
+  const URL = "/media/chapters/0a1b2c3d4e5f6a7b.webp";
+
+  it("an [image: …] paragraph becomes an <img> of our own media", () => {
+    expect(textToHtml(`Before\n\n[image: ${URL}]\n\nAfter`)).toBe(
+      `<p>Before</p><img src="${URL}" alt=""><p>After</p>`,
+    );
+  });
+
+  it("other URLs in the marker stay plain text", () => {
+    expect(textToHtml("[image: https://evil.example/x.png]")).toBe("<p>[image: https://evil.example/x.png]</p>");
+  });
+
+  it("htmlToText turns images back into markers, also inside a <p>", () => {
+    expect(htmlToText(`<p>Before</p><img src="${URL}" data-image-id="8"><p>A<img src="${URL}">B</p>`)).toBe(
+      `Before\n\n[image: ${URL}]\n\nA\n\n[image: ${URL}]\n\nB`,
+    );
+  });
+});

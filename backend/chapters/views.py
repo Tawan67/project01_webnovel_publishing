@@ -1,19 +1,22 @@
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.exceptions import NotOwner
+from api.images import open_image, to_webp
 from api.security import log_security_event
 from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
 from novels.services import mark_published
 
-from .models import Chapter, ChapterStatus
+from .models import Chapter, ChapterImage, ChapterStatus
 from .serializers import (
     ChapterContentSerializer,
     ChapterCreateSerializer,
@@ -126,3 +129,22 @@ class ChapterDetailView(generics.RetrieveUpdateDestroyAPIView):
         chapter.state = ModerationState.DELETED  # soft delete
         chapter.save(update_fields=["state", "updated_at"])
         log_security_event("chapter_deleted", self.request, chapter_id=chapter.pk, novel_id=chapter.novel_id)
+
+
+IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+
+class ChapterImageUploadView(APIView):
+    """POST /images/ — Writer uploads an image for chapter content (req_010)."""
+
+    permission_classes = [IsWriter]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        image = open_image(request.FILES.get("file"), IMAGE_MAX_BYTES)
+        webp = to_webp(image)
+        stored = ChapterImage(uploader=request.user, width=image.width, height=image.height, size_bytes=len(webp))
+        stored.image.save("image.webp", ContentFile(webp), save=True)
+        return Response({"id": stored.id, "url": stored.image.url, "width": stored.width,
+                         "height": stored.height, "size_bytes": stored.size_bytes},
+                        status=status.HTTP_201_CREATED)
