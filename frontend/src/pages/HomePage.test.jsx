@@ -25,6 +25,25 @@ describe("HomePage", () => {
     expect(links[0]).toHaveAttribute("href", "/novels/1");
   });
 
+  it("TC-008-13 hero shows the SpiralNovel title and Start reading jumps to a list on the page", async () => {
+    mockApi({ ...GUEST, ...HOME });
+    renderPage("/");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "SpiralNovel" })).toBeInTheDocument();
+    // No recommendations in this data, so it goes to Recently updated.
+    expect(screen.getByRole("link", { name: "Start reading" })).toHaveAttribute("href", "#recently-updated");
+    expect(screen.queryByRole("link", { name: "Create novel" })).toBeNull();
+  });
+
+  it("TC-008-13 the site name in the header is a link to Home; writers also get Create novel in the hero", async () => {
+    mockApi({ ...signedIn({ active_role: "WRITER" }), ...HOME });
+    renderPage("/");
+
+    const site = screen.getByRole("navigation", { name: "Site" });
+    expect(within(site).getByRole("link", { name: "SpiralNovel" })).toHaveAttribute("href", "/");
+    expect(await screen.findByRole("link", { name: "Create novel" })).toHaveAttribute("href", "/novels/new");
+  });
+
   it("TC-003-08 guest sees no role switch, only Sign in", async () => {
     mockApi({ ...GUEST, ...HOME });
     renderPage("/");

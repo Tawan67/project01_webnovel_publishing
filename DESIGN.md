@@ -104,7 +104,7 @@
 ### 2.6 รูปภาพ
 * ปกนิยายและรูปในบทแสดงสีจริงทั้งสองธีม ห้ามใส่ filter / ลดความสว่าง (เป็นงานของ writer)
 * ปกมีขอบ `border border-line` เพื่อให้ขอบปกสีเข้มไม่จมหายในพื้น Abyss
-* `placeholder-cover.webp` (req_011) ตอนนี้ยังเป็นภาพสีอ่อนของเดิม จะทำใหม่ใน PR งานภาพแบรนด์ (Hero, โลโก้, favicon, ไอคอน) · เป็นไฟล์เดียวใช้ทั้งสองธีม จึงต้องเป็นโทนกลางที่ดูดีทั้งบนพื้นขาวและพื้นน้ำเงินดำ (ทำใหม่ตามแบรนด์ SPIRAL ได้)
+* `placeholder-cover.webp` (req_011): พื้นน้ำเงินเข้มไล่สี + เรือง cyan จางๆ + logo mark จาง 45% กลางภาพ, 600×900 (2:3), 7.6 KB · ไฟล์เดียวใช้ทั้งสองธีม (บน Dawn ก็อ่านออกเพราะปกมีขอบ `border-line`)
 * Avatar จาก Google แสดงตามจริง; avatar ตัวอักษรใช้ `bg-brand-100 text-brand-700` (มีอยู่แล้วใน `UserAvatar.jsx`)
 
 ### 2.7 สีกราฟ (หน้าสถิติ req_019, Phase 5)
@@ -149,16 +149,24 @@
 
 ### 4.1 Logo / Brand Mark
 * **ต้องมีองค์ประกอบของการอ่าน** (ตัดสินใจ 2026-12-09): หนังสือ หรือแว่นตา หรือสิ่งอื่นที่สื่อถึงการอ่าน รวมเข้ากับเกลียว / สว่าน ให้เห็นทันทีว่าเป็นเว็บอ่านนิยาย
-* **แนวทางหลัก (แนะนำ):** **หนังสือกางออก** เป็นฐาน จากกลางหน้ากระดาษมีเกลียว (Vortex) หมุนขึ้นและบีบตัวพุ่งขึ้นในมุม 45° กลายเป็นหัวสว่าน (Drill Bit) — "เรื่องราวที่พาทะลวงออกจากหน้ากระดาษ"
-* **แนวทางสำรอง:** แว่นอ่านหนังสือที่เลนส์ข้างหนึ่งเป็นเกลียว ปลายเกลียวพุ่งออกเป็นหัวสว่าน; หรือที่คั่นหนังสือ (bookmark ribbon) ที่ปลายเป็นหัวสว่าน · เลือกแบบสุดท้ายตอนทำ PR งานภาพ โดยทำ 2–3 แบบให้ดูก่อน
+* **โลโก้ที่เลือก (2026-12-09): แบบ concept-3** — กรอบหนังสือกางออก (cyan), วังวนในหน้าหนังสือที่หมุนขึ้นเป็นหัวสว่านสีทองพุ่งขึ้นขวาบน
+  * เป็น **ภาพ raster (PNG โปร่งใส)** ไม่ใช่ SVG: สีของโลโก้ไม่เปลี่ยนตามธีม (cyan + ทองอ่านออกทั้งบน Abyss และ Dawn)
+  * ต้นฉบับ 2048 px อยู่นอก git (`/logo/` ถูก ignore); ไฟล์ที่ใช้บนเว็บสร้างจากต้นฉบับ (ตัดขอบว่าง, ทำเป็นสี่เหลี่ยมจัตุรัส, ย่อด้วย Pillow) อยู่ใน `frontend/public/brand/`:
+
+    | ไฟล์ | ใช้ที่ | ขนาด |
+    |---|---|---|
+    | `logo-64.webp` | header (แสดง 32 px) | 4 KB |
+    | `logo-384.webp` | Hero หน้า Home (แสดง 128–160 px) | 32 KB |
+    | `favicon-32.png` / `favicon-16.png` | แท็บเบราว์เซอร์ (พื้นโปร่งใส) | 3 / 1 KB |
+    | `apple-touch-icon.png` | หน้าจอโฮม iOS (180 px บนพื้น `surface` เพราะ iOS ไม่รองรับพื้นโปร่งใส) | 21 KB |
+  * จะทำขนาดใหม่ให้สร้างจากต้นฉบับเสมอ (ไม่ย่อจากไฟล์ที่ย่อแล้ว)
 * **รูปแบบ:**
   * **Logo mark** (สัญลักษณ์อย่างเดียว) — favicon, avatar ของเว็บ, ที่แคบ
   * **Wordmark** "SpiralNovel" ด้วย `--font-display` (Prompt 700): "Spiral" สี `brand-600`, "Novel" สี `fg` (หรือทั้งคำ `brand-700` ในที่ที่มีสีเดียว)
   * **Lockup** = mark + wordmark เรียงแนวนอน ใช้ใน header (สูงประมาณ 28–32px บนมือถือ)
-* **SVG:** เส้น geometric คมผสมโค้งเกลียว ไล่สี `accent-500` (ฐาน) → `brand-600` (ปลาย) ใช้ค่าของธีมนั้นๆ; ต้องอ่านออกที่ขนาด 16px (ลดรายละเอียดของหนังสือ / แว่นเหลือเส้นหลัก)
-* **Favicon / App icon:** logo mark แบบเรียบ (หนังสือ + เกลียวพุ่งขึ้นขวาบน) → แทน `frontend/public/favicon.svg` (ตอนนี้ยังเป็นโลโก้ Vite) favicon เป็นไฟล์เดียว จึงต้องอ่านออกทั้งบนแท็บสว่างและมืด
-* **ใน header:** โลโก้เป็นลิงก์ไปหน้า Home มีชื่อที่อ่านได้ (`aria-label="SpiralNovel"` หรือข้อความ wordmark จริง)
-* SVG ต้องไม่มี `style="…"` หรือ `<style>` (CSP); ใช้ attribute `fill` / `stop-color` ได้
+* **ใน header** (`Layout.jsx`): logo mark 32 px + wordmark เป็นข้อความจริง (ไม่ใช่รูป) ลิงก์ไปหน้า Home; รูปมี `alt=""` ชื่อที่อ่านได้มาจากข้อความ "SpiralNovel"
+* **Hero** (`HomePage.jsx`): logo mark 128 px (มือถือ) / 160 px, `<h1>` "SpiralNovel"
+* ไอคอนอื่นที่เป็น SVG (§4.2) ต้องไม่มี `style="…"` หรือ `<style>` (CSP); ใช้ attribute `fill` / `stroke` ได้
 
 ### 4.2 UI Icons
 * สไตล์ **Sharp / Geometric Outline**, stroke `1.75`–`2px`, `stroke="currentColor"` เพื่อรับสีจาก token
@@ -184,7 +192,7 @@
 * **primary:** `bg-brand-600 text-on-brand hover:bg-brand-700` → Abyss = ปุ่มทองตัวอักษรดำ, Dawn = ปุ่มทองเข้มตัวอักษรขาว
 * **secondary / danger:** ใช้ class เดิม สีเปลี่ยนตามธีมผ่าน token
 * **disabled:** primary = `bg-disabled`, secondary = `text-disabled`, `cursor-not-allowed`
-* **เอฟเฟกต์แสงวิ่ง 45°** บนปุ่ม primary: ใช้ `motion-safe:` และเป็นแค่การตกแต่ง
+* **เอฟเฟกต์แสงวิ่ง** บนปุ่ม primary (ทำแล้วใน `buttonClasses.js`): `::after` gradient โปร่งใส → `sheen/35` → โปร่งใส วิ่งผ่านครั้งเดียวตอน hover / keyboard focus (`animate-shine`), ใต้ `motion-safe:`, ไม่เล่นบนปุ่มที่ disabled; เป็นแค่การตกแต่ง
 
 ### 5.3 Novel card (`NovelCard.jsx`)
 * ปก `w-20 aspect-[2/3] rounded-lg border border-line` (ใช้ `placeholder-cover.webp` เมื่อไม่มีปก ตาม req_011)
@@ -248,11 +256,12 @@
 
 ## 6. Motion & Micro-interactions
 * **Easing:** `--ease-drill: cubic-bezier(0.22, 1, 0.36, 1)` ใน `@theme` → class `ease-drill`
-* **Duration:** 150–250ms สำหรับ hover / state, ไม่เกิน 300ms สำหรับการเปลี่ยนหน้า
+* **Duration:** 150–250ms สำหรับ hover / state, ไม่เกิน 300ms สำหรับการเปลี่ยนหน้า; แสงวิ่งบนปุ่ม (ตกแต่ง, ไม่หน่วงการกด) 600ms
 * **ทุก animation ที่มีการเคลื่อนที่ต้องอยู่ใต้ `motion-safe:`** (เคารพ `prefers-reduced-motion`) ส่วนการเปลี่ยนสีอย่างเดียวใช้ได้เสมอ
 * `@keyframes` ประกาศใน `src/index.css` ผ่าน `--animate-*` ใน `@theme` (ห้ามมี `<style>` หรือ inline style)
-* **Button shine:** แสงวิ่งเฉียง 45° บนปุ่ม primary เมื่อ hover/focus
-* **Page transition:** fade + เลื่อนเฉียงเล็กน้อย (≤ 8px) เฉพาะ `motion-safe:`
+* **Button shine:** `--animate-shine` (600ms) บนปุ่ม primary เมื่อ hover/focus (§5.2)
+* **Page transition:** `--animate-page-in` (200ms): fade + เลื่อนเฉียง 4–6px ทุกครั้งที่ path เปลี่ยน (รวมจากตอนหนึ่งไปอีกตอน) ใน `Layout.jsx`, เฉพาะ `motion-safe:`
+* **Next (หัวสว่าน):** `DrillArrowIcon` เลื่อนไปข้างหน้า 2px ตอน hover และ 4px ตอนกด (150ms) ผ่าน `group-hover:` / `group-active:`
 * การเปลี่ยนธีมไม่มี transition (เปลี่ยนทันที)
 
 ---
@@ -343,6 +352,6 @@
 | Bookmark / Library (แยกจาก Like) | req ใหม่ + model |
 
 ## 9. เรื่องที่ต้องตัดสินใจ
-1. ~~ชื่อเว็บ~~ — **ตัดสินแล้ว (2026-12-09): "SpiralNovel"** และโลโก้ต้องมีองค์ประกอบของการอ่าน (§1, §4.1) · ในโค้ดเปลี่ยน "Web Novel" ใน `Layout.jsx`, `HomePage.jsx`, `index.html` พร้อม PR งานภาพของแบรนด์
+1. ~~ชื่อเว็บ~~ — **ตัดสินแล้ว (2026-12-09): "SpiralNovel"**, โลโก้แบบ concept-3 (§1, §4.1) · ใช้ในเว็บแล้ว (header, Hero, `<title>`, favicon)
 2. **ภาษา UI:** ตอนนี้ UI เป็นภาษาอังกฤษ ส่วนข้อความ CTA ภาษาไทย ("อ่านเลย", "เริ่มเขียนนิยาย", "ทะลวงสู่เรื่องราวบทใหม่") จะใช้ได้เมื่อเลือกให้ UI เป็นภาษาไทย — *ยังไม่ตัดสิน*
 3. ~~ธีมก่อน Phase 5~~ — **ตัดสินแล้ว (2026-12-09): ใช้ Abyss เป็นธีมเดียวไปก่อน** แล้วเพิ่ม Dawn และการตาม system theme ใน Phase 5 (§1, §7.1)

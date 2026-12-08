@@ -14,6 +14,7 @@ import { useAuth } from "../hooks/useAuth.js";
 import { useReaderHeader } from "../hooks/useReaderHeader.js";
 import { deleteChapter, getChapter } from "../services/chapters.js";
 import { formatDate } from "../utils/formatDate.js";
+import DrillArrowIcon from "../components/icons/DrillArrowIcon.jsx";
 
 /** Previous / next links at the end of the chapter, before the comments. */
 function ChapterNav({ chapter, where }) {
@@ -25,8 +26,8 @@ function ChapterNav({ chapter, where }) {
         </Link>
       ) : <span />}
       {chapter.next ? (
-        <Link to={`/chapters/${chapter.next.id}`} rel="next" className={buttonClasses("secondary")}>
-          Next chapter →
+        <Link to={`/chapters/${chapter.next.id}`} rel="next" className={`group ${buttonClasses("secondary")}`}>
+          Next chapter <DrillArrowIcon />
         </Link>
       ) : <span />}
     </nav>
@@ -36,16 +37,17 @@ function ChapterNav({ chapter, where }) {
 const toolbarItem = `${buttonClasses("secondary", "compact")} flex-1`;
 
 /** One toolbar link; disabled (not a link) when there is no such chapter. Short text on small screens. */
-function ToolbarLink({ to, rel, label, short, long }) {
+function ToolbarLink({ to, rel, label, short, long, icon }) {
   const text = (
     <>
       <span aria-hidden="true" className="sm:hidden">{short}</span>
       <span aria-hidden="true" className="hidden sm:inline">{long}</span>
+      {icon}
     </>
   );
   // No such chapter: a greyed-out placeholder that keeps the toolbar layout; hidden from screen readers.
   if (!to) return <span aria-hidden="true" className={`${toolbarItem} cursor-not-allowed opacity-40`}>{text}</span>;
-  return <Link to={to} rel={rel} aria-label={label} className={toolbarItem}>{text}</Link>;
+  return <Link to={to} rel={rel} aria-label={label} className={`group ${toolbarItem}`}>{text}</Link>;
 }
 
 /** Sticky reader toolbar (req_006): Previous · Contents · Next. Novel info is in the site header. */
@@ -56,7 +58,7 @@ function ReaderToolbar({ chapter, onContents }) {
         short="← Prev" long="← Previous" />
       <button type="button" onClick={onContents} className={toolbarItem} aria-haspopup="dialog">Contents</button>
       <ToolbarLink to={chapter.next && `/chapters/${chapter.next.id}`} rel="next" label="Next chapter"
-        short="Next →" long="Next →" />
+        short="Next" long="Next" icon={<DrillArrowIcon />} />
     </StickyActions>
   );
 }

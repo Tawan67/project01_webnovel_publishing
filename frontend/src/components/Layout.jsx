@@ -19,7 +19,10 @@ export default function Layout() {
       <header
         className={`border-b border-line bg-surface ${reading ? "sticky top-0 z-20 transition-transform duration-200 focus-within:translate-y-0" : ""} ${hidden ? "-translate-y-full" : ""}`}>
         <nav aria-label="Site" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link to="/" className={`font-display text-lg font-bold text-brand-700 ${FOCUS_RING} rounded-sm`}>Web Novel</Link>
+          <Link to="/" className={`flex items-center gap-2 font-display text-lg font-bold ${FOCUS_RING} rounded-sm`}>
+            <img src="/brand/logo-64.webp" alt="" width="32" height="32" className="size-8 flex-none" />
+            <span><span className="text-brand-600">Spiral</span><span className="text-fg">Novel</span></span>
+          </Link>
           {reading && (
             <Link to={`/novels/${readerNovelId}`} aria-label="Novel info" className={buttonClasses("secondary", "compact")}>
               <span aria-hidden="true">ℹ Info</span>
@@ -50,7 +53,10 @@ export default function Layout() {
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <Outlet context={{ setReaderNovelId }} />
+        {/* Each new page fades in (DESIGN.md §6); keyed by path so it also plays between two chapters. */}
+        <div key={location.pathname} className="motion-safe:animate-page-in">
+          <Outlet context={{ setReaderNovelId }} />
+        </div>
       </main>
     </div>
   );
