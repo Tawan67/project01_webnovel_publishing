@@ -133,6 +133,7 @@ class Like {
 class Comment {
   +int id
   +str body
+  +bool is_edited
   +bool is_deleted
   +datetime created_at
   +datetime updated_at
@@ -378,12 +379,13 @@ StatsService ..> User : uses
 - **User.active_role** is READER or WRITER (switchable from Home). Admin is a separate flag `is_admin`, so it cannot be switched on by the user.
 - **SocialAccount** comes from django-allauth (Google provider); no password field. allauth also adds `EmailAddress`, `SocialApp` and `SocialToken` tables (unused: the Google app is configured from env, tokens are not stored).
 - **Like** is unique per (user, novel).
-- **Comment** is soft-deleted (`is_deleted`) so admins can still review reported comments.
+- **Comment** is plain text (max 2000 characters), soft-deleted (`is_deleted`) so admins can still review reported comments; `is_edited` is set by `edit()` (req_018). Comments and likes are deleted with their user, chapter or novel (CASCADE).
 - **Novel visibility:** hidden when `state != ACTIVE`, when the owner has an active SITE ban, or when the viewer has an active NOVEL ban for it.
 - **Ban.expires_at = null** means permanent. `SchedulerService.expire_bans()` lifts expired bans and removes the BlockedEmail.
 - **Tag cooldown:** `Novel.tags_changed_at` + 7 days = `next_tag_change_at()`. Tags chosen when the novel is created do not start the cooldown. Only admins create or delete `Tag`.
 - **Search:** `Novel.title_tokens` is filled by PyThaiNLP when the novel is saved.
-- **ChapterRead:** at most one row per viewer per chapter per 24 h. A viewer is `User`, or `anonymous_id` (cookie) for guests. `Novel.total_reads` and `total_likes` are cached counters.
+- **ChapterRead:** at most one row per viewer per chapter per 24 h, only for PUBLISHED chapters. A viewer is `User` (then `anonymous_id` is empty), or `anonymous_id` (the `anon_id` cookie) for guests. `Novel.total_reads` and `total_likes` are cached counters, changed in the same transaction as the ChapterRead / Like row.
+- **SiteVisit:** `visit_date` is the day in UTC+7; `user` is filled when the visitor is signed in. ChapterRead / SiteVisit keep their rows when the user is deleted (`user` SET_NULL).
 - **RecommendationEntry** is a snapshot rebuilt every hour: 5 MOST_LIKED, then 5 MOST_READ excluding those, over a rolling 30-day window.
 - **UploadBatch (Mode 2):** fields `novel`, `created_by`, `status`, `sort_mode`, `schedule_mode`, `created_at` (Phase 2); `base_publish_at`, `interval_value`, `interval_unit` come with scheduling (Phase 5). `Chapter.batch` (SET_NULL), `file_name`, `upload_order` and `reviewed` are filled only for Mode 2 chapters. Chapters get positions when uploaded; reordering swaps positions within the batch. Cancelling deletes the batch's drafts and sets `CANCELLED`. Chapters stay DRAFT until `confirm()`. FIXED_INTERVAL allows max 7 chapters, one unit only, interval 1 to 2 days / 48 h / 2880 min. The +3-day limit applies to `base_publish_at` only.
 - **Chapter (Mode 1)** uses `publish_at` directly without an UploadBatch.

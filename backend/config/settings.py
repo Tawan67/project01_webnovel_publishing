@@ -79,6 +79,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "allauth.account.middleware.AccountMiddleware",
+    "stats.visitors.AnonymousIdMiddleware",  # sets the anon_id cookie for read / visit counting
 ]
 
 ROOT_URLCONF = 'config.urls'

@@ -1,6 +1,7 @@
 """Interface other apps use to read chapters (req_014: no reaching into internals)."""
 
 from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
 
 from novels.models import ModerationState
 
@@ -48,3 +49,14 @@ def draft_and_scheduled_counts(novel_ids):
         )
     )
     return {row["novel_id"]: (row["drafts"], row["scheduled"]) for row in rows}
+
+
+def readable_chapter_or_404(pk):
+    """A chapter readers can open: published, not hidden, in a visible novel. Otherwise 404."""
+    return get_object_or_404(
+        Chapter.objects.select_related("novel"),
+        pk=pk,
+        status=ChapterStatus.PUBLISHED,
+        state=ModerationState.ACTIVE,
+        novel__state=ModerationState.ACTIVE,
+    )

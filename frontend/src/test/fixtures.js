@@ -16,3 +16,9 @@ export const chapterDetail = (fields = {}) => ({
   published_at: "2026-12-07T13:00:00Z", previous: { id: 300, title: "Chapter 1" }, next: { id: 302, title: "Chapter 3" },
   is_owner: false, ...fields,
 });
+
+export const comment = (fields = {}) => ({
+  id: 77, chapter_id: 301, user: { id: 9, display_name: "Ploy", avatar_url: "" }, body: "Great chapter!",
+  is_edited: false, is_deleted: false, created_at: "2026-12-07T12:00:00Z", updated_at: "2026-12-07T12:00:00Z",
+  can_edit: false, can_delete: false, ...fields,
+});

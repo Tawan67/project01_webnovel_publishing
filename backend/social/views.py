@@ -1,0 +1,85 @@
+from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
+from rest_framework import generics, status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from api.exceptions import NotOwner
+from api.security import log_security_event
+from chapters.services import readable_chapter_or_404
+from novels.models import Novel
+from novels.services import add_to_counter, visible_novels
+
+from .models import Comment, Like
+from .serializers import CommentCreateSerializer, CommentSerializer
+
+
+class NovelLikeView(APIView):
+    """PUT (like) / DELETE (unlike) /novels/{id}/like/ — idempotent (req_012)."""
+
+    http_method_names = ["put", "delete", "options"]
+
+    def _novel(self, pk):
+        return get_object_or_404(visible_novels(), pk=pk)
+
+    def _result(self, novel, is_liked):
+        total = Novel.objects.values_list("total_likes", flat=True).get(pk=novel.pk)
+        return Response({"is_liked": is_liked, "total_likes": total})
+
+    def put(self, request, pk):
+        novel = self._novel(pk)
+        try:
+            with transaction.atomic():
+                _, created = Like.objects.get_or_create(user=request.user, novel=novel)
+                if created:
+                    add_to_counter(novel.pk, "total_likes", 1)
+        except IntegrityError:  # a parallel request from the same user already created it
+            pass
+        return self._result(novel, True)
+
+    def delete(self, request, pk):
+        novel = self._novel(pk)
+        with transaction.atomic():
+            deleted, _ = Like.objects.filter(user=request.user, novel=novel).delete()
+            if deleted:
+                add_to_counter(novel.pk, "total_likes", -deleted)
+        return self._result(novel, False)
+
+
+class ChapterCommentListView(generics.ListCreateAPIView):
+    """GET (public, oldest first, paginated) / POST (user) /chapters/{id}/comments/ (req_012)."""
+
+    serializer_class = CommentSerializer
+
+    def get_permissions(self):
+        return [AllowAny()] if self.request.method == "GET" else [IsAuthenticated()]
+
+    def get_queryset(self):
+        chapter = readable_chapter_or_404(self.kwargs["pk"])
+        return Comment.objects.filter(chapter=chapter).select_related("user").order_by("created_at", "id")
+
+    def create(self, request, pk):
+        chapter = readable_chapter_or_404(pk)
+        serializer = CommentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = Comment.objects.create(chapter=chapter, user=request.user, body=serializer.validated_data["body"])
+        data = CommentSerializer(comment, context={"request": request}).data
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
+class CommentDetailView(APIView):
+    """DELETE /comments/{id}/ — soft delete by the author or an admin (req_018; editing arrives in Phase 4)."""
+
+    http_method_names = ["delete", "options"]
+
+    def delete(self, request, pk):
+        comment = get_object_or_404(Comment, pk=pk)
+        is_author = comment.user_id == request.user.id
+        if not (is_author or request.user.is_admin):
+            raise NotOwner()
+        if not comment.is_deleted:
+            comment.soft_delete()
+            if not is_author:
+                log_security_event("comment_deleted_by_admin", request, comment_id=comment.pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)

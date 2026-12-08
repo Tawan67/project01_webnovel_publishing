@@ -10,6 +10,7 @@ from chapters.models import Chapter, ChapterStatus, UploadBatch
 from chapters.tests.factories import create_chapter
 from novels.models import ModerationState, Novel
 from novels.tests.factories import create_novel, novel_payload
+from social.models import Comment
 
 WRITE_METHODS = ["post", "put", "patch", "delete"]
 
@@ -34,7 +35,16 @@ ACCESS_MATRIX = [
     ("api/v1/batches/<int:batch_id>/", "delete", True, True),
     ("api/v1/batches/<int:batch_id>/chapters/<int:chapter_id>/", "patch", True, True),
     ("api/v1/batches/<int:batch_id>/confirm/", "post", True, True),
+    ("api/v1/novels/<int:pk>/like/", "put", False, False),
+    ("api/v1/novels/<int:pk>/like/", "delete", False, False),
+    ("api/v1/chapters/<int:pk>/comments/", "post", False, False),
+    ("api/v1/comments/<int:pk>/", "delete", False, True),  # owner = comment author (or an admin)
 ]
+
+# Write endpoints open to guests on purpose: (route, method) → reason. Keep this list short.
+PUBLIC_WRITES = {
+    ("api/v1/stats/visit/", "post"): "counts guest visits too (req_019); stores only the anon_id cookie; throttled",
+}
 
 
 def _routes(patterns, prefix=""):
@@ -65,20 +75,26 @@ class AccessControlMatrixTests(TestCase):
         self.chapter = create_chapter(self.novel, 1)
         self.batch = UploadBatch.objects.create(novel=self.novel, created_by=self.owner)
         self.batch_chapter = create_chapter(self.novel, 2, status=ChapterStatus.DRAFT, batch=self.batch)
+        self.comment = Comment.objects.create(chapter=self.chapter, user=self.owner, body="Hello")
 
     def _url(self, route):
-        pk = self.chapter.pk if route.startswith("api/v1/chapters/") else self.novel.pk
+        if route.startswith("api/v1/comments/"):
+            pk = self.comment.pk
+        elif route.startswith("api/v1/chapters/"):
+            pk = self.chapter.pk
+        else:
+            pk = self.novel.pk
         return "/" + (route.replace("<int:pk>", str(pk)).replace("<int:novel_id>", str(self.novel.pk))
                       .replace("<int:batch_id>", str(self.batch.pk))
                       .replace("<int:chapter_id>", str(self.batch_chapter.pk)))
 
     def _body(self, route, method):
         # One body that is valid for every write endpoint, so only the permission decides the result.
-        return {**novel_payload(), "role": "WRITER", "content_html": "<p>x</p>"}
+        return {**novel_payload(), "role": "WRITER", "content_html": "<p>x</p>", "body": "x"}
 
     def test_tc_028_01_matrix_covers_every_write_route(self):
         """TC-028-01: every write route in the URL config is listed in ACCESS_MATRIX."""
-        listed = {(route, method) for route, method, *_ in ACCESS_MATRIX}
+        listed = {(route, method) for route, method, *_ in ACCESS_MATRIX} | set(PUBLIC_WRITES)
 
         self.assertEqual(discovered_write_routes() - listed, set(), "add the new write route to ACCESS_MATRIX")
         self.assertEqual(listed - discovered_write_routes(), set(), "ACCESS_MATRIX lists a route that is gone")

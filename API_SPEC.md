@@ -19,7 +19,7 @@ Based on PRD v0.9 and `DB_DIAGRAM.md`. This is the contract between frontend and
 ### Authentication
 - Session cookie set by django-allauth after Google sign-in. No tokens, no passwords.
 - Requests that change data (`POST`, `PUT`, `PATCH`, `DELETE`) must send header **`X-CSRFToken`** with the value of the `csrftoken` cookie (get it from `GET /auth/csrf/`).
-- Guests get an `anon_id` cookie (set by the backend) used for read / visit counting.
+- Visitors get an `anon_id` cookie (set by the backend) used for read / visit counting: 32 random hex characters, HttpOnly, SameSite=Lax, kept 1 year. It is set the first time a chapter is opened or `POST /stats/visit/` is called; a malformed value is replaced.
 
 ### Time
 - Every datetime in responses is **UTC, ISO 8601** with `Z`: `"2026-12-07T13:00:00Z"`. The frontend displays it in UTC+7.
@@ -151,7 +151,7 @@ NovelCard fields, plus:
 }
 ```
 - `original_title`, `original_language`, `translator` are `null` when `type = ORIGINAL`.
-- `is_liked` is `null` for guests (always `false` for signed-in users until likes arrive in Phase 3).
+- `is_liked` is `null` for guests, `true` / `false` for the signed-in user.
 - `tags_changed_at` / `next_tag_change_at` are returned only when `is_owner = true` (otherwise `null`).
 
 ### ChapterListItem
@@ -552,19 +552,19 @@ No body. Idempotent.
 ```json
 { "is_liked": true, "total_likes": 843 }
 ```
-→ **200** · **401** `NOT_AUTHENTICATED` (frontend → `/auth/google/login/?next=/novels/{id}`) · **403** `NOVEL_BANNED_FOR_USER`
+→ **200** · **401** `NOT_AUTHENTICATED` (frontend → `/signin?next=/novels/{id}` → Google sign-in) · **403** `NOVEL_BANNED_FOR_USER` · **404** (novel banned / deleted)
 
 ### GET `/me/likes/`
 → **200** paginated `NovelCard`, most recently updated first
 
 ### GET `/chapters/{id}/comments/`
-→ **200** paginated `Comment`, oldest first
+→ **200** paginated `Comment`, oldest first (deleted comments stay in the list with `body = null`) · **404** (chapter not published, banned or deleted)
 
 ### POST `/chapters/{id}/comments/`
 ```json
 { "body": "Great chapter!" }
 ```
-`body`: 1–2000 characters. → **201** `Comment` · **401** · **403** `NOVEL_BANNED_FOR_USER`
+`body`: plain text, 1–2000 characters after trimming spaces (HTML is kept as text, never rendered). → **201** `Comment` · **400** `VALIDATION_ERROR` · **401** · **403** `NOVEL_BANNED_FOR_USER` · **404** (as for GET)
 
 ### PATCH `/comments/{id}/`
 ```json
@@ -573,7 +573,7 @@ No body. Idempotent.
 → **200** `Comment` (`is_edited = true`) · **403** `NOT_OWNER`
 
 ### DELETE `/comments/{id}/`
-→ **204** (soft delete)
+→ **204** (soft delete; deleting again also → 204) · **403** `NOT_OWNER` (neither the author nor an admin) · **404**
 
 ---
 

@@ -34,13 +34,13 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 009 | Edit & delete own novels and chapters | 1 |
 | 010 | Images inside chapters | 2 |
 | 011 | Novel cover image | 2 |
-| 012 | Like & comment | 3 |
+| 012 | Like & comment | 3 (TC-012-07 with bans, Phase 3 PR 2) |
 | 013 | Admin moderation & bans | 3 |
 | 014 | Extensibility (API-first, versioned, modular) | 1 |
 | 015 | Search | 4 |
 | 016 | Writer info page | 4 |
 | 017 | Additional pages | 1–5 |
-| 018 | Edit & delete comments | 4 |
+| 018 | Edit & delete comments | 4 (delete — TC-018-02 DELETE, 03, 04: 3) |
 | 019 | Admin statistics | 3 (recording) / 5 |
 | 020 | Tags & tag filter | 3 (admin list) / 4 |
 | 021 | Liked novels list | 4 |
@@ -171,6 +171,8 @@ Google is always mocked in tests — never call real Google.
 | TC-008-08 | U | Banned / deleted novels; 18+ novel for user without age confirmation | Excluded |
 | TC-008-09 | U | New likes after `recompute()` | `/home/` unchanged until the next `recompute()` |
 | TC-008-10 | A | Open the same chapter 5 times within 24 h (same user / same `anon_id`) | 1 read recorded; a 6th open after 24 h → 2 reads |
+| TC-008-11 | A | Guest without an `anon_id` cookie opens a chapter | Response sets `anon_id` (HttpOnly, SameSite=Lax); a forged / malformed `anon_id` is replaced, not stored |
+| TC-008-12 | A | Reads recorded | `Novel.total_reads` +1 per recorded read; owner opening an unpublished chapter records nothing |
 
 ## req_009 — Writer: edit & delete own novels and chapters
 
@@ -217,6 +219,10 @@ Google is always mocked in tests — never call real Google.
 | TC-012-06 | A | `GET /chapters/{id}/comments/` | Paginated, oldest first |
 | TC-012-07 | A | User with a per-novel ban likes / comments on that novel | 403 `NOVEL_BANNED_FOR_USER` |
 | TC-012-08 | E | Guest on `/novels/12` clicks Like → (mock) Google sign-in | Lands back on `/novels/12`, signed in |
+| TC-012-09 | A | Like a banned / deleted novel; comment on / list comments of an unpublished, banned or deleted chapter | 404 |
+| TC-012-10 | A | `NovelDetail.is_liked` | `null` for guests; `true` / `false` for the signed-in user |
+| TC-012-11 | U | Like button and comment section | Guest sees “Sign in to like / comment” links with `next` = current page; signed-in user toggles the like and posts a comment; comment body shown as plain text (HTML not rendered) |
+| TC-012-12 | E | Reader likes a novel, comments on a chapter, deletes the comment | Like count +1; comment shown, then “Comment deleted” |
 
 ## req_013 — Admin: moderation, per-novel & site-wide bans
 
