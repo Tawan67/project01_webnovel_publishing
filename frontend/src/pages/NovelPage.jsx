@@ -7,6 +7,7 @@ import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import Panel from "../components/Panel.jsx";
 import RestoreList from "../components/RestoreList.jsx";
+import TagChip from "../components/TagChip.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { restoreChapter } from "../services/chapters.js";
@@ -66,7 +67,7 @@ export default function NovelPage() {
           {novel.tags.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="Tags">
               {novel.tags.map((tag) => (
-                <li key={tag.id} className="rounded-full bg-brand-50 px-3 py-0.5 text-sm text-brand-700">{tag.name}</li>
+                <li key={tag.id}><TagChip tag={tag} /></li>
               ))}
             </ul>
           )}

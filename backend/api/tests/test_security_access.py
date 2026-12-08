@@ -28,6 +28,7 @@ ACCESS_MATRIX = [
     ("api/v1/novels/<int:pk>/cover/", "put", True, True),
     ("api/v1/novels/<int:pk>/cover/", "delete", True, True),
     ("api/v1/novels/<int:pk>/restore/", "post", True, True),
+    ("api/v1/novels/<int:pk>/tags/", "put", True, True),
     ("api/v1/chapters/preview/", "post", True, False),
     ("api/v1/novels/<int:novel_id>/chapters/", "post", True, True),
     ("api/v1/chapters/<int:pk>/", "patch", True, True),
@@ -111,7 +112,7 @@ class AccessControlMatrixTests(TestCase):
 
     def _body(self, route, method):
         # One body that is valid for every write endpoint, so only the permission decides the result.
-        return {**novel_payload(), "role": "WRITER", "content_html": "<p>x</p>", "body": "x"}
+        return {**novel_payload(), "role": "WRITER", "content_html": "<p>x</p>", "body": "x", "tag_ids": []}
 
     def test_tc_028_01_matrix_covers_every_write_route(self):
         """TC-028-01: every write route in the URL config is listed in ACCESS_MATRIX."""

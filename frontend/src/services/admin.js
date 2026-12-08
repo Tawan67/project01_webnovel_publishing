@@ -12,7 +12,6 @@ export const getBans = (params = {}) => apiFetch(`/admin/bans/${query(params)}`)
 export const createBan = (body) => apiFetch("/admin/bans/", { method: "POST", body });
 export const liftBan = (id) => apiFetch(`/admin/bans/${id}/lift/`, { method: "POST" });
 
-export const getTags = () => apiFetch("/tags/");
 export const createTag = (name) => apiFetch("/admin/tags/", { method: "POST", body: { name } });
 export const deleteTag = (id) => apiFetch(`/admin/tags/${id}/`, { method: "DELETE" });
 

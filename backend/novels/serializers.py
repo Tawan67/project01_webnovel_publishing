@@ -9,7 +9,7 @@ from accounts.serializers import UserPublicSerializer
 from chapters.services import published_chapters
 from social.services import is_liked
 
-from .models import RESTORE_WINDOW, Novel, NovelType, RelatedLink, Tag
+from .models import RESTORE_WINDOW, Novel, NovelStatus, NovelType, RelatedLink, Tag
 
 TRANSLATED_ONLY_FIELDS = ["original_title", "original_language", "translator"]
 SYNOPSIS_MAX_LENGTH = 5000
@@ -207,3 +207,25 @@ class NovelDetailSerializer(serializers.ModelSerializer):
             novel.related_links.all().delete()
             RelatedLink.objects.bulk_create(RelatedLink(novel=novel, **link) for link in links)
         return novel
+
+
+class NovelTagsSerializer(serializers.Serializer):
+    """PUT /novels/{id}/tags/ (req_020): the full new set of tag ids, from the admin-managed list."""
+
+    tag_ids = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.all(), many=True, allow_empty=True)
+
+
+class NovelListQuerySerializer(serializers.Serializer):
+    """Query params of GET /novels/ (req_020). `q` / `sort=relevance` come with title search (req_015)."""
+
+    tags = serializers.CharField(required=False, allow_blank=True)
+    writer = serializers.IntegerField(required=False, min_value=1)
+    type = serializers.ChoiceField(choices=NovelType.choices, required=False)
+    status = serializers.ChoiceField(choices=NovelStatus.choices, required=False)
+    sort = serializers.ChoiceField(choices=["recent", "likes", "reads"], required=False, default="recent")
+
+    def validate_tags(self, value):
+        slugs = [s.strip() for s in value.split(",") if s.strip()]
+        if len(slugs) > 10:
+            raise serializers.ValidationError("At most 10 tags.")
+        return slugs

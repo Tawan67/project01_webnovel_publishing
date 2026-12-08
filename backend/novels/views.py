@@ -1,5 +1,7 @@
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser
@@ -8,8 +10,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.images import crop_to_ratio, open_image, to_webp
-from api.exceptions import NotOwner
+from api.exceptions import NotOwner, TagCooldown
 from api.permissions import IsAdmin, IsOwner, IsWriter
+from api.pagination import StandardPagination
 from chapters.services import draft_and_scheduled_counts
 from api.security import log_security_event
 
@@ -20,7 +23,10 @@ from . import services
 from .serializers import (
     DeletedNovelSerializer,
     MyNovelSerializer,
+    NovelCardSerializer,
     NovelDetailSerializer,
+    NovelListQuerySerializer,
+    NovelTagsSerializer,
     TagCreateSerializer,
     TagSerializer,
 )
@@ -34,11 +40,39 @@ def visible_novels():
     )
 
 
-class NovelCreateView(generics.CreateAPIView):
-    """POST /novels/ — Writer only (req_003)."""
+LIST_ORDER = {
+    "recent": (F("last_published_at").desc(nulls_last=True), "-created_at", "-id"),
+    "likes": ("-total_likes", "-id"),
+    "reads": ("-total_reads", "-id"),
+}
 
-    serializer_class = NovelDetailSerializer
-    permission_classes = [IsWriter]
+
+class NovelListCreateView(generics.ListCreateAPIView):
+    """GET /novels/ — public list with filters (req_020) · POST /novels/ — Writer only (req_003)."""
+
+    pagination_class = StandardPagination
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsWriter()]
+
+    def get_serializer_class(self):
+        return NovelCardSerializer if self.request.method == "GET" else NovelDetailSerializer
+
+    def get_queryset(self):
+        params = NovelListQuerySerializer(data=self.request.query_params)
+        params.is_valid(raise_exception=True)
+        filters = params.validated_data
+        novels = services.visible_novels().select_related("writer").prefetch_related("tags")
+        for slug in filters.get("tags", []):  # one join per tag: the novel must have all of them
+            novels = novels.filter(tags__slug=slug)
+        if "writer" in filters:
+            novels = novels.filter(writer_id=filters["writer"])
+        for field in ("type", "status"):
+            if field in filters:
+                novels = novels.filter(**{field: filters[field]})
+        return novels.order_by(*LIST_ORDER[filters["sort"]])
 
     def perform_create(self, serializer):
         serializer.save(writer=self.request.user)
@@ -129,6 +163,38 @@ class NovelCoverView(APIView):
             novel.cover = ""
             novel.save(update_fields=["cover", "updated_at"])
         return Response({"cover_url": novel.cover_url})
+
+
+class NovelTagsView(APIView):
+    """PUT /novels/{id}/tags/ — owner in Writer role; 7-day cooldown per novel (req_020)."""
+
+    permission_classes = [IsWriter, IsOwner]
+
+    def get_owner(self, novel):
+        return novel.writer
+
+    def put(self, request, pk):
+        novel = get_object_or_404(visible_novels(), pk=pk)
+        self.check_object_permissions(request, novel)
+        check_novel_access(request.user, novel)
+        serializer = NovelTagsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_tags = set(serializer.validated_data["tag_ids"])
+        if new_tags != set(novel.tags.all()):  # sending the same set again is not a change
+            next_at = novel.next_tag_change_at()
+            if next_at and timezone.now() < next_at:
+                raise TagCooldown(next_at)
+            with transaction.atomic():
+                novel.tags.set(new_tags)
+                novel.tags_changed_at = timezone.now()
+                novel.save(update_fields=["tags_changed_at", "updated_at"])
+        tags = TagSerializer(novel.tags.order_by("name"), many=True).data
+        detail = NovelDetailSerializer(novel, context={"request": request})
+        return Response({
+            "tags": tags,
+            "tags_changed_at": detail.get_tags_changed_at(novel),
+            "next_tag_change_at": detail.get_next_tag_change_at(novel),
+        })
 
 
 class MyNovelListView(generics.ListAPIView):

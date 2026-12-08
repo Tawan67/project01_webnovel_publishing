@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { formatDate } from "../utils/formatDate.js";
 import { linkClasses } from "./buttonClasses.js";
 import Panel from "./Panel.jsx";
+import TagChip from "./TagChip.jsx";
 
 const BADGE = "rounded-md border px-1.5 py-0.5 text-xs font-medium";
 const BADGE_STYLES = {
@@ -16,7 +17,7 @@ function Badge({ kind = "neutral", children }) {
 }
 
 /**
- * A novel in a list: cover, title link, author, type / status / 18+ badges and last update.
+ * A novel in a list: cover, title link, author, type / status / 18+ badges, tag links and last update.
  * `children` is added under it (e.g. the writer dashboard's draft counts and buttons).
  * Hover adds the "Drill" effect (DESIGN.md §5.3); it is decoration only.
  */
@@ -38,6 +39,11 @@ export default function NovelCard({ novel, headingLevel = 3, children }) {
           <Badge>{novel.type === "TRANSLATED" ? "Translated" : "Original"}</Badge>
           <Badge kind={completed ? "completed" : "neutral"}>{completed ? "Completed" : "Ongoing"}</Badge>
         </ul>
+        {novel.tags?.length > 0 && (
+          <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1.5">
+            {novel.tags.map((tag) => <li key={tag.id}><TagChip tag={tag} size="small" /></li>)}
+          </ul>
+        )}
         {novel.last_published_at && (
           <p className="mt-2 text-xs text-fg-subtle">Updated {formatDate(novel.last_published_at)}</p>
         )}

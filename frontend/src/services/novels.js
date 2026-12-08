@@ -1,6 +1,13 @@
 import { apiFetch } from "./api.js";
 
 export const getHome = () => apiFetch("/home/");
+// Novel list with filters (req_020): `params` = { tags: "romance,drama", type, status, sort, page }.
+export function listNovels(params = {}) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  return apiFetch(`/novels/${query ? `?${query}` : ""}`);
+}
+export const getTags = () => apiFetch("/tags/");
+export const setNovelTags = (id, tagIds) => apiFetch(`/novels/${id}/tags/`, { method: "PUT", body: { tag_ids: tagIds } });
 export const getNovel = (id) => apiFetch(`/novels/${id}/`);
 export const getNovelChapters = (id) => apiFetch(`/novels/${id}/chapters/`);
 export const createNovel = (data) => apiFetch("/novels/", { method: "POST", body: data });

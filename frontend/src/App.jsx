@@ -10,6 +10,7 @@ import HomePage from "./pages/HomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import NovelFormPage from "./pages/NovelFormPage.jsx";
 import NovelPage from "./pages/NovelPage.jsx";
+import NovelsPage from "./pages/NovelsPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import SignInPage from "./pages/SignInPage.jsx";
 
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="novels" element={<NovelsPage />} />
         <Route path="novels/new" element={<NovelFormPage />} />
         <Route path="novels/:novelId" element={<NovelPage />} />
         <Route path="novels/:novelId/edit" element={<NovelFormPage />} />
