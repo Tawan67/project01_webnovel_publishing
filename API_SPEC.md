@@ -65,6 +65,8 @@ Every error has the same shape:
 | 409 | `TAG_COOLDOWN` | Tag change within 7 days; `details.next_tag_change_at` |
 | 409 | `EMAIL_BLOCKED` | Sign-up with a blocklisted email |
 | 409 | `RESTORE_EXPIRED` | Restoring a deleted novel / chapter more than 72 h after deletion; `details.restore_until` |
+| 409 | `CHAPTER_NUMBER_TAKEN` | Chapter number already used in this novel (req_032); `details.number` |
+| 409 | `BATCH_IN_PREVIEW` | Reordering while a Mode 2 upload of the novel is in preview (req_032) |
 | 413 | `FILE_TOO_LARGE` | Image > 5 MB or > 40 megapixels, cover > 2 MB, chapter file (Mode 2) > 2 MB |
 | 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images; the file content is checked, not the name) or not a readable `.txt` (UTF-8) / `.docx` (chapters) |
 | 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user; also per user: posting comments 5/min, like / unlike 30/min); `details.retry_after` (seconds) and `Retry-After` header |
@@ -154,12 +156,14 @@ NovelCard fields, plus:
 - `original_title`, `original_language`, `translator` are `null` when `type = ORIGINAL`.
 - `is_liked` is `null` for guests, `true` / `false` for the signed-in user.
 - `tags_changed_at` / `next_tag_change_at` are returned only when `is_owner = true` (otherwise `null`).
+- `next_chapter_number` (req_032): the default number for the next new chapter (e.g. `"3"`); returned only when `is_owner = true` (otherwise `null`).
 
 ### ChapterListItem
 ```json
 {
   "id": 301,
   "position": 12,
+  "number": "12",
   "title": "Chapter 12 — The Exam",
   "status": "PUBLISHED",
   "publish_at": null,
@@ -173,6 +177,7 @@ NovelCard fields, plus:
   "id": 301,
   "novel": { "id": 12, "title": "Dark Magic Academy", "rating": "GENERAL" },
   "position": 12,
+  "number": "12",
   "title": "Chapter 12 — The Exam",
   "content_html": "<p>The hall was silent...</p><img src=\"/media/chapters/88.webp\" data-image-id=\"88\">",
   "status": "PUBLISHED",
@@ -183,6 +188,7 @@ NovelCard fields, plus:
   "is_owner": false
 }
 ```
+`position` = reading order (internal); `number` = the chapter number readers see (req_032), a decimal **string** without trailing zeros (`"12"`, `"1.1"`). Clients may send it as a JSON number or string.
 `content_html` is sanitized by the backend (only `p`, `br`, `strong`, `em`, `u`, `h2`, `h3`, `blockquote`, `hr`, `img` with images from this site).
 
 ### Comment
@@ -410,6 +416,7 @@ The writer's novels: `GET /novels/?writer=5`. → **200** · **404**
 |---|---|---|---|
 | POST | `/chapters/preview/` | Writer | 004 |
 | POST | `/novels/{id}/chapters/` | Owner | 004, 022, 023 |
+| PUT | `/novels/{id}/chapters/order/` | Owner | 032 |
 | GET | `/chapters/{id}/` | Public | 006 |
 | PATCH | `/chapters/{id}/` | Owner | 009, 022, 023 |
 | DELETE | `/chapters/{id}/` | Owner | 009 |
@@ -432,10 +439,23 @@ Mode 1 Confirm.
   "schedule": { "mode": "SCHEDULE", "day_offset": 0, "hour": 20, "minute": 0 }
 }
 ```
+`number` (optional, req_032): `0`–`99999.99`, at most 2 decimals; default = next run number (highest number in the novel, rounded down, + 1). Duplicate in the novel → **409** `CHAPTER_NUMBER_TAKEN`. `PATCH /chapters/{id}/` accepts `number` with the same rules.
 `schedule.mode`: `NOW` → PUBLISHED, `SCHEDULE` → SCHEDULED, `DRAFT` → DRAFT. New chapter gets the next `position` (positions are never reused, also after a delete). `schedule` is optional and defaults to `NOW`.
 > **Phase 1:** only `NOW` is accepted; `SCHEDULE` / `DRAFT` → 400 `VALIDATION_ERROR` (`details.schedule`) until req_022 / req_023 (Phase 5).
 - Limits: `title` ≤ 300, `content_html` ≤ 200 000 characters before sanitising; content that is empty after sanitising → 400 `VALIDATION_ERROR`.
 → **201** `ChapterDetail` · **400** `SCHEDULE_OUT_OF_RANGE` · **403** `NOT_OWNER`
+
+### PUT `/novels/{id}/chapters/order/` · Owner · req 032
+Save the reading order of all the novel's chapters (published, scheduled, drafts; not deleted). Either an explicit order:
+```json
+{ "chapter_ids": [300, 305, 301, 302] }
+```
+or sort by chapter number (ties keep their current order):
+```json
+{ "by": "NUMBER" }
+```
+`chapter_ids` must list every chapter of the novel exactly once. Chapters keep the same set of positions, reassigned in the new order. Numbers do not change.
+→ **200** `ChapterListItem[]` in the new order (owner view, like `?include=all`) · **400** `VALIDATION_ERROR` (missing / extra / unknown ids, or both / neither of `chapter_ids` and `by`) · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` · **404** · **409** `BATCH_IN_PREVIEW`
 
 ### GET `/chapters/{id}/`
 Returns the chapter and records one read (max once per viewer per chapter per 24 h).
@@ -457,7 +477,8 @@ All fields optional. `schedule` is only allowed while the chapter is DRAFT or SC
 → **204** (soft delete; restorable for 72 h, req_029)
 
 ### POST `/chapters/{id}/restore/` · Owner · req 029
-No body. → **200** `ChapterDetail` · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` / `NOVEL_BANNED_FOR_USER` · **404** (not deleted, deleted by an admin, or its novel is deleted / hidden) · **409** `RESTORE_EXPIRED` (`details.restore_until`)
+No body. If the chapter's number is now used by another chapter (req_032), it is restored as `number + 0.1`. If that is taken too, it tries `+ 0.2`, `+ 0.3` … and so on, and falls back to the next run number. The response then has `"renumbered_from": "<old number>"` (otherwise `null`) so the frontend can suggest editing it.
+→ **200** `ChapterDetail` · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` / `NOVEL_BANNED_FOR_USER` · **404** (not deleted, deleted by an admin, or its novel is deleted / hidden) · **409** `RESTORE_EXPIRED` (`details.restore_until`)
 
 ### POST `/images/`
 Upload an image for chapter content (before or while editing). `multipart/form-data`, field `file` (JPG/PNG/WebP, ≤ 5 MB, ≤ 40 megapixels). Stored re-encoded as WebP at its original size, without metadata (EXIF / GPS); `size_bytes` is the stored size.
@@ -492,6 +513,7 @@ The editor inserts the image as its own paragraph; it is sent as `<img src="{url
     {
       "id": 501,
       "position": 13,
+      "number": "13",
       "file_name": "Chapter 13.docx",
       "title": "Chapter 13",
       "content_html": "<p>...</p>",
@@ -523,14 +545,14 @@ Change order:
 { "sort_mode": "ALPHABETICAL" }
 { "sort_mode": "MANUAL", "chapter_ids": [503, 501, 502] }
 ```
-`ALPHABETICAL` = natural sort by file name (`Ch 2` before `Ch 10`, case-insensitive). `UPLOAD_ORDER` restores the original order. `MANUAL` needs `chapter_ids` = every chapter of the batch exactly once (otherwise 400). The batch's chapters swap positions; `chapters` is returned in the new order. → **200** Batch
+`ALPHABETICAL` = natural sort by file name (`Ch 2` before `Ch 10`, case-insensitive). `UPLOAD_ORDER` restores the original order. `MANUAL` needs `chapter_ids` = every chapter of the batch exactly once (otherwise 400). The batch's chapters swap positions and their numbers are run again in the new order (req_032); `chapters` is returned in the new order. → **200** Batch
 
 ### PATCH `/batches/{id}/chapters/{chapter_id}/`
 Edit one chapter in the preview, or mark it checked:
 ```json
-{ "title": "Chapter 13 — Rain", "content_html": "<p>...</p>", "reviewed": true }
+{ "title": "Chapter 13 — Rain", "content_html": "<p>...</p>", "reviewed": true, "number": "12.5" }
 ```
-All fields optional; same limits and sanitising as Mode 1. → **200** the chapter object
+All fields optional; same limits and sanitising as Mode 1; `number` as in Mode 1 (unique in the novel, **409** `CHAPTER_NUMBER_TAKEN`). → **200** the chapter object
 
 ### POST `/batches/{id}/confirm/`
 Publishes the batch. **Skip** in the UI calls this directly without reviewing the rest.

@@ -21,11 +21,11 @@ export default function AdminPage() {
     <RequireAdmin>
       <div className="space-y-6">
         <PageTitle size="lg">Admin</PageTitle>
-        <div role="tablist" aria-label="Admin sections" className="flex gap-1 border-b border-slate-200">
+        <div role="tablist" aria-label="Admin sections" className="flex gap-1 border-b border-line">
           {TABS.map((tab) => (
             <button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={tab.id === current.id}
               aria-controls="admin-panel" onClick={() => setParams({ tab: tab.id })}
-              className="-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 aria-selected:border-brand-600 aria-selected:text-brand-700">
+              className="-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-medium text-fg-muted hover:text-fg aria-selected:border-brand-600 aria-selected:text-brand-700">
               {tab.label}
             </button>
           ))}

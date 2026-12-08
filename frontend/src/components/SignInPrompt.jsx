@@ -6,7 +6,7 @@ export default function SignInPrompt() {
   const location = useLocation();
   const next = encodeURIComponent(location.pathname + location.search);
   return (
-    <p className="py-10 text-center text-slate-600">
+    <p className="py-10 text-center text-fg-muted">
       Please <Link to={`/signin?next=${next}`} className={linkClasses()}>sign in</Link> first.
     </p>
   );

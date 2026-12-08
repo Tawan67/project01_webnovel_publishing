@@ -54,6 +54,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 029 | Restore deleted novel / chapter within 3 days | 3 |
 | 030 | Responsive layout (mobile to desktop) | 3 (applies to all later pages) |
 | 031 | Profile page | 4 |
+| 032 | Chapter numbers & reordering | 5 |
 
 ---
 
@@ -65,6 +66,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | TC-G-02 | U | Convert schedule input `day_offset=0, hour=20, minute=0` (UTC+7) at a fixed "now" (Phase 5, req_022) | Stored as 13:00 UTC the same day |
 | TC-G-03 | E | Chapter published at `2026-12-07T13:00:00Z` | Frontend shows 7 Dec 2026, 20:00 |
 | TC-G-04 | A | `POST` / `PATCH` / `DELETE` without `X-CSRFToken` while signed in | 403 |
+| TC-G-05 | U | Scan frontend `src/` (not tests) and `index.html` for Tailwind palette colour classes (`slate-*`, `red-*`, `white`, …) | None: only the semantic colour tokens from `src/index.css` (so a theme changes only that file, req_026) |
 
 ---
 
@@ -495,3 +497,20 @@ Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `stat
 | TC-031-06 | E | User comments, changes display name on the Profile page, reopens the chapter | Old comment shows the new name |
 | TC-031-07 | E | Switch Reader → Writer on the Profile page | Dashboard link appears in the header without reload; switching back hides it |
 | TC-031-08 | U | Open Profile from another page and press Back; open `/profile` directly and press Back | Returns to that page / goes to Home |
+
+## req_032 — Chapter numbers and reordering chapters
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-032-01 | A | Create chapters without `number`: first chapter; after `1, 2, 2.1` | `"1"`; `"3"` (next run number) |
+| TC-032-02 | A | `number` `"1.1"`, `0`, `1.25`, `"99999.99"` / `-1`, `1.234`, `"abc"`, `100000` | Saved, returned without trailing zeros / 400 `VALIDATION_ERROR` (`details.number`) |
+| TC-032-03 | A | Duplicate number in the same novel; same number in another novel; number of a deleted chapter | 409 `CHAPTER_NUMBER_TAKEN` / saved / saved |
+| TC-032-04 | A | `PUT /chapters/order/` with `chapter_ids`; missing, extra or unknown id; guest / reader / other writer | List, previous / next follow the new order / 400 / 401 / 403 `WRITER_ROLE_REQUIRED` / 403 `NOT_OWNER` (access matrix) |
+| TC-032-05 | A | `PUT /chapters/order/ {"by": "NUMBER"}` with numbers `1, 2, 1.1, 3` (incl. a draft) | Order `1, 1.1, 2, 3`; numbers unchanged |
+| TC-032-06 | A | Reorder while a Mode 2 batch of the novel is in `PREVIEW` | 409 `BATCH_IN_PREVIEW`; order unchanged |
+| TC-032-07 | A | Mode 2 upload after chapter `5`; reorder the batch; `PATCH` a batch chapter number (free / taken) | Numbers `6, 7, 8` in upload order; run again in the new order; saved / 409 |
+| TC-032-08 | A | Restore a deleted chapter `5` when `5` is used / `5` and `5.1` are used / `5` is free | Number `5.1`, `renumbered_from` `"5"` / `5.2` / `5`, `renumbered_from` `null` |
+| TC-032-09 | U | Data migration on a novel with chapters (some deleted) | Not-deleted chapters numbered `1, 2, 3 …` in position order; constraint holds |
+| TC-032-10 | U | Mode 1 editor; Mode 2 preview; novel page reorder (owner) | Chapter number field prefilled with the next run number; numbers shown and editable; ↑ / ↓ and Sort by chapter number change the list; Save order sends `chapter_ids`; duplicate number error shown under the field |
+| TC-032-11 | E | Writer adds a special chapter `1.1` after `1, 2`, sorts by chapter number and saves | Reader sees "Chapter 1.1" between 1 and 2 in the list, Contents and previous / next |
+| TC-032-12 | U | Restore response with `renumbered_from` | Notice "Chapter number 5 is already used; restored as 5.1" with an Edit number button; dismissing keeps 5.1 |

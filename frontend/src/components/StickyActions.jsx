@@ -6,9 +6,9 @@
 export default function StickyActions({ as: Tag = "div", label, status, children }) {
   return (
     <Tag role={Tag === "div" ? "group" : undefined} aria-label={label}
-      className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-2px_6px_rgba(15,23,42,0.06)] backdrop-blur">
+      className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-surface/95 px-4 py-3 shadow-[0_-2px_6px_rgba(15,23,42,0.06)] backdrop-blur">
       <div className="flex flex-wrap items-center gap-2">
-        {status && <p className="w-full text-xs text-slate-500 sm:order-last sm:ml-auto sm:w-auto">{status}</p>}
+        {status && <p className="w-full text-xs text-fg-subtle sm:order-last sm:ml-auto sm:w-auto">{status}</p>}
         {children}
       </div>
     </Tag>

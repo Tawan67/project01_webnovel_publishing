@@ -29,7 +29,7 @@ export default function BanForm({ user, onDone, onCancel }) {
 
   return (
     <form onSubmit={handleSubmit} aria-label={`Ban ${user.display_name || user.email}`}
-      className="space-y-3 rounded-md border border-red-200 bg-red-50 p-3">
+      className="space-y-3 rounded-md border border-danger-200 bg-danger-50 p-3">
       <ErrorMessage error={error} />
       <TextField as="select" label="Scope" value={scope} onChange={(e) => setScope(e.target.value)}>
         <option value="SITE">Whole site (signs the user out)</option>
@@ -42,7 +42,7 @@ export default function BanForm({ user, onDone, onCancel }) {
       <div className="flex flex-wrap items-end gap-4">
         <TextField label="Days" type="number" min="1" max="36500" required={!permanent} disabled={permanent}
           value={days} onChange={(e) => setDays(e.target.value)} error={fields.duration_days} />
-        <label className="flex items-center gap-2 pb-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 pb-2 text-sm text-fg-body">
           <input type="checkbox" checked={permanent} onChange={(e) => setPermanent(e.target.checked)} />
           Permanent
         </label>

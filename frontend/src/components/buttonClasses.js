@@ -5,9 +5,9 @@ const SIZES = {
   compact: "px-2 sm:px-4", // several buttons in one row on a 360 px screen (reader toolbar)
 };
 const VARIANTS = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-400",
-  secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 disabled:text-slate-400",
-  danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
+  primary: "bg-brand-600 text-on-brand hover:bg-brand-700 disabled:bg-disabled",
+  secondary: "border border-line-strong bg-surface text-fg-soft hover:bg-surface-strong disabled:text-disabled",
+  danger: "border border-danger-300 bg-surface text-danger-700 hover:bg-danger-50",
 };
 
 /** Button look for <button> (Button.jsx) and for links that look like buttons. */

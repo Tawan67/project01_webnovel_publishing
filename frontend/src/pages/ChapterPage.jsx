@@ -18,7 +18,7 @@ import { formatDate } from "../utils/formatDate.js";
 /** Previous / next links at the end of the chapter, before the comments. */
 function ChapterNav({ chapter, where }) {
   return (
-    <nav aria-label={`Chapter navigation (${where})`} className="flex justify-between gap-4 border-t border-slate-200 pt-4">
+    <nav aria-label={`Chapter navigation (${where})`} className="flex justify-between gap-4 border-t border-line pt-4">
       {chapter.previous ? (
         <Link to={`/chapters/${chapter.previous.id}`} rel="prev" className={buttonClasses("secondary")}>
           ← Previous chapter
@@ -90,7 +90,7 @@ export default function ChapterPage() {
         </Link>
         <PageTitle>{chapter.title}</PageTitle>
         {chapter.published_at && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-fg-subtle">
             Published <time dateTime={chapter.published_at}>{formatDate(chapter.published_at)}</time>
           </p>
         )}

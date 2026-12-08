@@ -66,6 +66,7 @@ A website where writers publish web novels (original or translated) chapter by c
 | 029 | Writer: restore a deleted novel or chapter within 3 days | P1 | new |
 | 030 | Responsive layout: mobile to desktop (non-functional) | P0 | new |
 | 031 | Profile page: display name, role switch, account info | P1 | new |
+| 032 | Chapter numbers (int or decimal, e.g. 1.1) and reordering published chapters | P1 | new |
 
 ---
 
@@ -203,7 +204,7 @@ Sections:
 - Recently updated novels
 - Recommended novels (rules below)
 - Recently updated novels from the signed-in user's liked list (hidden for guests)
-- Reader ⇄ Writer role switch for signed-in users (req_003)
+- (The Reader ⇄ Writer role switch moved to the Profile page, req_031.)
 
 **Recommended novels — selection rules**
 1. Take the **5 novels with the most likes**.
@@ -457,7 +458,7 @@ The system must be able to support new features in the future without major rewr
 **Acceptance criteria**
 - A first-time visitor on a device set to dark mode sees the dark theme.
 - A signed-in user's chosen theme is applied on another device after signing in.
-- No flash of the wrong theme on page load.
+- No flash of the wrong theme on page load in a browser that has opened the site before. In a browser that has never opened the site, a signed-in user's account theme is applied as soon as their account loads; one switch is accepted there, because the SPA has no server rendering.
 
 ---
 
@@ -555,6 +556,31 @@ Every page must be usable on any screen from a **360 px wide phone** to a deskto
 - The role switch works from the Profile page and is no longer in the header.
 - A changed display name appears on the user's existing and new comments right away.
 - Invalid display names are rejected by the backend (`400 VALIDATION_ERROR`), not only by the form.
+
+---
+
+### req_032 — Chapter numbers and reordering chapters
+**Priority:** P1 · **Source:** new (decided 2026-12-09)
+
+**Chapter number**
+- Every chapter has a **chapter number** shown to readers, so they know which chapter it is: on the reader page ("Chapter 12"), in the chapter list of the novel page and in the Contents pop-up (req_006).
+- It is a whole number or a decimal, e.g. `12` or `1.1` for a special / side chapter: `0`–`99999.99`, at most 2 decimal places. Shown without trailing zeros (`1.10` → `1.1`, `3.00` → `3`).
+- **Default = run number:** the next whole number after the highest number in the novel (chapters `1, 2, 2.1` → next is `3`; first chapter → `1`). The writer can change it when writing (Mode 1, req_004), in the Mode 2 preview (req_005) and when editing a chapter (req_009).
+- Unique within a novel (deleted chapters do not count). A duplicate is rejected with a clear message.
+- Mode 2: the batch's chapters get run numbers in the shown order. When the batch order changes, the numbers are run again in the new order (edit special numbers after ordering).
+- A restored chapter (req_029) keeps its number if it is free. If the number is taken (say `x`), it gets `x + 0.1`. If that is taken too, it tries `x + 0.2`, `x + 0.3` … and so on. If none of these is free, it gets the next run number. The writer then sees a notice: "Chapter number x is already used; this chapter was restored as x.1. You may want to change it." with an **Edit number** button. If the writer ignores it, the new number stays.
+- Existing chapters get `1, 2, 3 …` in their current order when this is released.
+
+**Reordering**
+- The owner (Writer role) can change the **reading order** of all chapters of their novel (published, scheduled and drafts) from the novel page: drag a chapter or use ↑ / ↓, then **Save order**.
+- **Sort by chapter number** puts the list in number order in one click (`1, 1.1, 2, 3`); the writer can still adjust it, then saves.
+- The saved order is what readers get: the chapter list, Contents and previous / next (req_006). Changing a number alone does not move the chapter until the order is sorted and saved.
+- Reordering is blocked while a Mode 2 upload of that novel is still in preview (publish or cancel it first).
+
+**Acceptance criteria**
+- New chapters get the next run number by default; the writer can set e.g. `1.1`; invalid or duplicate numbers are rejected by the backend.
+- Sort by chapter number + Save puts `1.1` between `1` and `2` for readers, including previous / next.
+- Only the owner can reorder or renumber (enforced by the backend).
 
 ---
 

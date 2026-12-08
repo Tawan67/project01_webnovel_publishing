@@ -15,9 +15,9 @@ export default function Layout() {
   const hidden = useHideOnScroll(reading);
 
   return (
-    <div className="min-h-screen font-sans text-slate-900 wrap-anywhere">
+    <div className="min-h-screen font-sans text-fg wrap-anywhere">
       <header
-        className={`border-b border-slate-200 bg-white ${reading ? "sticky top-0 z-20 transition-transform duration-200 focus-within:translate-y-0" : ""} ${hidden ? "-translate-y-full" : ""}`}>
+        className={`border-b border-line bg-surface ${reading ? "sticky top-0 z-20 transition-transform duration-200 focus-within:translate-y-0" : ""} ${hidden ? "-translate-y-full" : ""}`}>
         <nav aria-label="Site" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link to="/" className="text-lg font-bold text-brand-700">Web Novel</Link>
           {reading && (
@@ -37,7 +37,7 @@ export default function Layout() {
                   <Link to="/dashboard" className={`text-sm font-medium ${linkClasses()}`}>Dashboard</Link>
                 )}
                 {me.is_admin && (
-                  <Link to="/admin" className="text-sm font-medium text-red-700 hover:underline">Admin</Link>
+                  <Link to="/admin" className="text-sm font-medium text-danger-700 hover:underline">Admin</Link>
                 )}
                 {/* Profile page (req_031): display name, role switch, sign out. */}
                 <Link to="/profile" aria-label="Your profile" title={me.display_name}

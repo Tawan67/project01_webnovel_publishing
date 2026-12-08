@@ -30,26 +30,26 @@ export default function ChapterContentsDialog({ novel, currentId, onClose }) {
   return (
     <dialog ref={dialogRef} aria-labelledby="contents-heading" onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-slate-900/50 sm:m-auto sm:h-auto sm:max-h-[80vh] sm:w-full sm:max-w-md">
-      <div className="flex h-full max-h-[inherit] flex-col bg-white sm:rounded-lg">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-overlay/50 sm:m-auto sm:h-auto sm:max-h-[80vh] sm:w-full sm:max-w-md">
+      <div className="flex h-full max-h-[inherit] flex-col bg-surface sm:rounded-lg">
+        <div className="flex items-center gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
-            <h2 id="contents-heading" className="font-semibold text-slate-900">Contents</h2>
-            <p className="truncate text-sm text-slate-500">{novel.title}</p>
+            <h2 id="contents-heading" className="font-semibold text-fg">Contents</h2>
+            <p className="truncate text-sm text-fg-subtle">{novel.title}</p>
           </div>
           <Button variant="secondary" onClick={onClose}>Close</Button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          {loading && <p className="p-4 text-sm text-slate-500">Loading…</p>}
+          {loading && <p className="p-4 text-sm text-fg-subtle">Loading…</p>}
           {error && <div className="p-4"><ErrorMessage error={error} /></div>}
           {chapters && (
-            <ol aria-label="Chapters" className="divide-y divide-slate-100">
+            <ol aria-label="Chapters" className="divide-y divide-line-soft">
               {chapters.map((chapter) => {
                 const current = chapter.id === currentId;
                 return (
                   <li key={chapter.id}>
                     <Link to={`/chapters/${chapter.id}`} onClick={onClose} aria-current={current ? "page" : undefined}
-                      className={`block px-4 py-3 text-sm hover:bg-slate-50 ${current ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-800"}`}>
+                      className={`block px-4 py-3 text-sm hover:bg-surface-muted ${current ? "bg-brand-50 font-semibold text-brand-700" : "text-fg-soft"}`}>
                       {chapter.title}
                     </Link>
                   </li>

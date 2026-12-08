@@ -83,6 +83,7 @@ class Chapter {
   +str title
   +str content_html
   +int position
+  +decimal number
   +ChapterStatus status
   +datetime publish_at
   +datetime published_at
@@ -349,7 +350,7 @@ StatsService ..> User : uses
 |---|---|---|
 | User, SocialAccount | accounts | 002, 003, 025, 026 |
 | Novel, Tag, RelatedLink | novels | 001, 003, 007, 009, 011, 015, 020 |
-| Chapter, ChapterImage | chapters | 004, 006, 009, 010, 022, 023 |
+| Chapter, ChapterImage | chapters | 004, 006, 009, 010, 022, 023, 032 |
 | UploadBatch | chapters | 005, 022 |
 | Like, Comment | social | 012, 018, 021 |
 | Ban, BlockedEmail, Report | moderation | 013, 024 |
@@ -367,7 +368,7 @@ StatsService ..> User : uses
 | BlockedEmail | `email` unique |
 | Tag | `name` unique, `slug` unique |
 | Like | unique (`user`, `novel`) |
-| Chapter | unique (`novel`, `position`); index (`status`, `publish_at`) for the scheduler |
+| Chapter | unique (`novel`, `position`); unique (`novel`, `number`) where `deleted_at` is null (req_032); `number` = decimal(7, 2), 0–99999.99; index (`status`, `publish_at`) for the scheduler |
 | ChapterRead | index (`chapter`, `user`, `read_at`) and (`chapter`, `anonymous_id`, `read_at`) for 24 h de-duplication; index (`read_at`) for 30-day windows |
 | SiteVisit | unique (`anonymous_id`, `visit_date`) |
 | Ban | index (`user`, `scope`, `lifted_at`, `expires_at`) |

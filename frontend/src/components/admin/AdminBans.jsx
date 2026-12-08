@@ -18,18 +18,18 @@ export default function AdminBans() {
   }
 
   if (loading || error) return <PageState loading={loading} error={error} />;
-  if (data.results.length === 0) return <p className="text-slate-500">No active bans.</p>;
+  if (data.results.length === 0) return <p className="text-fg-subtle">No active bans.</p>;
   return (
     <div className="space-y-3">
       <ErrorMessage error={liftError} />
       <Panel as="ul" divided aria-label="Active bans">
         {data.results.map((ban) => (
           <li key={ban.id} aria-label={`Ban on ${ban.user_email}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
-            <span className="font-medium text-slate-900">{ban.user_email}</span>
-            <span className="text-sm text-slate-700">
+            <span className="font-medium text-fg">{ban.user_email}</span>
+            <span className="text-sm text-fg-body">
               {ban.scope === "SITE" ? "Whole site" : `Novel: ${ban.novel.title}`} · {banEnd(ban.expires_at)}
             </span>
-            {ban.reason && <span className="text-sm text-slate-500">“{ban.reason}”</span>}
+            {ban.reason && <span className="text-sm text-fg-subtle">“{ban.reason}”</span>}
             <Button variant="secondary" className="ml-auto" aria-label={`Lift ban on ${ban.user_email}`}
               onClick={() => handleLift(ban)}>
               Lift

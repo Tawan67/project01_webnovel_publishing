@@ -16,11 +16,11 @@ export default function CoverEditor({ novelId, coverUrl, onChange }) {
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-slate-700">Cover image</legend>
+      <legend className="text-sm font-medium text-fg-body">Cover image</legend>
       <div className="flex items-end gap-4">
         <img src={coverUrl} alt="Current cover" className="aspect-[2/3] w-28 flex-none rounded-md object-cover shadow" />
         <div className="space-y-2">
-          <p className="text-xs text-slate-500">JPG, PNG or WebP, up to 2 MB. Best at 600 × 900 px (2:3); other shapes are cropped.</p>
+          <p className="text-xs text-fg-subtle">JPG, PNG or WebP, up to 2 MB. Best at 600 × 900 px (2:3); other shapes are cropped.</p>
           <div className="flex flex-wrap gap-2">
             <ImagePicker label="Upload cover" maxMb={2} disabled={busy} onError={setError}
               onPick={(file) => run(() => uploadCover(novelId, file))} />

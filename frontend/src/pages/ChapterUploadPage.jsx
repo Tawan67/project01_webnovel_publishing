@@ -163,14 +163,14 @@ function ChapterUpload() {
         <div>
           {back}
           <PageTitle>Upload chapter files</PageTitle>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-fg-muted">
             Each file becomes one chapter: the file name is the title, the text is the content. .txt (UTF-8) or .docx, up to 2 MB each, 50 files at a time.
           </p>
         </div>
         {errorBox}
         <TextField type="file" label="Chapter files" multiple accept={ACCEPTED.join(",")} onChange={handleFiles} />
         {files.length > 0 && (
-          <ol className="list-inside list-decimal text-sm text-slate-700" aria-label="Chosen files">
+          <ol className="list-inside list-decimal text-sm text-fg-body" aria-label="Chosen files">
             {files.map((file, i) => <li key={`${file.name}-${i}`}>{file.name}</li>)}
           </ol>
         )}
@@ -207,7 +207,7 @@ function ChapterUpload() {
     const chapter = chapters[view.index];
     return (
       <section aria-labelledby="review-heading" className="mx-auto max-w-2xl space-y-6">
-        <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="rounded-md border border-warning-300 bg-warning-50 px-4 py-3 text-sm text-warning-800">
           <h1 id="review-heading" className="font-semibold">Preview — chapter {view.index + 1} of {chapters.length}</h1>
           <p>Nothing is published until you click Publish all or Skip.</p>
         </div>
@@ -235,7 +235,7 @@ function ChapterUpload() {
       <div>
         {back}
         <PageTitle id="batch-heading">Check {chapters.length} chapters</PageTitle>
-        <p className="text-sm text-slate-600">Chapters are published in this order. Drag a row or use the arrows to move it.</p>
+        <p className="text-sm text-fg-muted">Chapters are published in this order. Drag a row or use the arrows to move it.</p>
       </div>
       {restoredNotice}
       {errorBox}
@@ -249,10 +249,10 @@ function ChapterUpload() {
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => dragId && dragId !== chapter.id && moveTo(dragId, index)}
             className="flex items-center gap-3 px-3 py-2">
-            <span className="w-8 flex-none text-right text-sm text-slate-500">{index + 1}.</span>
+            <span className="w-8 flex-none text-right text-sm text-fg-subtle">{index + 1}.</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-slate-900">{chapter.title}</p>
-              <p className="truncate text-xs text-slate-500">
+              <p className="truncate font-medium text-fg">{chapter.title}</p>
+              <p className="truncate text-xs text-fg-subtle">
                 {chapter.file_name}{chapter.reviewed && " · checked"}
               </p>
             </div>
@@ -268,7 +268,7 @@ function ChapterUpload() {
       <Button variant="secondary" onClick={() => setView({ mode: "review", index: 0 })} disabled={busy}>
         Review one by one
       </Button>
-      <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         <Button onClick={publishAll} disabled={busy}>Publish all</Button>
         <Button variant="danger" onClick={cancel} disabled={busy}>Cancel upload</Button>
       </div>

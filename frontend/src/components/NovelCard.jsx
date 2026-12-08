@@ -13,16 +13,16 @@ export default function NovelCard({ novel, headingLevel = 3, children }) {
     <Panel as="article" className="flex gap-3 p-3 shadow-sm">
       <img src={novel.cover_url} alt="" className="aspect-[2/3] w-20 flex-none self-start rounded object-cover" />
       <div className="min-w-0 flex-1">
-        <Heading className="font-semibold text-slate-900">
+        <Heading className="font-semibold text-fg">
           <Link to={`/novels/${novel.id}`} className={linkClasses("subtle")}>{novel.title}</Link>
         </Heading>
-        <p className="text-sm text-slate-600">{novel.author_name}</p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="text-sm text-fg-muted">{novel.author_name}</p>
+        <p className="mt-1 text-xs text-fg-subtle">
           {novel.type === "TRANSLATED" ? "Translated" : "Original"} · {novel.status === "COMPLETED" ? "Completed" : "Ongoing"}
           {novel.rating === "ADULT_18" && " · 18+"}
         </p>
         {novel.last_published_at && (
-          <p className="mt-1 text-xs text-slate-500">Updated {formatDate(novel.last_published_at)}</p>
+          <p className="mt-1 text-xs text-fg-subtle">Updated {formatDate(novel.last_published_at)}</p>
         )}
         {children}
       </div>

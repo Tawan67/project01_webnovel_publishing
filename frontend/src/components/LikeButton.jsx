@@ -38,7 +38,7 @@ export default function LikeButton({ novel }) {
             Sign in to like
           </Link>
         )}
-        <span className="text-sm text-slate-600">{countText(state.total)}</span>
+        <span className="text-sm text-fg-muted">{countText(state.total)}</span>
       </div>
       <ErrorMessage error={error} />
     </div>
