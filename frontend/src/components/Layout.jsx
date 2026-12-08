@@ -1,24 +1,18 @@
 import { useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth.js";
 import { useHideOnScroll } from "../hooks/useHideOnScroll.js";
 import { buttonClasses, linkClasses } from "./buttonClasses.js";
-import RoleSwitch from "./RoleSwitch.jsx";
+import UserAvatar from "./UserAvatar.jsx";
 
 export default function Layout() {
-  const { me, loading, signOut } = useAuth();
+  const { me, loading } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const next = encodeURIComponent(location.pathname + location.search);
   // Set by the reader page (useReaderHeader): show "Novel info" and hide the header while scrolling down.
   const [readerNovelId, setReaderNovelId] = useState(null);
   const reading = readerNovelId !== null;
   const hidden = useHideOnScroll(reading);
-
-  async function handleSignOut() {
-    await signOut();
-    navigate("/");
-  }
 
   return (
     <div className="min-h-screen font-sans text-slate-900 wrap-anywhere">
@@ -45,14 +39,11 @@ export default function Layout() {
                 {me.is_admin && (
                   <Link to="/admin" className="text-sm font-medium text-red-700 hover:underline">Admin</Link>
                 )}
-                <RoleSwitch />
-                {me.avatar_url && (
-                  <img src={me.avatar_url} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full" />
-                )}
-                <span className="hidden text-sm text-slate-700 sm:inline">{me.display_name}</span>
-                <button type="button" onClick={handleSignOut} className="text-sm text-slate-600 hover:underline">
-                  Sign out
-                </button>
+                {/* Profile page (req_031): display name, role switch, sign out. */}
+                <Link to="/profile" aria-label="Your profile" title={me.display_name}
+                  className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                  <UserAvatar user={me} />
+                </Link>
               </>
             )}
           </div>

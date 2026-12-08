@@ -50,8 +50,9 @@ class SqlInjectionTests(TestCase):
                 novel = Novel.objects.get(pk=created.json()["id"])
                 self.assertEqual((novel.title, novel.author_name), (payload, payload))
 
-                updated = self.client.patch("/api/v1/me/", {"display_name": payload[:100]}, format="json")
-                self.assertEqual(updated.json()["display_name"], payload[:100])
+                name = payload[:50].strip()  # req_031: display names are 1–50 characters, trimmed
+                updated = self.client.patch("/api/v1/me/", {"display_name": name}, format="json")
+                self.assertEqual(updated.json()["display_name"], name)
         self.assertEqual(Novel.objects.count(), len(SQL_PAYLOADS))
         self._tables_intact()
 

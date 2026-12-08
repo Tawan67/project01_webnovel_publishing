@@ -210,12 +210,13 @@ describe("ChapterEditorPage unsaved work (req_004)", () => {
   });
 
   it("TC-004-08 signing out forgets the draft", async () => {
-    mockApi({ ...signedIn(), "POST /auth/logout/": { status: 204 } });
+    mockApi({ ...signedIn(), "POST /auth/logout/": { status: 204 }, "GET /home/": { body: { recently_updated: [], recommended: { most_liked: [], most_read: [] }, liked_recently_updated: null } } });
     renderPage("/novels/12/chapters/new");
     await typeChapter("Chapter 1", "Hello world");
     expect(sessionStorage.length).toBe(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    fireEvent.click(screen.getByRole("link", { name: "Your profile" })); // Sign out is on the Profile page (req_031)
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(sessionStorage.length).toBe(0));
   });

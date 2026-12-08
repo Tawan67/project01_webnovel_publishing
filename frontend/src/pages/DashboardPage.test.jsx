@@ -30,7 +30,7 @@ describe("DashboardPage (req_017)", () => {
     mockApi({ ...signedIn({ active_role: "READER" }), "GET /home/": { body: { recently_updated: [] } } });
     renderPage("/");
 
-    await screen.findByText("Tawan");
+    await screen.findByRole("link", { name: "Your profile" }); // header is loaded for the signed-in user
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
   });
 

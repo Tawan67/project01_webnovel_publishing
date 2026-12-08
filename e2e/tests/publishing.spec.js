@@ -8,8 +8,9 @@ test("TC-001-03 writer publishes a chapter that a guest can read (TC-004-05, TC-
   await signIn(page.context(), baseURL, { role: "READER", name: "Writer Tawan" });
 
   // Switch to Writer and create a novel through the UI.
-  await page.goto("/");
+  await page.goto("/profile"); // the role switch lives on the Profile page (req_031)
   await page.getByRole("button", { name: "Writer" }).click();
+  await page.getByRole("link", { name: "Dashboard" }).click();
   await page.getByRole("link", { name: "Create novel" }).click();
   const title = `Phase One Novel ${Date.now()}`;
   await page.getByLabel("Title").fill(title);
