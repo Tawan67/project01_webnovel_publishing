@@ -190,7 +190,9 @@ class SiteVisit {
 class RecommendationEntry {
   +RecommendationGroup group
   +int rank
+  +Novel novel
   +int score
+  +bool in_window
   +datetime computed_at
 }
 
@@ -390,7 +392,7 @@ StatsService ..> User : uses
 - **Search:** `Novel.title_tokens` is filled by PyThaiNLP when the novel is saved.
 - **ChapterRead:** at most one row per viewer per chapter per 24 h, only for PUBLISHED chapters. A viewer is `User` (then `anonymous_id` is empty), or `anonymous_id` (the `anon_id` cookie) for guests. `Novel.total_reads` and `total_likes` are cached counters, changed in the same transaction as the ChapterRead / Like row.
 - **SiteVisit:** `visit_date` is the day in UTC+7; `user` is filled when the visitor is signed in. ChapterRead / SiteVisit keep their rows when the user is deleted (`user` SET_NULL).
-- **RecommendationEntry** is a snapshot rebuilt every hour: 5 MOST_LIKED, then 5 MOST_READ excluding those, over a rolling 30-day window.
+- **RecommendationEntry** is a snapshot rebuilt every hour (`stats.jobs.recompute_recommendations`): up to 30 ranked candidates per group (unique `group` + `rank`), so Home can still show 5 MOST_LIKED, then 5 MOST_READ excluding those, after skipping novels hidden since the snapshot or 18+ for the viewer. Rolling 30-day window; `in_window = false` marks the all-time fill.
 - **UploadBatch (Mode 2):** fields `novel`, `created_by`, `status`, `sort_mode`, `schedule_mode`, `created_at` (Phase 2); `base_publish_at`, `interval_value`, `interval_unit` come with scheduling (Phase 5). `Chapter.batch` (SET_NULL), `file_name`, `upload_order` and `reviewed` are filled only for Mode 2 chapters. Chapters get positions when uploaded; reordering swaps positions within the batch. Cancelling deletes the batch's drafts and sets `CANCELLED`. Chapters stay DRAFT until `confirm()`. FIXED_INTERVAL allows max 7 chapters, one unit only, interval 1 to 2 days / 48 h / 2880 min. The +3-day limit applies to `base_publish_at` only.
 - **Chapter (Mode 1)** uses `publish_at` directly without an UploadBatch.
 - **Delete & restore (req_029):** `Novel` / `Chapter` get `deleted_at` and `deleted_by` (User, SET_NULL) when `state` becomes DELETED. The owner can restore (back to ACTIVE, both fields cleared) while `deleted_by` is the owner and less than 72 h have passed (`RESTORE_WINDOW`); admin deletions are not restorable. Rows are never purged.
