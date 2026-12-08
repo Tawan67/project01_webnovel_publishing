@@ -12,7 +12,7 @@ export default function TextField({ label, error, as = "input", hint, children, 
         id={id}
         aria-invalid={messages.length > 0 || undefined}
         aria-describedby={messages.length ? `${id}-error` : undefined}
-        className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-fg focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 aria-invalid:border-danger-500"
+        className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-fg placeholder:text-fg-subtle focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 aria-invalid:border-danger-500 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-disabled"
         {...props}
       >
         {children}

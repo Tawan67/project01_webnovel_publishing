@@ -49,7 +49,7 @@ export default function ChapterContentsDialog({ novel, currentId, onClose }) {
                 return (
                   <li key={chapter.id}>
                     <Link to={`/chapters/${chapter.id}`} onClick={onClose} aria-current={current ? "page" : undefined}
-                      className={`block px-4 py-3 text-sm hover:bg-surface-muted ${current ? "bg-brand-50 font-semibold text-brand-700" : "text-fg-soft"}`}>
+                      className={`block px-4 py-3 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 ${current ? "bg-brand-50 font-semibold text-brand-700" : "text-fg-soft"}`}>
                       {chapter.title}
                     </Link>
                   </li>

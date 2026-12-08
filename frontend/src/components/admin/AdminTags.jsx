@@ -6,6 +6,7 @@ import Button from "../Button.jsx";
 import ErrorMessage from "../ErrorMessage.jsx";
 import PageState from "../PageState.jsx";
 import TextField from "../TextField.jsx";
+import { FOCUS_RING } from "../buttonClasses.js";
 
 /** Tags tab (req_017, req_020): the tag list writers pick from. */
 export default function AdminTags() {
@@ -43,7 +44,7 @@ export default function AdminTags() {
             <li key={tag.id} className="flex items-center gap-2 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-sm text-brand-700">
               {tag.name}
               <button type="button" aria-label={`Delete tag ${tag.name}`} onClick={() => handleDelete(tag)}
-                className="rounded-full px-2 text-brand-700 hover:bg-brand-100">
+                className={`inline-flex min-h-8 min-w-8 items-center justify-center rounded-full text-brand-700 hover:bg-brand-100 ${FOCUS_RING}`}>
                 ×
               </button>
             </li>

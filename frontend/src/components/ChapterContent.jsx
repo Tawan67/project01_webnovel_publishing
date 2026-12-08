@@ -2,7 +2,7 @@
 // blockquote, hr and own img — no scripts, handlers or styles). Used by BOTH the editor preview and the
 // reader page, so the preview is exactly what readers see (req_004, TC-004-06).
 const TAG_STYLES = [
-  "font-reading text-lg leading-8 text-fg-soft",
+  "mx-auto max-w-[68ch] font-reading text-lg leading-8 text-fg-soft",
   "[&_p]:mb-5",
   "[&_h2]:mt-8 [&_h2]:mb-4 [&_h2]:text-2xl [&_h2]:font-bold",
   "[&_h3]:mt-6 [&_h3]:mb-3 [&_h3]:text-xl [&_h3]:font-semibold",

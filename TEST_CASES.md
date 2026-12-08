@@ -67,6 +67,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | TC-G-03 | E | Chapter published at `2026-12-07T13:00:00Z` | Frontend shows 7 Dec 2026, 20:00 |
 | TC-G-04 | A | `POST` / `PATCH` / `DELETE` without `X-CSRFToken` while signed in | 403 |
 | TC-G-05 | U | Scan frontend `src/` (not tests) and `index.html` for Tailwind palette colour classes (`slate-*`, `red-*`, `white`, …) | None: only the semantic colour tokens from `src/index.css` (so a theme changes only that file, req_026) |
+| TC-G-06 | U | Compute contrast of the theme's text / background pairs (`fg*`, `brand-*`, status text on `surface`, `canvas`, `surface-muted`, badges, `on-brand`) and control borders (`line-strong`, `danger-300`, `danger-500`, focus ring) from `src/index.css` | Text ≥ 4.5:1, borders ≥ 3:1 (WCAG AA, DESIGN.md §2.1) |
 
 ---
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { switchRole } from "../services/account.js";
+import { FOCUS_RING } from "./buttonClasses.js";
 
 const ROLES = [
   { value: "READER", label: "Reader" },
@@ -34,7 +35,7 @@ export default function RoleSwitch() {
             aria-pressed={active}
             disabled={busy}
             onClick={() => choose(value)}
-            className={`rounded px-3 py-1 text-sm font-medium ${
+            className={`min-h-9 rounded px-3 py-1 text-sm font-medium ${FOCUS_RING} ${
               active ? "bg-brand-600 text-on-brand" : "text-fg-muted hover:bg-surface-strong"
             }`}
           >

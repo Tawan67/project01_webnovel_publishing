@@ -25,7 +25,7 @@ export default function AdminPage() {
           {TABS.map((tab) => (
             <button key={tab.id} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={tab.id === current.id}
               aria-controls="admin-panel" onClick={() => setParams({ tab: tab.id })}
-              className="-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-medium text-fg-muted hover:text-fg aria-selected:border-brand-600 aria-selected:text-brand-700">
+              className="-mb-px min-h-10 border-b-2 border-transparent px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 text-fg-muted hover:text-fg aria-selected:border-brand-600 aria-selected:text-brand-700">
               {tab.label}
             </button>
           ))}
