@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { useAuth } from "../hooks/useAuth.js";
 import { useHideOnScroll } from "../hooks/useHideOnScroll.js";
-import { buttonClasses, linkClasses } from "./buttonClasses.js";
+import { FOCUS_RING, buttonClasses, linkClasses } from "./buttonClasses.js";
 import UserAvatar from "./UserAvatar.jsx";
 
 export default function Layout() {
@@ -19,7 +19,7 @@ export default function Layout() {
       <header
         className={`border-b border-line bg-surface ${reading ? "sticky top-0 z-20 transition-transform duration-200 focus-within:translate-y-0" : ""} ${hidden ? "-translate-y-full" : ""}`}>
         <nav aria-label="Site" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link to="/" className="text-lg font-bold text-brand-700">Web Novel</Link>
+          <Link to="/" className={`font-display text-lg font-bold text-brand-700 ${FOCUS_RING} rounded-sm`}>Web Novel</Link>
           {reading && (
             <Link to={`/novels/${readerNovelId}`} aria-label="Novel info" className={buttonClasses("secondary", "compact")}>
               <span aria-hidden="true">ℹ Info</span>
@@ -37,7 +37,7 @@ export default function Layout() {
                   <Link to="/dashboard" className={`text-sm font-medium ${linkClasses()}`}>Dashboard</Link>
                 )}
                 {me.is_admin && (
-                  <Link to="/admin" className="text-sm font-medium text-danger-700 hover:underline">Admin</Link>
+                  <Link to="/admin" className={`text-sm font-medium text-danger-700 hover:underline ${FOCUS_RING} rounded-sm`}>Admin</Link>
                 )}
                 {/* Profile page (req_031): display name, role switch, sign out. */}
                 <Link to="/profile" aria-label="Your profile" title={me.display_name}

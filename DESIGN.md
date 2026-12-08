@@ -103,7 +103,7 @@
 ### 2.6 รูปภาพ
 * ปกนิยายและรูปในบทแสดงสีจริงทั้งสองธีม ห้ามใส่ filter / ลดความสว่าง (เป็นงานของ writer)
 * ปกมีขอบ `border border-line` เพื่อให้ขอบปกสีเข้มไม่จมหายในพื้น Abyss
-* `placeholder-cover.webp` (req_011) เป็นไฟล์เดียวใช้ทั้งสองธีม จึงต้องเป็นโทนกลางที่ดูดีทั้งบนพื้นขาวและพื้นน้ำเงินดำ (ทำใหม่ตามแบรนด์ SPIRAL ได้)
+* `placeholder-cover.webp` (req_011) ตอนนี้ยังเป็นภาพสีอ่อนของเดิม จะทำใหม่ใน PR งานภาพแบรนด์ (Hero, โลโก้, favicon, ไอคอน) · เป็นไฟล์เดียวใช้ทั้งสองธีม จึงต้องเป็นโทนกลางที่ดูดีทั้งบนพื้นขาวและพื้นน้ำเงินดำ (ทำใหม่ตามแบรนด์ SPIRAL ได้)
 * Avatar จาก Google แสดงตามจริง; avatar ตัวอักษรใช้ `bg-brand-100 text-brand-700` (มีอยู่แล้วใน `UserAvatar.jsx`)
 
 ### 2.7 สีกราฟ (หน้าสถิติ req_019, Phase 5)
@@ -122,7 +122,9 @@
 | `--font-sans` | UI ทั้งเว็บ | `"IBM Plex Sans Thai", system-ui, "Segoe UI", sans-serif` |
 | `--font-reading` | เนื้อหาบท (`ChapterContent.jsx` เท่านั้น) | `"Noto Serif Thai", Georgia, serif` |
 
-* Prompt และ IBM Plex Sans Thai มีทั้งตัวไทยและละติน ต้องตรวจตอน subset ว่า Noto Serif Thai มีละตินในไฟล์ที่ดาวน์โหลดหรือไม่ ถ้าไม่มี ตัวละตินในบทจะใช้ Georgia ซึ่งยอมรับได้
+* ทั้ง 3 ตระกูลมีทั้งตัวไทยและละติน (ตรวจแล้วตอนดาวน์โหลด: Google Fonts ให้ subset `thai` และ `latin` ครบทั้ง 3 ตัว) ใช้เฉพาะ 2 subset นี้ ประกาศแยก `unicode-range` ให้เบราว์เซอร์โหลดเฉพาะไฟล์ที่หน้านั้นใช้
+* Noto Serif Thai เป็น variable font (ไฟล์เดียวครอบ 400–700); IBM Plex Sans Thai 600 ใช้แทน 700 ด้วย (ไม่โหลดไฟล์ 700 เพิ่ม)
+* ขนาดจริงรวม 12 ไฟล์ = **217 KB** (งบ 600 KB)
 * ไฟล์ `.woff2` (subset thai + latin) อยู่ใน `frontend/public/fonts/` และประกาศด้วย `@font-face { font-display: swap; }` ใน `src/index.css` (global base style ที่ `CLAUDE.md` อนุญาต) ไม่ต้องเพิ่ม npm dependency และไม่ต้องแก้ CSP
 * น้ำหนักที่โหลด: Prompt 600/700, IBM Plex Sans Thai 400/500/600, Noto Serif Thai 400/700
 * **งบขนาด:** รวมทุกไฟล์ไม่เกิน **600 KB**; `<link rel="preload" as="font" crossorigin>` ใน `index.html` เฉพาะ IBM Plex Sans Thai 400 ตัวอื่นโหลดเมื่อใช้ (Noto Serif Thai โหลดเฉพาะหน้าอ่าน)

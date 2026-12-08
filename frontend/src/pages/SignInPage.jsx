@@ -21,7 +21,7 @@ export default function SignInPage() {
   const next = safeNext(params.get("next"));
 
   return (
-    <Panel className="mx-auto max-w-sm p-8 text-center shadow-sm">
+    <Panel className="mx-auto max-w-sm p-8 text-center shadow-card">
       <PageTitle>Sign in</PageTitle>
       <p className="mt-2 text-sm text-fg-muted">Sign in or create an account with your Google account.</p>
       {error && <div className="mt-4"><ErrorMessage>{error}</ErrorMessage></div>}
