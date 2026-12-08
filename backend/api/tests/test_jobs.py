@@ -100,10 +100,13 @@ class RunJobsCommandTests(TestCase):
         self.addCleanup(cache.clear)
 
     def test_tc_job_05_command_runs_registered_jobs(self):
-        """TC-JOB-05: `manage.py run_jobs` runs one pass; expire_bans is registered."""
+        """TC-JOB-05: `manage.py run_jobs` runs one pass; the app jobs are registered and run."""
         out = StringIO()
 
         call_command("run_jobs", stdout=out)
 
-        self.assertIn("moderation.jobs.expire_bans", out.getvalue())
-        self.assertIn("ran: moderation.jobs.expire_bans", out.getvalue())
+        listed, ran = out.getvalue().splitlines()
+        for name in ("moderation.jobs.expire_bans", "stats.jobs.recompute_recommendations"):
+            self.assertIn(name, listed)
+            self.assertIn(name, ran)
+        self.assertTrue(ran.startswith("ran: "))

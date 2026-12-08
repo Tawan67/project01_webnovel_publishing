@@ -279,7 +279,7 @@ No body. Sets `age_confirmed = true`. → **200** `Me`
 }
 ```
 `liked_recently_updated` is `null` for guests.
-> **Phase 1:** `recently_updated` only (active novels with at least one published chapter); `recommended` lists and `liked_recently_updated` are empty until likes / reads exist (Phase 3). 18+ novels are excluded from `recommended` unless the user has confirmed age.
+> Only visible novels with at least one published chapter. `recommended` comes from an hourly snapshot (`stats.jobs.recompute_recommendations`), so new likes / reads show up after the next recompute; novels hidden since the snapshot are skipped. Each group is ranked by the last 30 days and filled from all-time totals when fewer than 5 novels qualify; ties → most recent `last_published_at`. 18+ novels are excluded from `recommended` unless the user has confirmed age. `liked_recently_updated`: the user's liked novels, newest `last_published_at` first.
 
 ### POST `/stats/visit/` · Public · req 019
 Called once when the SPA loads. Records one `SiteVisit` per visitor per day. No body. → **204**

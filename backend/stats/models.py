@@ -43,3 +43,31 @@ class SiteVisit(models.Model):
 
     def __str__(self):
         return f"Visit {self.anonymous_id[:8]} on {self.visit_date}"
+
+
+class RecommendationGroup(models.TextChoices):
+    MOST_LIKED = "MOST_LIKED", "Most liked"
+    MOST_READ = "MOST_READ", "Most read"
+
+
+class RecommendationEntry(models.Model):
+    """Hourly snapshot of the Recommended ranking (req_008), rebuilt by `recompute()`.
+
+    Each group keeps more candidates than it shows, so Home can still show 5 after skipping novels
+    that were hidden since the snapshot or are 18+ for a viewer who has not confirmed age.
+    `in_window`: ranked by the last 30 days (True) or filled from all-time totals (False).
+    """
+
+    group = models.CharField(max_length=20, choices=RecommendationGroup.choices)
+    rank = models.PositiveIntegerField()
+    novel = models.ForeignKey("novels.Novel", on_delete=models.CASCADE, related_name="+")
+    score = models.PositiveIntegerField()
+    in_window = models.BooleanField()
+    computed_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["group", "rank"]
+        constraints = [models.UniqueConstraint(fields=["group", "rank"], name="unique_rank_per_group")]
+
+    def __str__(self):
+        return f"{self.group} #{self.rank}: novel {self.novel_id}"
