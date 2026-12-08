@@ -95,3 +95,37 @@ class UnsupportedFileType(APIError):
     status_code = 415
     default_code = "UNSUPPORTED_FILE_TYPE"
     default_detail = "This file type is not supported."
+
+
+class AdminRequired(APIError):
+    status_code = 403
+    default_code = "ADMIN_REQUIRED"
+    default_detail = "Only admins can do this."
+
+
+def _ban_details(expires_at):
+    from rest_framework.fields import DateTimeField
+
+    return {"expires_at": DateTimeField().to_representation(expires_at) if expires_at else None}
+
+
+class AccountBanned(APIError):
+    """Site-wide ban (req_013). `details.expires_at` is null for a permanent ban."""
+
+    status_code = 403
+    default_code = "ACCOUNT_BANNED"
+    default_detail = "This account is banned."
+
+    def __init__(self, expires_at=None):
+        super().__init__(details=_ban_details(expires_at))
+
+
+class NovelBannedForUser(APIError):
+    """Per-novel ban (req_013). `details.expires_at` is null for a permanent ban."""
+
+    status_code = 403
+    default_code = "NOVEL_BANNED_FOR_USER"
+    default_detail = "You are banned from this novel."
+
+    def __init__(self, expires_at=None):
+        super().__init__(details=_ban_details(expires_at))

@@ -1,6 +1,8 @@
 // Thin wrapper around fetch for /api/v1/ (session cookie + CSRF, error format from API_SPEC.md).
 
 const BASE = "/api/v1";
+/** Window event fired when any response says the account is site-banned (req_013); AuthProvider handles it. */
+export const ACCOUNT_BANNED_EVENT = "account-banned";
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export class ApiError extends Error {
@@ -42,7 +44,14 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
 
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, data?.error);
+  if (!response.ok) {
+    const error = new ApiError(response.status, data?.error);
+    // Any request can be the first to hit the ban (the backend then ends the session), not only /me/.
+    if (error.code === "ACCOUNT_BANNED") {
+      window.dispatchEvent(new CustomEvent(ACCOUNT_BANNED_EVENT, { detail: error.details }));
+    }
+    throw error;
+  }
   return data;
 }
 

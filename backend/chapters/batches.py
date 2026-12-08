@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from api.exceptions import FileTooLarge, NotOwner, UnsupportedFileType
 from api.permissions import IsOwner, IsWriter
+from moderation.services import check_novel_access
 from novels.models import ModerationState, Novel
 from novels.services import mark_published
 
@@ -94,6 +95,7 @@ class NovelBatchCreateView(APIView):
         novel = get_object_or_404(Novel, pk=novel_id, state=ModerationState.ACTIVE)
         if novel.writer_id != request.user.id:
             raise NotOwner()
+        check_novel_access(request.user, novel)  # per-novel ban (req_013)
         files = _read_files(request.FILES.getlist("files"))
 
         with transaction.atomic():
@@ -120,6 +122,7 @@ class BatchMixin:
             batches = batches.select_for_update(of=("self",))
         batch = get_object_or_404(batches, pk=self.kwargs["batch_id"])
         self.check_object_permissions(self.request, batch)
+        check_novel_access(self.request.user, batch.novel)
         return batch
 
 

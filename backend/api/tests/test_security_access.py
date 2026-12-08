@@ -5,9 +5,10 @@ from django.urls import URLResolver, get_resolver
 from rest_framework.test import APIClient
 
 from accounts.models import User
-from accounts.tests.factories import create_user, create_writer
+from accounts.tests.factories import create_admin, create_user, create_writer
 from chapters.models import Chapter, ChapterStatus, UploadBatch
 from chapters.tests.factories import create_chapter
+from moderation.models import Ban, BanScope
 from novels.models import ModerationState, Novel
 from novels.tests.factories import create_novel, novel_payload
 from social.models import Comment
@@ -39,6 +40,20 @@ ACCESS_MATRIX = [
     ("api/v1/novels/<int:pk>/like/", "delete", False, False),
     ("api/v1/chapters/<int:pk>/comments/", "post", False, False),
     ("api/v1/comments/<int:pk>/", "delete", False, True),  # owner = comment author (or an admin)
+]
+
+# Admin-only endpoints (req_013, req_017): guest 401, everyone else 403 ADMIN_REQUIRED (TC-013-15).
+# Write routes must be listed here (TC-028-01); admin GET routes are listed too so they are checked.
+ADMIN_ROUTES = [
+    ("api/v1/admin/novels/<int:pk>/ban/", "post"),
+    ("api/v1/admin/novels/<int:pk>/unban/", "post"),
+    ("api/v1/admin/novels/<int:pk>/", "delete"),
+    ("api/v1/admin/chapters/<int:pk>/ban/", "post"),
+    ("api/v1/admin/chapters/<int:pk>/unban/", "post"),
+    ("api/v1/admin/chapters/<int:pk>/", "delete"),
+    ("api/v1/admin/bans/", "get"),
+    ("api/v1/admin/bans/", "post"),
+    ("api/v1/admin/bans/<int:pk>/lift/", "post"),
 ]
 
 # Write endpoints open to guests on purpose: (route, method) → reason. Keep this list short.
@@ -94,7 +109,8 @@ class AccessControlMatrixTests(TestCase):
 
     def test_tc_028_01_matrix_covers_every_write_route(self):
         """TC-028-01: every write route in the URL config is listed in ACCESS_MATRIX."""
-        listed = {(route, method) for route, method, *_ in ACCESS_MATRIX} | set(PUBLIC_WRITES)
+        listed = {(route, method) for route, method, *_ in ACCESS_MATRIX} | set(PUBLIC_WRITES) | {
+            (route, method) for route, method in ADMIN_ROUTES if method in WRITE_METHODS}
 
         self.assertEqual(discovered_write_routes() - listed, set(), "add the new write route to ACCESS_MATRIX")
         self.assertEqual(listed - discovered_write_routes(), set(), "ACCESS_MATRIX lists a route that is gone")
@@ -135,6 +151,51 @@ class AccessControlMatrixTests(TestCase):
                 self.assertEqual(response.json()["error"]["code"], "NOT_OWNER")
         self.novel.refresh_from_db()
         self.assertEqual(self.novel.state, ModerationState.ACTIVE)
+
+
+class AdminOnlyTests(TestCase):
+    def setUp(self):
+        writer = create_writer()
+        self.novel = create_novel(writer)
+        self.chapter = create_chapter(self.novel, 1)
+        self.ban = Ban.objects.create(user=create_user(), scope=BanScope.SITE)
+
+    def _url(self, route):
+        if route.startswith("api/v1/admin/chapters/"):
+            pk = self.chapter.pk
+        elif route.startswith("api/v1/admin/bans/"):
+            pk = self.ban.pk
+        else:
+            pk = self.novel.pk
+        return "/" + route.replace("<int:pk>", str(pk))
+
+    def test_tc_013_15_non_admins_get_403_admin_required(self):
+        """TC-013-15: reader and writer call every /admin/ endpoint → 403 ADMIN_REQUIRED; guest → 401."""
+        for user in (create_user(), create_writer()):
+            client = APIClient()
+            client.force_login(user)
+            for route, method in ADMIN_ROUTES:
+                with self.subTest(role=user.active_role, route=route, method=method):
+                    response = getattr(client, method)(self._url(route), {}, format="json")
+
+                    self.assertEqual(response.status_code, 403)
+                    self.assertEqual(response.json()["error"]["code"], "ADMIN_REQUIRED")
+        for route, method in ADMIN_ROUTES:
+            with self.subTest(role="guest", route=route, method=method):
+                response = getattr(APIClient(), method)(self._url(route), {}, format="json")
+
+                self.assertEqual(response.status_code, 401)
+        self.novel.refresh_from_db()
+        self.ban.refresh_from_db()
+        self.assertEqual(self.novel.state, ModerationState.ACTIVE)
+        self.assertIsNone(self.ban.lifted_at)
+
+    def test_admin_routes_need_is_admin_only(self):
+        """An admin in the Reader role can moderate: admin is a flag, not a role."""
+        client = APIClient()
+        client.force_login(create_admin())
+
+        self.assertEqual(client.get("/api/v1/admin/bans/").status_code, 200)
 
 
 class MassAssignmentTests(TestCase):

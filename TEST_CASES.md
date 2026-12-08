@@ -35,7 +35,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 010 | Images inside chapters | 2 |
 | 011 | Novel cover image | 2 |
 | 012 | Like & comment | 3 (TC-012-07 with bans, Phase 3 PR 2) |
-| 013 | Admin moderation & bans | 3 |
+| 013 | Admin moderation & bans | 3 (+ background jobs, TC-JOB) |
 | 014 | Extensibility (API-first, versioned, modular) | 1 |
 | 015 | Search | 4 |
 | 016 | Writer info page | 4 |
@@ -243,6 +243,22 @@ Google is always mocked in tests — never call real Google.
 | TC-013-13 | A | `scope = NOVEL` without `novel_id` | 400 |
 | TC-013-14 | A | Ban error responses | `details.expires_at` present (null for permanent) |
 | TC-013-15 | A | Non-admin calls every `/admin/...` endpoint (parametrized) | 403 `ADMIN_REQUIRED` |
+| TC-013-16 | A | A timed ban passes `expires_at` and `expire_bans()` has **not** run yet | Ban already inactive: user can sign in / read; email no longer blocked (correctness never waits for the job runner) |
+| TC-013-17 | A | Admin bans another admin or themselves; ban an unknown user / novel | 400 `VALIDATION_ERROR` |
+| TC-013-18 | A | Per-novel ban: novel page, chapter list, comments list, cover upload, Mode 2 batch | 403 `NOVEL_BANNED_FOR_USER` with `details.expires_at` |
+| TC-013-19 | U | Frontend gets 403 `ACCOUNT_BANNED` from `/me/`; `/banned?until=…` / `?until=permanent` / `?reason=email_blocked` | Sent to `/banned`; page shows the end date in UTC+7, “permanently”, or the blocked-email message |
+| TC-013-20 | U | Novel / chapter page answers 403 `NOVEL_BANNED_FOR_USER` | Message with the ban end date (or “permanently”) instead of the content |
+| TC-013-21 | E | Admin (API) bans a reader from a novel, then site-wide | Reader sees the novel-ban message on the chapter; after the site ban the next page load goes to `/banned` with the end date |
+
+### Background jobs (`api/jobs.py`, from Phase 3)
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-JOB-01 | U | `run_due_jobs()` twice within a job's `every` interval, then after it | Job runs once, then again after the interval |
+| TC-JOB-02 | U | The job's lock is already held (another runner is running it) | Job is skipped, no error |
+| TC-JOB-03 | U | One job raises an exception | Error logged; the other jobs still run; the failed job is retried on the next run |
+| TC-JOB-04 | U | `enqueue(name, **kwargs)` inside a transaction | Job runs only after commit, with the kwargs; unknown name → error |
+| TC-JOB-05 | U | `manage.py run_jobs` (one pass) | Runs the due jobs (`expire_bans` is registered) |
 
 ## req_014 — Extensibility: API-first, versioned API, modular apps
 

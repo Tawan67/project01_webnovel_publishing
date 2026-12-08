@@ -104,4 +104,15 @@ describe("NovelPage", () => {
     expect(callsTo(fetchMock, "PUT", "/novels/12/like/")).toHaveLength(1);
     expect(callsTo(fetchMock, "DELETE", "/novels/12/like/")).toHaveLength(1);
   });
+
+  it("TC-013-20 a permanent per-novel ban is shown on the novel page", async () => {
+    const banned = {
+      status: 403,
+      body: { error: { code: "NOVEL_BANNED_FOR_USER", message: "You are banned from this novel.", details: { expires_at: null } } },
+    };
+    mockApi({ ...signedIn(), "GET /novels/12/": banned, "GET /novels/12/chapters/": banned });
+    renderPage("/novels/12");
+
+    expect(await screen.findByText("You are banned from this novel permanently.")).toBeInTheDocument();
+  });
 });

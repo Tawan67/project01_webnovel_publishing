@@ -133,4 +133,19 @@ describe("ChapterPage", () => {
     expect(screen.getByText("first")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more comments" })).toBeNull();
   });
+
+  it("TC-013-20 a user banned from the novel sees the ban end date instead of the chapter", async () => {
+    mockApi({
+      ...signedIn({ active_role: "READER" }),
+      "GET /chapters/301/": {
+        status: 403,
+        body: { error: { code: "NOVEL_BANNED_FOR_USER", message: "You are banned from this novel.", details: { expires_at: "2026-12-14T15:20:00Z" } } },
+      },
+    });
+    renderPage("/chapters/301");
+
+    expect(await screen.findByRole("heading", { name: "You cannot open this novel" })).toBeInTheDocument();
+    expect(screen.getByText("You are banned from this novel until 14 Dec 2026, 22:20.")).toBeInTheDocument();
+    expect(screen.queryByText("The hall was silent.")).toBeNull();
+  });
 });

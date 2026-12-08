@@ -12,13 +12,16 @@ from api.permissions import IsOwner, IsWriter
 from chapters.services import draft_and_scheduled_counts
 from api.security import log_security_event
 
+from moderation.services import check_novel_access
+
 from .models import ModerationState, Novel
+from . import services
 from .serializers import MyNovelSerializer, NovelDetailSerializer
 
 
 def visible_novels():
     return (
-        Novel.objects.filter(state=ModerationState.ACTIVE)
+        services.visible_novels()
         .select_related("writer")
         .prefetch_related("tags", "related_links")
     )
@@ -51,6 +54,11 @@ class NovelDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_owner(self, novel):
         return novel.writer
 
+    def get_object(self):
+        novel = super().get_object()
+        check_novel_access(self.request.user, novel)  # per-novel ban: no reading, no editing (req_013)
+        return novel
+
     def perform_destroy(self, novel):
         # Soft delete: the row stays for moderation; the novel and its chapters become 404.
         novel.state = ModerationState.DELETED
@@ -80,6 +88,7 @@ class NovelCoverView(APIView):
     def _novel(self):
         novel = get_object_or_404(visible_novels(), pk=self.kwargs["pk"])
         self.check_object_permissions(self.request, novel)
+        check_novel_access(self.request.user, novel)
         return novel
 
     def put(self, request, pk):

@@ -3,6 +3,7 @@
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 
+from moderation.services import site_banned_user_ids
 from novels.models import ModerationState
 
 from .models import Chapter, ChapterStatus
@@ -53,10 +54,22 @@ def draft_and_scheduled_counts(novel_ids):
 
 def readable_chapter_or_404(pk):
     """A chapter readers can open: published, not hidden, in a visible novel. Otherwise 404."""
+    chapters = Chapter.objects.select_related("novel").exclude(novel__writer__in=site_banned_user_ids())
     return get_object_or_404(
-        Chapter.objects.select_related("novel"),
+        chapters,
         pk=pk,
         status=ChapterStatus.PUBLISHED,
         state=ModerationState.ACTIVE,
         novel__state=ModerationState.ACTIVE,
     )
+
+
+# Admin moderation (req_013) — used by the moderation app.
+def chapter_for_moderation(pk):
+    """Any chapter that is not deleted (ACTIVE or BANNED), in any novel. Otherwise 404."""
+    return get_object_or_404(Chapter.objects.exclude(state=ModerationState.DELETED), pk=pk)
+
+
+def set_chapter_state(chapter, state):
+    chapter.state = state
+    chapter.save(update_fields=["state", "updated_at"])

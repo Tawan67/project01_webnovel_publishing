@@ -220,6 +220,7 @@ LOGGING = {
     },
     "loggers": {
         "security": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "jobs": {"handlers": ["console"], "level": "INFO", "propagate": False},  # api/jobs.py
         "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
     },
 }
