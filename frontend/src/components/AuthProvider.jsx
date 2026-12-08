@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { AuthContext } from "../hooks/authContext.js";
 import { getMe, logout } from "../services/account.js";
 import { ACCOUNT_BANNED_EVENT } from "../services/api.js";
+import { clearAllDrafts } from "../utils/sessionDrafts.js";
 
 /** Loads the signed-in user once (`me` = null for guests) and shares it through useAuth(). */
 export default function AuthProvider({ children }) {
@@ -29,6 +30,7 @@ export default function AuthProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await logout();
+    clearAllDrafts(); // unsaved chapters stay with the user who wrote them
     setMe(null);
   }, []);
 

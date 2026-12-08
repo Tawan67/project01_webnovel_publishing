@@ -1,18 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
 import { linkClasses } from "../components/buttonClasses.js";
 import ChapterContent from "../components/ChapterContent.jsx";
+import DraftNotice from "../components/DraftNotice.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import Panel from "../components/Panel.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
+import StickyActions from "../components/StickyActions.jsx";
 import TextField from "../components/TextField.jsx";
 import { useAction } from "../hooks/useAction.js";
+import { useUnsavedWarning } from "../hooks/useUnsavedWarning.js";
 import {
-  cancelBatch, confirmBatch, createBatch, reorderBatch, updateBatchChapter,
+  cancelBatch, confirmBatch, createBatch, getBatch, reorderBatch, updateBatchChapter,
 } from "../services/chapters.js";
 import { htmlToText, textToHtml } from "../utils/chapterText.js";
+import { clearDraft, readDraft, saveDraft } from "../utils/sessionDrafts.js";
 
 const ACCEPTED = [".txt", ".docx"];
 const SORT_MODES = [
@@ -34,6 +39,8 @@ function errorText(error) {
 /**
  * Mode 2 (req_005): upload several .txt / .docx files → check the order → review / edit each chapter
  * (or Skip) → publish them all. Nothing is public until "Publish all" / "Skip".
+ * The batch lives on the server until it is published or cancelled; this tab remembers its id (and an
+ * unsaved chapter edit) in sessionDrafts, so leaving and coming back continues the same batch.
  */
 function ChapterUpload() {
   const { novelId } = useParams();
@@ -44,6 +51,32 @@ function ChapterUpload() {
   const [edit, setEdit] = useState(null);
   const [dragId, setDragId] = useState(null);
   const { run, busy, error, setError } = useAction();
+  const draftKey = `batch:${novelId}`;
+  const [resuming, setResuming] = useState(() => readDraft(draftKey) !== null);
+  const [restored, setRestored] = useState(false);
+
+  // Coming back to the page: continue the batch this tab was working on, if it is still in preview.
+  useEffect(() => {
+    const kept = readDraft(draftKey);
+    if (!kept) return;
+    getBatch(kept.batchId)
+      .then((found) => {
+        if (found.status !== "PREVIEW" || String(found.novel_id) !== String(novelId)) throw new Error("Batch is closed");
+        setBatch(found);
+        const index = kept.edit ? found.chapters.findIndex((c) => c.id === kept.edit.chapterId) : -1;
+        if (index >= 0) {
+          setEdit({ title: kept.edit.title, text: kept.edit.text });
+          setView({ mode: "edit", index });
+        }
+        setRestored(true);
+      })
+      .catch(() => clearDraft(draftKey))
+      .finally(() => setResuming(false));
+  }, [draftKey, novelId]);
+
+  useUnsavedWarning(files.length > 0 || batch !== null);
+
+  const remember = (batchId, unsavedEdit = null) => saveDraft(draftKey, { batchId, edit: unsavedEdit });
 
   function handleFiles(event) {
     const chosen = [...event.target.files];
@@ -54,18 +87,24 @@ function ChapterUpload() {
 
   const handleUpload = (event) => {
     event.preventDefault();
-    run(async () => setBatch(await createBatch(novelId, files)));
+    run(async () => {
+      const created = await createBatch(novelId, files);
+      setBatch(created);
+      remember(created.id);
+    });
   };
 
   const publishAll = () =>
     run(async () => {
       await confirmBatch(batch.id);
+      clearDraft(draftKey);
       navigate(`/novels/${novelId}`);
     });
 
   const cancel = () =>
     run(async () => {
       await cancelBatch(batch.id);
+      clearDraft(draftKey);
       setBatch(null);
       setFiles([]);
       setView({ mode: "list" });
@@ -88,6 +127,16 @@ function ChapterUpload() {
       setView(index + 1 < batch.chapters.length ? { mode: "review", index: index + 1 } : { mode: "list" });
     });
 
+  function changeEdit(next) {
+    setEdit(next);
+    remember(batch.id, { chapterId: batch.chapters[view.index].id, ...next });
+  }
+
+  function closeEdit() {
+    remember(batch.id);
+    setView({ mode: "review", index: view.index });
+  }
+
   const saveEdit = (event) => {
     event.preventDefault();
     run(async () => {
@@ -95,12 +144,17 @@ function ChapterUpload() {
       replaceChapter(await updateBatchChapter(batch.id, chapter.id, {
         title: edit.title, content_html: textToHtml(edit.text), reviewed: true,
       }));
-      setView({ mode: "review", index: view.index });
+      closeEdit();
     });
   };
 
   const back = <Link to={`/novels/${novelId}`} className={`text-sm ${linkClasses()}`}>Back to novel</Link>;
   const errorBox = error && <ErrorMessage>{errorText(error)}</ErrorMessage>;
+  const restoredNotice = restored && (
+    <DraftNotice>Continuing the upload you started earlier in this tab. Nothing is published yet.</DraftNotice>
+  );
+
+  if (resuming) return <PageState loading />;
 
   // Step 1: choose files
   if (!batch) {
@@ -126,31 +180,24 @@ function ChapterUpload() {
   }
 
   const chapters = batch.chapters;
-  const actions = (
-    <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-      <Button onClick={publishAll} disabled={busy}>
-        {view.mode === "list" ? "Publish all" : "Skip — publish all now"}
-      </Button>
-      {view.mode !== "list" && <Button variant="secondary" onClick={() => setView({ mode: "list" })} disabled={busy}>Back to list</Button>}
-      {view.mode === "list" && <Button variant="danger" onClick={cancel} disabled={busy}>Cancel upload</Button>}
-    </div>
-  );
+  const position = `chapter ${view.index + 1} of ${chapters.length}`;
 
   // Step 3b: edit one chapter
   if (view.mode === "edit") {
     return (
       <form onSubmit={saveEdit} className="mx-auto max-w-2xl space-y-5" noValidate>
-        <PageTitle>Edit chapter {view.index + 1} of {chapters.length}</PageTitle>
+        <PageTitle>Edit {position}</PageTitle>
+        {restoredNotice}
         {errorBox}
         <TextField label="Chapter title" value={edit.title} maxLength={300} error={error?.details?.title}
-          onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
+          onChange={(e) => changeEdit({ ...edit, title: e.target.value })} />
         <TextField as="textarea" rows={18} label="Content" value={edit.text} error={error?.details?.content_html}
           hint="Leave an empty line between paragraphs."
-          onChange={(e) => setEdit({ ...edit, text: e.target.value })} />
-        <div className="flex gap-2">
+          onChange={(e) => changeEdit({ ...edit, text: e.target.value })} />
+        <StickyActions label="Edit actions" status={`Editing ${position}`}>
           <Button type="submit" disabled={busy}>Save</Button>
-          <Button variant="secondary" onClick={() => setView({ mode: "review", index: view.index })} disabled={busy}>Cancel</Button>
-        </div>
+          <Button variant="secondary" onClick={closeEdit} disabled={busy}>Cancel</Button>
+        </StickyActions>
       </form>
     );
   }
@@ -167,7 +214,7 @@ function ChapterUpload() {
         {errorBox}
         <PageTitle as="h2">{chapter.title}</PageTitle>
         <ChapterContent html={chapter.content_html} />
-        <div className="flex flex-wrap gap-2">
+        <StickyActions label="Review actions" status={`Reviewing ${position}`}>
           <Button onClick={() => markReviewedAndNext(view.index)} disabled={busy}>
             {view.index + 1 < chapters.length ? "Looks good — next" : "Looks good — done"}
           </Button>
@@ -175,8 +222,9 @@ function ChapterUpload() {
             setEdit({ title: chapter.title, text: htmlToText(chapter.content_html) });
             setView({ mode: "edit", index: view.index });
           }}>Edit</Button>
-        </div>
-        {actions}
+          <Button variant="secondary" onClick={() => setView({ mode: "list" })} disabled={busy}>Back to list</Button>
+          <Button variant="secondary" onClick={publishAll} disabled={busy}>Skip — publish all now</Button>
+        </StickyActions>
       </section>
     );
   }
@@ -189,6 +237,7 @@ function ChapterUpload() {
         <PageTitle id="batch-heading">Check {chapters.length} chapters</PageTitle>
         <p className="text-sm text-slate-600">Chapters are published in this order. Drag a row or use the arrows to move it.</p>
       </div>
+      {restoredNotice}
       {errorBox}
       <TextField as="select" label="Order" value={batch.sort_mode} disabled={busy} onChange={(e) => sortBy(e.target.value)}>
         {SORT_MODES.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
@@ -219,7 +268,10 @@ function ChapterUpload() {
       <Button variant="secondary" onClick={() => setView({ mode: "review", index: 0 })} disabled={busy}>
         Review one by one
       </Button>
-      {actions}
+      <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
+        <Button onClick={publishAll} disabled={busy}>Publish all</Button>
+        <Button variant="danger" onClick={cancel} disabled={busy}>Cancel upload</Button>
+      </div>
     </section>
   );
 }

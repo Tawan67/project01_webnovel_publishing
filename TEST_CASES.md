@@ -1,6 +1,6 @@
 # Test Cases — Web Novel Publishing Platform
 
-Based on PRD v0.9, `API_SPEC.md` and `DB_DIAGRAM.md`. Every requirement (req_001–req_027) has test cases here.
+Based on PRD v0.9, `API_SPEC.md` and `DB_DIAGRAM.md`. Every requirement (req_001–req_030) has test cases here.
 A requirement is **done** only when all of its test cases are implemented and pass in CI (see `CLAUDE.md` → Testing).
 
 ## Legend
@@ -52,6 +52,7 @@ A requirement is **done** only when all of its test cases are implemented and pa
 | 027 | Discourage copying | 5 |
 | 028 | Security baseline (OWASP Top 10:2025) | 1 (applies to all later phases) |
 | 029 | Restore deleted novel / chapter within 3 days | 3 |
+| 030 | Responsive layout (mobile to desktop) | 3 (applies to all later pages) |
 
 ---
 
@@ -114,6 +115,9 @@ Google is always mocked in tests — never call real Google.
 | TC-004-05 | E | Write → Upload → preview → Confirm | Nothing visible to a guest before Confirm; visible after |
 | TC-004-06 | E | Same content shown in preview and on the Chapter reader page | Rendered HTML identical (snapshot) |
 | TC-004-07 | E | Insert an image at a chosen spot in the editor (Phase 2) | Image appears at that position in preview and reader page |
+| TC-004-08 | U | Type a title and content, leave the page, come back (same tab); then Discard; Confirm; sign out | Draft restored with a "Restored your unsaved draft" notice; Discard brings back the empty / saved chapter; after Confirm or sign-out nothing is restored |
+| TC-004-09 | U | `beforeunload` with no changes / after typing | Not prevented / prevented (browser asks "Leave site?") |
+| TC-004-10 | E | Preview of a long chapter at 360 and 1440 px | Confirm and Back to editing visible without scrolling |
 
 ## req_005 — Chapter upload Mode 2: multi-file upload + preview & Skip
 
@@ -136,6 +140,11 @@ Google is always mocked in tests — never call real Google.
 | TC-005-15 | A | `.txt` that is not UTF-8, or a broken `.docx` | 415 `UNSUPPORTED_FILE_TYPE`, `details.files` lists it; nothing created |
 | TC-005-16 | A | `PATCH` / confirm a batch that is no longer in `PREVIEW` | 400 `VALIDATION_ERROR` |
 | TC-005-17 | E | Writer uploads 10 `.docx` files, reorders them, edits one in the preview, presses Skip | All 10 chapters published with the right titles, order and the edited content (Phase 2 "done when") |
+| TC-005-18 | E | Review a long chapter at 360 and 1440 px | Looks good, Edit, Back to list and Skip visible without scrolling; Edit opens the editor |
+| TC-005-19 | U | Upload, leave the page, come back (same tab); batch no longer `PREVIEW` or 404; after Publish all / Cancel upload | Same batch shown again with a notice; stale batch → start page and forgotten; nothing restored after publish / cancel |
+| TC-005-20 | U | Unsaved chapter edit in the batch, leave and come back | The edit form opens again with the unsaved title and content |
+| TC-005-21 | U | `beforeunload` with nothing chosen / files chosen / batch open | Not prevented / prevented / prevented |
+| TC-005-22 | E | Upload files, follow a link away, open the upload page again | The same batch is listed; publishing it works |
 
 ## req_006 — Chapter reader page
 
@@ -460,3 +469,10 @@ Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `stat
 | TC-029-08 | A | Chapter deleted on its own, then the novel deleted and restored | The chapter stays deleted (still restorable in its own window) |
 | TC-029-09 | U | Dashboard “Recently deleted” and novel page “Deleted chapters” | Shown with the restore deadline in UTC+7; Restore calls the API and moves the item back; delete confirmations mention the 3 days |
 | TC-029-10 | E | Writer deletes a chapter and the novel, restores the novel from the dashboard, then the chapter from the novel page | Both readable by a guest again |
+
+## req_030 — Responsive layout: mobile to desktop
+
+| TC | Level | Scenario | Expected |
+|---|---|---|---|
+| TC-030-01 | E | Every page (`/`, `/signin`, `/dashboard`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/novels/:id/chapters/upload`, `/chapters/:id`, `/chapters/:id/edit`, `/admin`) at 360, 768 and 1440 px, with a long unbroken novel title, synopsis, chapter text, comment and display name (Thai + Latin, no spaces) | No horizontal scroll (`scrollWidth <= innerWidth`) |
+| TC-030-02 | E | Signed-in writer opens Home at 360 px | Every header link and button is fully inside the screen |

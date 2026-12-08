@@ -4,7 +4,7 @@
 |---|---|
 | Project | project-01-webnovel-translate-public |
 | Status | Draft v0.9 |
-| Last updated | 2026-12-07 |
+| Last updated | 2026-12-08 |
 | Stack | Django 6.1 + PostgreSQL 17 (backend), React 19 + Vite (frontend), Docker Compose — see `CLAUDE.md` |
 
 ---
@@ -64,6 +64,7 @@ A website where writers publish web novels (original or translated) chapter by c
 | 027 | Discourage copying on the chapter reader page | P2 | 12 |
 | 028 | Security baseline — OWASP Top 10:2025 (non-functional) | P0 | new |
 | 029 | Writer: restore a deleted novel or chapter within 3 days | P1 | new |
+| 030 | Responsive layout: mobile to desktop (non-functional) | P0 | new |
 
 ---
 
@@ -124,6 +125,9 @@ The product is a website for publishing web novels. A novel is made of ordered c
 **Acceptance criteria**
 - Nothing is published without passing through the preview and Confirm.
 - The preview matches the final rendering on the Chapter reader page.
+- Confirm and Back to editing stay on screen while the writer scrolls the preview (a bar fixed to the bottom of the screen).
+- **Unsaved work is not lost:** what the writer typed is kept in the browser tab (`sessionStorage`) as they type. Leaving the page and coming back in the same tab brings it back with a "Restored your unsaved draft" notice and a **Discard** button. It is removed on Confirm, Discard, sign-out or when the tab is closed.
+- Closing or reloading the tab with unsaved changes asks the browser's "Leave site?" confirmation.
 
 ---
 
@@ -145,6 +149,9 @@ The product is a website for publishing web novels. A novel is made of ordered c
 - Each uploaded file becomes exactly one chapter, titled with its file name (without extension).
 - Edits made in the preview are what gets published.
 - Skip publishes all remaining chapters without further review.
+- While reviewing, **Looks good — next / done, Edit, Back to list and Skip** stay on screen (a bar fixed to the bottom of the screen), so the writer never has to scroll to the end of a long chapter. Save / Cancel do the same while editing.
+- **Unsaved work is not lost:** an uploaded batch stays on the server until it is published or cancelled. The browser tab remembers it (`sessionStorage`), so leaving the page and coming back in the same tab continues the same batch (order and edits kept), including a chapter edit that was not saved yet. Files chosen but not uploaded cannot be kept by the browser.
+- Closing or reloading the tab with files chosen or a batch open asks the browser's "Leave site?" confirmation.
 
 ---
 
@@ -497,6 +504,23 @@ Every endpoint must follow the rules below. They map to the **OWASP Top 10:2025*
 - Restore within 72 h of deletion works; after 72 h it is rejected (409 `RESTORE_EXPIRED`) and the item is no longer listed.
 - Only the owner (in the Writer role) can restore (enforced by the backend).
 - A restored novel / chapter is visible to readers again exactly as before.
+
+---
+
+### req_030 — Responsive layout: mobile to desktop (non-functional)
+**Priority:** P0 · **Source:** new (decided 2026-12-08)
+
+Every page must be usable on any screen from a **360 px wide phone** to a desktop. It applies to every page that exists now and every page added later.
+
+- No horizontal scrolling of the page at 360, 768 or 1440 px, even with long unbroken text (titles, names, URLs, comments, Thai text without spaces). Long words wrap.
+- Content that cannot shrink (e.g. a wide table) scrolls inside its own box, never the whole page. Chapter images follow req_010.
+- The header (site name, Sign in / Dashboard / Admin, role switch, Sign out) stays inside the screen at 360 px; nothing is cut off.
+- Every action can be done by touch: no action is available only on hover.
+- The layout is built mobile-first with Tailwind breakpoints (`sm:` / `md:` / `lg:`); see `CLAUDE.md`.
+
+**Acceptance criteria**
+- All TC-030 test cases pass in CI.
+- A new page is added to the TC-030-01 page list in the same change that adds the page.
 
 ---
 
