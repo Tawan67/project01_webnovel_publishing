@@ -176,7 +176,8 @@ describe("ChapterPage", () => {
     expect(within(toolbar).getByRole("link", { name: "Previous chapter" })).toHaveAttribute("href", "/chapters/300");
     expect(within(toolbar).getByRole("button", { name: "Contents" })).toBeInTheDocument();
     expect(within(toolbar).getByRole("link", { name: "Next chapter" })).toHaveAttribute("href", "/chapters/302");
-    expect(within(screen.getByRole("navigation", { name: "Site" })).getByRole("link", { name: "Novel info" })).toHaveAttribute("href", "/novels/12");
+    // The header gets Novel info one render later (the reader page tells Layout after the chapter loads).
+    expect(await within(screen.getByRole("navigation", { name: "Site" })).findByRole("link", { name: "Novel info" })).toHaveAttribute("href", "/novels/12");
   });
 
   it("TC-006-06 on the first chapter Previous is disabled", async () => {
