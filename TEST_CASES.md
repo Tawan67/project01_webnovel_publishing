@@ -250,6 +250,7 @@ Google is always mocked in tests — never call real Google.
 | TC-013-19 | U | Frontend gets 403 `ACCOUNT_BANNED` from `/me/`; `/banned?until=…` / `?until=permanent` / `?reason=email_blocked` | Sent to `/banned`; page shows the end date in UTC+7, “permanently”, or the blocked-email message |
 | TC-013-20 | U | Novel / chapter page answers 403 `NOVEL_BANNED_FOR_USER` | Message with the ban end date (or “permanently”) instead of the content |
 | TC-013-21 | E | Admin (API) bans a reader from a novel, then site-wide | Reader sees the novel-ban message on the chapter; after the site ban the next page load goes to `/banned` with the end date |
+| TC-013-22 | U | `manage.py set_admin --email <x>` for an existing user; `--remove`; unknown email | `is_admin` set / cleared and logged (user id only); unknown email → error, no user created |
 
 ### Background jobs (`api/jobs.py`, from Phase 3)
 
@@ -428,7 +429,7 @@ Google is always mocked in tests — never call real Google.
 | TC-028-04 | A | A02 | Any API response | Has `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin` |
 | TC-028-05 | A | A02 | Unknown URL under `/api/`; request with `Accept: text/html` | JSON 404 `NOT_FOUND`; JSON response, never an HTML page |
 | TC-028-06 | U | A02 | Start with `DJANGO_DEBUG=0` and no `DJANGO_SECRET_KEY` | Startup fails (`ImproperlyConfigured`) |
-| TC-028-07 | A | A04 | Public novel detail; another user's data | `writer` has only `id`, `display_name`, `avatar_url` (no email) |
+| TC-028-07 | A | A04 | Public novel detail; Home, chapter list, chapter, comments with other users' data | `writer` has only `id`, `display_name`, `avatar_url`; no response contains anyone's email |
 | TC-028-08 | A | A05 | SQL injection payloads in path, query params and JSON body (novels, chapters, profile) | No 500; payload stored / returned as plain text; ids in the path → 404; tables intact |
 | TC-028-09 | U | A05 | Scan app code (not migrations / tests) | No `.raw(`, `.extra(`, `cursor(`, `RawSQL(` |
 | TC-028-10 | A | A06 | Guest over the per-minute limit; another IP; health check | 429 `THROTTLED` with `details.retry_after` and `Retry-After` header; other IP not affected; `/health/` never limited |
@@ -441,6 +442,7 @@ Google is always mocked in tests — never call real Google.
 | TC-028-17 | A | A07 | 5 wrong passwords on `/admin/login/` from one IP, then the right password; another IP | 6th attempt → 429 even with the right password; other IP can still sign in; lockout logged |
 | TC-028-18 | E | A02 | Load the SPA through nginx (home, client-side routes, chapter reader, editor preview) | `Content-Security-Policy` (with `frame-ancestors 'none'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` present; page renders with no CSP violations; `Server` header has no nginx version |
 | TC-028-19 | U | A06 | Settings with `REDIS_URL` set / not set | Default cache is Redis / local memory |
+| TC-028-20 | A | A06 | One user posts comments / toggles likes over the limit; another user; reading comments | 429 `THROTTLED` with `retry_after`; other users and GET requests are not affected |
 
 Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `state` (callback tests in req_002), CSRF (TC-G-04), password URLs absent (TC-002-09).
 

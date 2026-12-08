@@ -75,6 +75,8 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 
 **Done when:** all P0 reqs (001–014) pass their acceptance criteria → **MVP launch**.
 
+**MVP check (2026-12-08):** every TC of req 001–014, 028 and 029 has a test and passes (backend, Vitest, Playwright). The TCs still without tests belong to Phase 4–5 (017-03, 017-06, 018-01/05, 019, 020-04..09). Known gap: an admin cannot unban content from the UI yet (banned content is 404 for admins too); the API works, and the UI comes with Reports (req_024, Phase 4).
+
 ---
 
 ## Phase 4 — Discovery & community

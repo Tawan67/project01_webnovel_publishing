@@ -2,6 +2,7 @@
 
 from django.test import TestCase
 from django.urls import URLResolver, get_resolver
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -299,3 +300,23 @@ class DataExposureTests(TestCase):
 
         self.assertEqual(set(response.json()["writer"]), {"id", "display_name", "avatar_url"})
         self.assertNotIn("private.writer@gmail.com", response.content.decode())
+
+    def test_tc_028_07_public_responses_never_contain_emails(self):
+        """TC-028-07: Home, novel, chapter list, chapter and comments never contain anyone's email."""
+        from social.models import Like
+
+        writer = create_writer(email="hidden.writer@gmail.com")
+        fan = create_user(email="hidden.fan@gmail.com")
+        novel = create_novel(writer, last_published_at=timezone.now())
+        chapter = create_chapter(novel, 1)
+        Like.objects.create(user=fan, novel=novel)
+        Comment.objects.create(chapter=chapter, user=fan, body="Nice")
+        client = APIClient()
+        client.force_login(fan)
+
+        for url in ["/api/v1/home/", f"/api/v1/novels/{novel.id}/", f"/api/v1/novels/{novel.id}/chapters/",
+                    f"/api/v1/chapters/{chapter.id}/", f"/api/v1/chapters/{chapter.id}/comments/"]:
+            with self.subTest(url=url):
+                body = client.get(url).content.decode()
+                self.assertNotIn("hidden.writer@gmail.com", body)
+                self.assertNotIn("hidden.fan@gmail.com", body)
