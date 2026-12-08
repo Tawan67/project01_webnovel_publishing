@@ -1,6 +1,6 @@
 # CLAUDE.md — project-01-webnovel-translate-public
 
-A web app for translating and publishing web novels. Backend: Django + PostgreSQL. Frontend: React (Vite). Everything runs via Docker Compose.
+SpiralNovel: a web app for translating and publishing web novels. Backend: Django + PostgreSQL. Frontend: React (Vite). Everything runs via Docker Compose.
 
 This file holds the project's context and rules. Read it before starting any task.
 
@@ -12,7 +12,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | `API_SPEC.md` | Every endpoint: method, path, request body, response JSON, error codes |
 | `DB_DIAGRAM.md` | Models, relationships, constraints (Mermaid) |
 | `TEST_CASES.md` | Test cases `TC-<req>-<nn>` for every requirement |
-| `DESIGN.md` | Look and feel (SPIRAL): token values for both themes, fonts, icons, component styles, motion. Behaviour stays in the docs above; they win if they disagree |
+| `DESIGN.md` | Look and feel (SpiralNovel brand): token values for both themes, fonts, icons, component styles, motion. Behaviour stays in the docs above; they win if they disagree |
 
 - When behavior changes, update the matching doc **in the same change**. If code and docs disagree, ask which is right — don't guess.
 

@@ -1,7 +1,8 @@
-# PRD — Web Novel Publishing Platform
+# PRD — SpiralNovel (Web Novel Publishing Platform)
 
 | | |
 |---|---|
+| Product name | **SpiralNovel** (decided 2026-12-09; logo and look in `DESIGN.md`) |
 | Project | project-01-webnovel-translate-public |
 | Status | Draft v0.9 |
 | Last updated | 2026-12-08 |

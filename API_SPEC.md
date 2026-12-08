@@ -1,4 +1,4 @@
-# API Spec — Web Novel Publishing Platform
+# API Spec — SpiralNovel (Web Novel Publishing Platform)
 
 Based on PRD v0.9 and `DB_DIAGRAM.md`. This is the contract between frontend and backend: if something is not here, add it here first.
 

@@ -1,4 +1,4 @@
-# DB / Class Diagram — Web Novel Publishing Platform
+# DB / Class Diagram — SpiralNovel (Web Novel Publishing Platform)
 
 Based on PRD v0.9. Grouped by Django app (req_014): accounts, novels, chapters, social, moderation, stats.
 Classes marked `<<service>>` hold logic only and have no database table. `<<enumeration>>` classes become Django `TextChoices`.
