@@ -275,6 +275,7 @@ Google is always mocked in tests — never call real Google.
 |---|---|---|---|
 | TC-017-01 | E | Sign-in page | Only "Continue with Google"; no password field |
 | TC-017-02 | A | Writer `GET /me/novels/`; reader calls it | Own novels with `draft_count`, `scheduled_count` / 403 |
+| TC-017-08 | E | Writer dashboard | Lists the writer's novels with links to create a novel and upload chapters (Mode 1 / Mode 2) |
 | TC-017-03 | A | `GET /me/chapters/?status=SCHEDULED` | Only the writer's own scheduled chapters |
 | TC-017-04 | A | Admin `GET /admin/users/?q=&role=&banned=` | Users with `email`; filters work |
 | TC-017-05 | E | Admin dashboard: click copy next to an email | Email is in the clipboard |

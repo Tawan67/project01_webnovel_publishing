@@ -595,7 +595,9 @@ No body. Idempotent.
 | GET | `/me/chapters/?status=SCHEDULED` | Writer | 017, 022, 023 |
 
 ### GET `/me/novels/`
-→ **200** paginated `NovelCard`, each with extra `"draft_count": 2, "scheduled_count": 1`
+The writer's own novels (not deleted), most recently changed first.
+→ **200** paginated `NovelCard`, each with extra `"draft_count": 2, "scheduled_count": 1` · **401** · **403** `WRITER_ROLE_REQUIRED`
+`draft_count` counts saved drafts only (req_023), not chapters waiting in a Mode 2 preview.
 
 ### GET `/me/chapters/?status=DRAFT|SCHEDULED`
 → **200** paginated `ChapterListItem`, each with extra `"novel": { "id": 12, "title": "..." }`
