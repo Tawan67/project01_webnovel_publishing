@@ -152,6 +152,11 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Uploaded files: novel covers (req_011) and chapter images (req_010). In docker compose MEDIA_ROOT is
+# the `media` volume; nginx serves /media/ straight from it (Django never serves media files).
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
+
 
 # Django REST Framework (req_014, API_SPEC.md → Conventions)
 

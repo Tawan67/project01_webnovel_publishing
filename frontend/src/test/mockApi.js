@@ -4,6 +4,7 @@ import { vi } from "vitest";
  * Replaces fetch with fixed answers for /api/v1/ calls (unit tests never hit the backend).
  * routes: { "GET /me/": { status: 200, body: {...} }, "POST /chapters/preview/": (body) => ({ ... }) }
  * Unknown routes fail the test. Returns the vi.fn so tests can inspect calls.
+ * Route functions get the parsed JSON body, or the FormData itself for file uploads.
  */
 export function mockApi(routes) {
   const fetchMock = vi.fn(async (url, options = {}) => {
@@ -17,7 +18,7 @@ export function mockApi(routes) {
     if (!(key in routes)) throw new Error(`Unexpected API call: ${key}`);
     const route = routes[key];
     const { status = 200, body = null } =
-      typeof route === "function" ? route(options.body ? JSON.parse(options.body) : undefined) : route;
+      typeof route === "function" ? route(parseBody(options.body)) : route;
     return new Response(status === 204 ? null : JSON.stringify(body), {
       status,
       headers: { "Content-Type": "application/json" },
@@ -40,9 +41,14 @@ export function signedIn(fields = {}) {
   };
 }
 
-/** Calls made to `METHOD path`, with parsed JSON bodies. */
+function parseBody(body) {
+  if (body instanceof FormData) return body;
+  return body ? JSON.parse(body) : undefined;
+}
+
+/** Calls made to `METHOD path`, with parsed JSON bodies (FormData bodies as they are). */
 export function callsTo(fetchMock, method, path) {
   return fetchMock.mock.calls
     .filter(([url, options = {}]) => url === `/api/v1${path}` && (options.method || "GET") === method)
-    .map(([, options = {}]) => (options.body ? JSON.parse(options.body) : undefined));
+    .map(([, options = {}]) => parseBody(options.body));
 }

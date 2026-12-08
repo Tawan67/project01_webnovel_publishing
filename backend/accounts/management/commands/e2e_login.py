@@ -31,6 +31,9 @@ class Command(BaseCommand):
         users = get_user_model().objects
         if cleanup:
             test_users = users.filter(email__endswith=E2E_DOMAIN)
+            # Uploaded files are not removed with their rows, so delete them first (req_011).
+            for novel in Novel.objects.filter(writer__in=test_users).exclude(cover=""):
+                novel.cover.delete(save=False)
             novels, _ = Novel.objects.filter(writer__in=test_users).delete()
             deleted, _ = test_users.delete()
             self.stdout.write(f"deleted {deleted} e2e users ({novels} novel rows)")

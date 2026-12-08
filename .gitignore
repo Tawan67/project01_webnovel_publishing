@@ -3,3 +3,13 @@ backend/.venv/
 __pycache__/
 frontend/node_modules/
 frontend/dist/
+
+# Local notes / reports (not part of the project)
+/report.md
+/WORKFLOW.txt
+
+# Uploaded files when running the backend locally
+backend/media/
+
+# Local-only Docker Compose overrides (e.g. exposing the db port to backend/.venv)
+docker-compose.override.yml

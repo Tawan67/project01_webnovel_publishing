@@ -197,7 +197,8 @@ Google is always mocked in tests — never call real Google.
 | TC-011-03 | A | Novel without a cover | `cover_url` = placeholder in `NovelCard` and `NovelDetail` |
 | TC-011-04 | A | `DELETE /novels/{id}/cover/` | `cover_url` = placeholder |
 | TC-011-05 | A | Non-owner uploads cover | 403 `NOT_OWNER` |
-| TC-011-06 | E | Cover shown on Home, Search, Writer info, Liked list, Novel info | Same cover (or placeholder) everywhere |
+| TC-011-06 | E | Cover shown on Home, Search, Writer info, Liked list, Novel info | Same cover (or placeholder) everywhere (Phase 2: Home + Novel info; the other pages add it when they are built) |
+| TC-011-07 | A | Upload a new cover over an old one | New `cover_url` (new file name, so browsers do not show the cached old cover) |
 
 ## req_012 — Reader: like novels & comment on chapters
 

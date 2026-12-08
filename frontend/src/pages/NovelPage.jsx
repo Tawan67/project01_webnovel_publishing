@@ -41,7 +41,7 @@ export default function NovelPage() {
   return (
     <article className="space-y-8">
       <div className="flex flex-col gap-6 sm:flex-row">
-        <img src={novel.cover_url} alt="" className="h-60 w-44 flex-none rounded-lg object-cover shadow" />
+        <img src={novel.cover_url} alt="" className="aspect-[2/3] w-44 flex-none self-start rounded-lg object-cover shadow" />
         <div className="min-w-0 flex-1 space-y-4">
           <h1 className="text-3xl font-bold text-slate-900">{novel.title}</h1>
           {novel.tags.length > 0 && (

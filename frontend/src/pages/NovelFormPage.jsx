@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
+import CoverEditor from "../components/CoverEditor.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import PageState from "../components/PageState.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
@@ -36,6 +37,7 @@ function NovelForm() {
   const isNew = !novelId;
   const navigate = useNavigate();
   const [form, setForm] = useState(isNew ? EMPTY : null);
+  const [coverUrl, setCoverUrl] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -43,7 +45,12 @@ function NovelForm() {
 
   useEffect(() => {
     if (isNew) return;
-    getNovel(novelId).then((novel) => setForm(toForm(novel))).catch(setLoadError);
+    getNovel(novelId)
+      .then((novel) => {
+        setForm(toForm(novel));
+        setCoverUrl(novel.cover_url);
+      })
+      .catch(setLoadError);
   }, [isNew, novelId]);
 
   if (!form) return <PageState loading={!loadError} error={loadError} />;
@@ -73,6 +80,12 @@ function NovelForm() {
     <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-5" noValidate>
       <h1 className="text-2xl font-bold text-slate-900">{isNew ? "Create novel" : "Edit novel"}</h1>
       <ErrorMessage error={submitError} />
+
+      {isNew ? (
+        <p className="text-sm text-slate-500">You can add a cover image after creating the novel.</p>
+      ) : (
+        coverUrl && <CoverEditor novelId={novelId} coverUrl={coverUrl} onChange={setCoverUrl} />
+      )}
 
       <TextField label="Title" value={form.title} onChange={set("title")} error={errors.title} required maxLength={200} />
       <TextField label="Author name" value={form.author_name} onChange={set("author_name")} error={errors.author_name} required maxLength={200} />

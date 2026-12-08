@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -6,6 +7,11 @@ from django.db import models
 
 PLACEHOLDER_COVER_URL = "/static/placeholder-cover.webp"
 TAG_COOLDOWN = timedelta(days=7)
+
+
+def cover_upload_to(novel, filename):
+    # A new name per upload, so browsers never show an old cached cover after a change (req_011).
+    return f"covers/{novel.pk}-{secrets.token_hex(4)}.webp"
 
 
 class NovelType(models.TextChoices):
@@ -52,6 +58,7 @@ class Novel(models.Model):
     rating = models.CharField(max_length=20, choices=ContentRating.choices)
     author_name = models.CharField(max_length=200)
     illustrator = models.CharField(max_length=200, blank=True)
+    cover = models.ImageField(upload_to=cover_upload_to, blank=True)  # WebP, 2:3 (req_011)
     # Translated novels only (null when type = ORIGINAL)
     original_title = models.CharField(max_length=300, null=True, blank=True)
     original_language = models.CharField(max_length=100, null=True, blank=True)
@@ -73,8 +80,7 @@ class Novel(models.Model):
 
     @property
     def cover_url(self):
-        # Cover upload comes in Phase 2 (req_011); until then every novel uses the placeholder.
-        return PLACEHOLDER_COVER_URL
+        return self.cover.url if self.cover else PLACEHOLDER_COVER_URL
 
     def is_visible_to(self, user):
         # Bans (req_013) are added in Phase 3.

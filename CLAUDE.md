@@ -30,6 +30,8 @@ This file holds the project's context and rules. Read it before starting any tas
 | Redis client | redis 8.2.0 | Django `RedisCache` for rate limits / admin lockout when `REDIS_URL` is set |
 | django-allauth | 65.23.1 | Google sign-in only (req_002); pulls in requests, oauthlib, PyJWT, cryptography (all pinned) |
 | nh3 | 0.3.8 | sanitises chapter HTML (`chapters/sanitize.py`); preview and storage use the same function |
+| Pillow | 13.0.0 | checks and re-encodes uploaded covers / chapter images to WebP (`api/images.py`) |
+| python-docx | 1.2.0 | reads `.docx` chapter files in Mode 2 (`chapters/importing.py`); pulls in lxml 6.2.1, typing_extensions 4.16.0 |
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
 - **All endpoints are DRF views under `/api/v1/`** (req_014).
@@ -37,6 +39,7 @@ This file holds the project's context and rules. Read it before starting any tas
 - Apps read each other's data through a `services.py` module (e.g. `chapters/services.py: published_chapters(novel)`), not through each other's models / views.
 - DRF defaults (`settings.REST_FRAMEWORK`): session auth + CSRF, **`IsAuthenticated` unless a view sets `permission_classes`**, JSON only.
 - Custom user model `accounts.User` (`AUTH_USER_MODEL`); always reference it via `settings.AUTH_USER_MODEL` / `get_user_model()`.
+- Uploaded files live in `MEDIA_ROOT` (`DJANGO_MEDIA_ROOT`, default `backend/media/`, git-ignored) and are served at `/media/` by nginx only — Django never serves them. Every image upload goes through `api/images.py` (`open_image` checks size and real type, then re-encode with `to_webp`); never store an uploaded file as it came.
 - To add any new library, ask first, then add it to `requirements.txt` with a pinned version (`==`).
 - `requirements.txt` must stay UTF-8 (on Windows PowerShell, use `pip freeze | Out-File -Encoding utf8 requirements.txt`, not `>`).
 - Config is read from environment variables (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DJANGO_SECURE_HTTPS`). With `DJANGO_DEBUG` off, the app refuses to start without `DJANGO_SECRET_KEY` or with `*` in `DJANGO_ALLOWED_HOSTS`. Set `DJANGO_SECURE_HTTPS=1` only in production behind HTTPS: it turns on Secure cookies and HSTS, and trusts `X-Forwarded-Proto`.
@@ -57,7 +60,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | Web server (prod) | nginx:alpine | serves `dist/` and proxies `/api/` → `backend:8000` with `Host $http_host` (keeps the port; needed for CSRF and the Google redirect URI) |
 
 - Not Next.js — a plain Vite SPA. Pages: `/`, `/signin`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/chapters/:id`, `/chapters/:id/edit`.
-- The signed-in user comes from `useAuth()` (`AuthProvider` loads `/me/` once; `me` is `null` for guests). API calls go through `services/api.js` (`apiFetch` adds the CSRF header and throws `ApiError` with `code` / `details`).
+- The signed-in user comes from `useAuth()` (`AuthProvider` loads `/me/` once; `me` is `null` for guests). API calls go through `services/api.js` (`apiFetch` adds the CSRF header and throws `ApiError` with `code` / `details`; pass a `FormData` as `body` for file uploads).
 - Chapter HTML is rendered only by `components/ChapterContent.jsx` (preview and reader page share it, req_004). It is already sanitised by the backend; never render other user HTML with `dangerouslySetInnerHTML`.
 - Static files the backend links to (e.g. the placeholder cover `/static/placeholder-cover.webp`) live in `frontend/public/`.
 - In dev, Vite proxies `/api` → `http://localhost:8000`.
@@ -69,12 +72,12 @@ This file holds the project's context and rules. Read it before starting any tas
 
 - Runs against the full stack from `docker compose up` (`http://localhost:8080`), timezone `Asia/Bangkok`. Override with `E2E_BASE_URL`.
 - Google sign-in is mocked with the backend command `python manage.py e2e_login --email <x>@e2e.test --role WRITER` (prints a session key; only `@e2e.test` addresses are accepted). Use `signIn()` / `api()` from `e2e/support/session.js`; they call it through `docker compose exec`.
-- After the run, `globalTeardown` deletes every `@e2e.test` user and their novels (`e2e_login --cleanup`). Set `E2E_KEEP_DATA=1` to keep them.
+- After the run, `globalTeardown` deletes every `@e2e.test` user, their novels and their uploaded files (`e2e_login --cleanup`). Set `E2E_KEEP_DATA=1` to keep them.
 
 ### Infrastructure
-- `docker-compose.yml` has 4 services: `db` (with healthcheck), `redis` (`redis:8.12.1-alpine`, cache only, no persistence), `backend` (gets `REDIS_URL=redis://redis:6379/0`), `frontend`.
+- `docker-compose.yml` has 4 services: `db` (with healthcheck), `redis` (`redis:8.12.1-alpine`, cache only, no persistence), `backend` (gets `REDIS_URL=redis://redis:6379/0` and `DJANGO_MEDIA_ROOT=/app/media`), `frontend`.
 - Only `frontend` is exposed, at **http://localhost:8080** — the backend is reached only through nginx's `/api/` (so `/admin/` is not reachable from outside the compose network). nginx adds the SPA security headers (CSP etc.) in `frontend/nginx.conf`; keep the CSP in sync when the SPA needs a new origin (e.g. images, fonts).
-- DB data lives in the `pgdata` volume.
+- DB data lives in the `pgdata` volume; uploaded covers / chapter images in the `media` volume (backend writes it, nginx serves it read-only at `/media/` with a locked-down CSP). `/api/` accepts request bodies up to 110 MB (Mode 2 uploads).
 
 ---
 
@@ -100,13 +103,13 @@ docker compose exec backend python manage.py shell
 ### Backend locally (without Docker)
 ```bash
 cd backend
-python -m venv .venv
+py -3.12 -m venv .venv            # Python 3.12, same as CI and the container (Windows: `py install 3.12` first)
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 python manage.py runserver        # http://localhost:8000
 python manage.py test             # run tests
 ```
-- Requires a running PostgreSQL and `POSTGRES_HOST=localhost` (the default `db` only works inside Docker).
+- Requires a running PostgreSQL. To use the compose `db`, create a git-ignored `docker-compose.override.yml` that publishes it on the host only, e.g. `ports: ["127.0.0.1:15432:5432"]` under `services.db`, and run with `POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=15432` set in the shell (not in `.env`: the backend container reads `.env` and needs `POSTGRES_HOST=db`). Use `127.0.0.1`, not `localhost`: on Windows `localhost` tries IPv6 first and hangs.
 
 ### Frontend locally
 ```bash
@@ -258,7 +261,7 @@ npm test
 - Test against PostgreSQL (same as production) — never switch tests to SQLite.
 - **Never call external services.** Mock Google OAuth (allauth callback / social login) in every auth test — use `accounts/tests/google.py` (`google_sign_in()`, `@fake_google_app`).
 - **Time-dependent logic** (schedules, cooldowns, ban expiry, 24 h read de-duplication, 30-day windows): patch `django.utils.timezone.now` to a fixed time; never `sleep`. Check UTC ↔ UTC+7 conversions explicitly.
-- **Files** (covers, images, `.docx`): build small files in memory (Pillow / python-docx) and use `@override_settings(MEDIA_ROOT=<temp dir>)` so nothing is written to the real media folder.
+- **Files** (covers, images, `.docx`): build small files in memory with `api/tests/files.py` (`image_file`, `docx_file`, `txt_file`, `oversized_file`) and use `@override_settings(MEDIA_ROOT=temp_media_root().name)` so nothing is written to the real media folder. E2E tests build PNG / `.docx` files with `e2e/support/files.js` (Node's zlib only).
 - **Permissions:** for every write endpoint, test guest (401), wrong role / not owner (403) and the allowed user.
 - **Errors:** assert the error `code` from `API_SPEC.md`, not only the HTTP status.
 - One behavior per test; arrange → act → assert; no test depends on another test's data.
