@@ -1,6 +1,6 @@
 # Roadmap — Web Novel Publishing Platform
 
-Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a few are delivered in parts (marked "part").
+Based on PRD v0.9. Every req_id (001–030) is assigned to exactly one phase; a few are delivered in parts (marked "part").
 
 | Phase | Name | Main reqs | Result |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 | 4 | Discovery & community | 015, 016, 018, 020, 021, 024 | Search, tags, writer pages, liked list, reports |
 | 5 | Writer tools, analytics & polish | 019, 022, 023, 025, 026, 027 | Scheduling, drafts, stats, 18+, theme, copy deterrent |
 
-`017` (additional pages) is built across phases, one page at a time. `028` (security baseline) starts in Phase 1 and applies to every later endpoint.
+`017` (additional pages) is built across phases, one page at a time. `028` (security baseline) starts in Phase 1 and applies to every later endpoint. `030` (responsive layout, added 2026-12-08) was checked against every page at the end of Phase 3 and applies to every later page.
 
 ---
 
@@ -68,6 +68,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 | 008 (rest) | Home: "Liked novels recently updated" and "Recommended" (5 most liked + 5 most read, 30-day window, hourly recompute) |
 | 017 (part) | Admin dashboard: moderation, user list with copyable email, tag list management |
 | 029 | Writer restores a deleted novel / chapter within 3 days (added 2026-12-08) |
+| 030 | Responsive layout: every page checked at 360 / 768 / 1440 px (added 2026-12-08) |
 
 **Also:** start recording `ChapterRead` (needed for Recommended) and `SiteVisit` (needed for Phase 5 stats), so data has built up by then.
 
@@ -75,7 +76,7 @@ Based on PRD v0.9. Every req_id (001–027) is assigned to exactly one phase; a 
 
 **Done when:** all P0 reqs (001–014) pass their acceptance criteria → **MVP launch**.
 
-**MVP check (2026-12-08):** every TC of req 001–014, 028 and 029 has a test and passes (backend, Vitest, Playwright). The TCs still without tests belong to Phase 4–5 (017-03, 017-06, 018-01/05, 019, 020-04..09). Known gap: an admin cannot unban content from the UI yet (banned content is 404 for admins too); the API works, and the UI comes with Reports (req_024, Phase 4).
+**MVP check (2026-12-08):** every TC of req 001–014, 028, 029 and 030 has a test and passes (backend, Vitest, Playwright). The TCs still without tests belong to Phase 4–5 (017-03, 017-06, 018-01/05, 019, 020-04..09). Known gap: an admin cannot unban content from the UI yet (banned content is 404 for admins too); the API works, and the UI comes with Reports (req_024, Phase 4).
 
 ---
 

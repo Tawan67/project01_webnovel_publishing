@@ -15,7 +15,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen font-sans text-slate-900">
+    <div className="min-h-screen font-sans text-slate-900 wrap-anywhere">
       <header className="border-b border-slate-200 bg-white">
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3">
           <Link to="/" className="text-lg font-bold text-brand-700">Web Novel</Link>

@@ -139,3 +139,104 @@ describe("ChapterUploadPage (req_005)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Some files could not be read. old.txt");
   });
 });
+
+describe("ChapterUploadPage unsaved work (req_005)", () => {
+  const leaveIsBlocked = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const UPLOAD = { "POST /novels/12/batches/": { status: 201, body: UPLOADED } };
+
+  async function uploadThenLeave(routes = {}) {
+    mockApi({ ...signedIn(), ...UPLOAD, ...routes });
+    const first = renderPage("/novels/12/chapters/upload");
+    await uploadFiles(["Ch 10.txt", "Ch 2.txt", "Ch 1.txt"]);
+    await screen.findByRole("heading", { name: "Check 3 chapters" });
+    return first;
+  }
+
+  it("TC-005-19 coming back continues the same batch", async () => {
+    (await uploadThenLeave()).unmount();
+    const fetchMock = mockApi({ ...signedIn(), "GET /batches/14/": { body: UPLOADED } });
+
+    renderPage("/novels/12/chapters/upload");
+
+    expect(await screen.findByRole("heading", { name: "Check 3 chapters" })).toBeInTheDocument();
+    expect(listedTitles()).toEqual(["Ch 10", "Ch 2", "Ch 1"]);
+    expect(screen.getByText(/Continuing the upload you started earlier/)).toBeInTheDocument();
+    expect(callsTo(fetchMock, "GET", "/batches/14/")).toHaveLength(1);
+  });
+
+  it.each([
+    ["already published", { body: { ...UPLOADED, status: "CONFIRMED" } }],
+    ["gone", { status: 404, body: { error: { code: "NOT_FOUND", message: "Not found." } } }],
+  ])("TC-005-19 a batch that is %s is forgotten and the page starts fresh", async (_, answer) => {
+    (await uploadThenLeave()).unmount();
+    mockApi({ ...signedIn(), "GET /batches/14/": answer });
+
+    renderPage("/novels/12/chapters/upload");
+
+    expect(await screen.findByLabelText("Chapter files")).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("TC-005-19 nothing is remembered after Publish all or Cancel upload", async () => {
+    const page = await uploadThenLeave({
+      "POST /batches/14/confirm/": { body: { ...UPLOADED, status: "CONFIRMED" } },
+      "GET /novels/12/": { body: novelDetail() },
+      "GET /novels/12/chapters/": { body: [] },
+    });
+    expect(sessionStorage.length).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Publish all" }));
+    await screen.findByRole("heading", { level: 1, name: "Dark Magic Academy" });
+    expect(sessionStorage.length).toBe(0);
+    page.unmount();
+
+    await uploadThenLeave({ "DELETE /batches/14/": { status: 204 } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel upload" }));
+    await screen.findByLabelText("Chapter files");
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("TC-005-20 an unsaved chapter edit comes back", async () => {
+    const first = await uploadThenLeave();
+    fireEvent.click(screen.getByRole("button", { name: "Review one by one" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Chapter title"), { target: { value: "Ch 10 — Rain" } });
+    fireEvent.change(screen.getByLabelText("Content"), { target: { value: "Half-written" } });
+    first.unmount();
+    mockApi({ ...signedIn(), "GET /batches/14/": { body: UPLOADED } });
+
+    renderPage("/novels/12/chapters/upload");
+
+    expect(await screen.findByRole("heading", { name: "Edit chapter 1 of 3" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Chapter title")).toHaveValue("Ch 10 — Rain");
+    expect(screen.getByLabelText("Content")).toHaveValue("Half-written");
+  });
+
+  it("TC-005-18 review keeps every action in one bar", async () => {
+    await uploadThenLeave();
+    fireEvent.click(screen.getByRole("button", { name: "Review one by one" }));
+
+    const bar = await screen.findByRole("group", { name: "Review actions" });
+    for (const name of ["Looks good — next", "Edit", "Back to list", "Skip — publish all now"]) {
+      expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(within(bar).getByText("Reviewing chapter 1 of 3")).toBeInTheDocument();
+  });
+
+  it("TC-005-21 closing the tab asks first once files are chosen or a batch is open", async () => {
+    mockApi({ ...signedIn(), ...UPLOAD });
+    renderPage("/novels/12/chapters/upload");
+    const input = await screen.findByLabelText("Chapter files");
+    expect(leaveIsBlocked()).toBe(false);
+
+    fireEvent.change(input, { target: { files: [new File(["text"], "Ch 1.txt", { type: "text/plain" })] } });
+    expect(leaveIsBlocked()).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("heading", { name: "Check 3 chapters" });
+    expect(leaveIsBlocked()).toBe(true);
+  });
+});

@@ -141,3 +141,93 @@ describe("ChapterEditorPage images (req_010)", () => {
     expect(callsTo(fetchMock, "POST", "/images/")).toEqual([]);
   });
 });
+
+describe("ChapterEditorPage unsaved work (req_004)", () => {
+  const leaveIsBlocked = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  async function typeChapter(title, text) {
+    fireEvent.change(await screen.findByLabelText("Chapter title"), { target: { value: title } });
+    fireEvent.change(screen.getByLabelText("Content"), { target: { value: text } });
+  }
+
+  it("TC-004-08 what was typed comes back after leaving the page", async () => {
+    mockApi(signedIn());
+    const first = renderPage("/novels/12/chapters/new");
+    await typeChapter("Chapter 1", "Hello world");
+    first.unmount();
+
+    renderPage("/novels/12/chapters/new");
+
+    expect(await screen.findByLabelText("Chapter title")).toHaveValue("Chapter 1");
+    expect(screen.getByLabelText("Content")).toHaveValue("Hello world");
+    expect(screen.getByText("Restored your unsaved draft from earlier in this tab.")).toBeInTheDocument();
+  });
+
+  it("TC-004-08 Discard brings back the saved chapter and forgets the draft", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /chapters/301/": { body: chapterDetail({ id: 301, title: "Old", content_html: "<p>Old text</p>", is_owner: true }) },
+    });
+    const first = renderPage("/chapters/301/edit");
+    await typeChapter("New", "New text");
+    first.unmount();
+    const second = renderPage("/chapters/301/edit");
+    expect(await screen.findByLabelText("Chapter title")).toHaveValue("New");
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+
+    expect(screen.getByLabelText("Chapter title")).toHaveValue("Old");
+    expect(screen.getByLabelText("Content")).toHaveValue("Old text");
+    second.unmount();
+    renderPage("/chapters/301/edit");
+    expect(await screen.findByLabelText("Chapter title")).toHaveValue("Old");
+    expect(screen.queryByText(/Restored your unsaved draft/)).toBeNull();
+  });
+
+  it("TC-004-08 nothing is restored after Confirm", async () => {
+    const published = chapterDetail({ id: 400, title: "Chapter 1", content_html: "<p>Hello world</p>", is_owner: true });
+    mockApi({
+      ...signedIn(),
+      "POST /chapters/preview/": (body) => ({ body }),
+      "POST /novels/12/chapters/": { status: 201, body: published },
+      "GET /chapters/400/": { body: published },
+    });
+    const first = renderPage("/novels/12/chapters/new");
+    await typeChapter("Chapter 1", "Hello world");
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    await screen.findByRole("heading", { level: 1, name: "Chapter 1" });
+    first.unmount();
+
+    renderPage("/novels/12/chapters/new");
+
+    expect(await screen.findByLabelText("Chapter title")).toHaveValue("");
+    expect(screen.getByLabelText("Content")).toHaveValue("");
+  });
+
+  it("TC-004-08 signing out forgets the draft", async () => {
+    mockApi({ ...signedIn(), "POST /auth/logout/": { status: 204 } });
+    renderPage("/novels/12/chapters/new");
+    await typeChapter("Chapter 1", "Hello world");
+    expect(sessionStorage.length).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await waitFor(() => expect(sessionStorage.length).toBe(0));
+  });
+
+  it("TC-004-09 closing the tab asks first only when there are unsaved changes", async () => {
+    mockApi(signedIn());
+    renderPage("/novels/12/chapters/new");
+    await screen.findByLabelText("Chapter title");
+    expect(leaveIsBlocked()).toBe(false);
+
+    await typeChapter("Chapter 1", "Hello");
+
+    expect(leaveIsBlocked()).toBe(true);
+  });
+});
