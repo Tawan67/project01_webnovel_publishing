@@ -36,12 +36,23 @@ export default function HomePage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center gap-4">
-        <PageTitle size="lg">Web Novel</PageTitle>
-        {me?.active_role === "WRITER" && (
-          <Link to="/novels/new" className={`ml-auto ${buttonClasses()}`}>Create novel</Link>
-        )}
-      </div>
+      {/* Hero "The Breakthrough Showcase" (DESIGN.md §5.4) */}
+      <section aria-labelledby="home-title"
+        className="flex flex-col items-center gap-6 rounded-lg border border-line bg-radial-[at_20%_40%] from-accent-500/15 via-surface to-canvas px-4 py-8 text-center sm:flex-row sm:px-8 sm:text-left">
+        <img src="/brand/logo-384.webp" alt="" width="160" height="160" className="size-32 flex-none sm:size-40" />
+        <div className="space-y-4">
+          <PageTitle id="home-title" size="lg" className="md:text-4xl">
+            <span className="text-brand-600">Spiral</span>Novel
+          </PageTitle>
+          <p className="text-fg-body">From the vortex to the breakthrough: stories worth drilling into.</p>
+          <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
+            <a href={hasRecommended ? "#recommended" : "#recently-updated"} className={buttonClasses()}>Start reading</a>
+            {me?.active_role === "WRITER" && (
+              <Link to="/novels/new" className={buttonClasses("secondary")}>Create novel</Link>
+            )}
+          </div>
+        </div>
+      </section>
 
       <NovelSection id="recently-updated" title="Recently updated" novels={data?.recently_updated}
         state={<PageState loading={loading} error={error} />} empty="No novels yet." />

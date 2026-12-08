@@ -9,7 +9,12 @@ const SIZES = {
   compact: "px-2 sm:px-4", // several buttons in one row on a 360 px screen (reader toolbar)
 };
 const VARIANTS = {
-  primary: "bg-brand-600 text-on-brand hover:bg-brand-700 disabled:bg-disabled",
+  // The shine (DESIGN.md §5.2) is decoration only: a light streak that crosses once on hover / keyboard focus.
+  primary:
+    "relative overflow-hidden bg-brand-600 text-on-brand hover:bg-brand-700 disabled:bg-disabled " +
+    "after:pointer-events-none after:absolute after:inset-0 after:-translate-x-full after:bg-linear-[110deg] " +
+    "after:from-transparent after:via-sheen/35 after:to-transparent " +
+    "motion-safe:not-disabled:hover:after:animate-shine motion-safe:focus-visible:after:animate-shine",
   secondary: "border border-line-strong bg-surface text-fg-soft hover:bg-surface-strong disabled:text-disabled",
   danger: "border border-danger-300 bg-surface text-danger-700 hover:bg-danger-50",
 };

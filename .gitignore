@@ -13,3 +13,6 @@ backend/media/
 
 # Local-only Docker Compose overrides (e.g. exposing the db port to backend/.venv)
 docker-compose.override.yml
+
+# Original logo artwork (large source files; optimised copies live in frontend/public/brand)
+/logo/

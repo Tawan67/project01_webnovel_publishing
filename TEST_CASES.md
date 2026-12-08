@@ -192,6 +192,7 @@ Google is always mocked in tests — never call real Google.
 | TC-008-10 | A | Open the same chapter 5 times within 24 h (same user / same `anon_id`) | 1 read recorded; a 6th open after 24 h → 2 reads |
 | TC-008-11 | A | Guest without an `anon_id` cookie opens a chapter | Response sets `anon_id` (HttpOnly, SameSite=Lax); a forged / malformed `anon_id` is replaced, not stored |
 | TC-008-12 | A | Reads recorded | `Novel.total_reads` +1 per recorded read; owner opening an unpublished chapter records nothing |
+| TC-008-13 | U | Open Home as guest / as writer | Hero: logo, heading "SpiralNovel", "Start reading" jumps to Recommended (or Recently updated when empty); writers also get "Create novel"; the header's site name "SpiralNovel" links to Home |
 
 ## req_009 — Writer: edit & delete own novels and chapters
 
