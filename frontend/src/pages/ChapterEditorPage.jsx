@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
 import ChapterContent from "../components/ChapterContent.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import ImagePicker from "../components/ImagePicker.jsx";
 import PageState from "../components/PageState.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
 import TextField from "../components/TextField.jsx";
-import { createChapter, getChapter, previewChapter, updateChapter } from "../services/chapters.js";
-import { htmlToText, textToHtml } from "../utils/chapterText.js";
+import { createChapter, getChapter, previewChapter, updateChapter, uploadImage } from "../services/chapters.js";
+import { htmlToText, imageMarker, textToHtml } from "../utils/chapterText.js";
 
 /**
  * Mode 1 editor (req_004): write → Upload → preview (exactly as readers will see it) → Confirm.
@@ -23,6 +24,8 @@ function ChapterEditor() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [imageError, setImageError] = useState(null);
+  const contentRef = useRef(null);
 
   useEffect(() => {
     if (isNew) return;
@@ -65,6 +68,24 @@ function ChapterEditor() {
       navigate(`/chapters/${chapter.id}`);
     });
 
+  // Upload the image, then put it as its own paragraph where the cursor is (req_010, TC-004-07).
+  async function handleImage(file) {
+    setImageError(null);
+    setBusy(true);
+    try {
+      const image = await uploadImage(file);
+      const at = contentRef.current?.selectionStart ?? draft.text.length;
+      const before = draft.text.slice(0, at).replace(/\s+$/, "");
+      const after = draft.text.slice(at).replace(/^\s+/, "");
+      const text = [before, imageMarker(image.url), after].filter(Boolean).join("\n\n");
+      setDraft({ ...draft, text });
+    } catch (err) {
+      setImageError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const heading = isNew ? "New chapter" : "Edit chapter";
 
   if (preview) {
@@ -95,9 +116,14 @@ function ChapterEditor() {
       <TextField label="Chapter title" value={draft.title} maxLength={300} error={errors.title}
         onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
       <TextField as="textarea" rows={18} label="Content" value={draft.text} error={errors.content_html}
-        hint="Leave an empty line between paragraphs."
+        ref={contentRef}
+        hint="Leave an empty line between paragraphs. Images appear where their [image: …] line is."
         onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
-      <Button type="submit" disabled={busy}>Upload</Button>
+      <ErrorMessage error={imageError} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={busy}>Upload</Button>
+        <ImagePicker label="Insert image" maxMb={5} onPick={handleImage} onError={setImageError} disabled={busy} />
+      </div>
     </form>
   );
 }

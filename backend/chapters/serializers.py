@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
-from .models import Chapter, ChapterStatus
+from .models import Chapter, ChapterStatus, ScheduleMode, SortMode, UploadBatch
 from .sanitize import CONTENT_MAX_LENGTH, sanitize_chapter_html
-from .services import neighbours
+from .services import batch_chapters, neighbours
 
 SCHEDULE_MODES = ["NOW", "SCHEDULE", "DRAFT"]
 PHASE_1_MODES = {"NOW"}
@@ -93,3 +93,61 @@ class ChapterDetailSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         user = request.user if request else None
         return bool(user and user.is_authenticated and chapter.novel.writer_id == user.id)
+
+
+# --- Mode 2 upload batches (req_005) ---
+
+class BatchChapterSerializer(serializers.ModelSerializer):
+    """A chapter inside the Batch object (API_SPEC.md → Upload Batches)."""
+
+    class Meta:
+        model = Chapter
+        fields = ["id", "position", "file_name", "title", "content_html", "reviewed", "publish_at"]
+        read_only_fields = fields
+
+
+class BatchSerializer(serializers.ModelSerializer):
+    novel_id = serializers.IntegerField(read_only=True)
+    chapters = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UploadBatch
+        fields = ["id", "novel_id", "status", "sort_mode", "schedule_mode", "chapters", "created_at"]
+        read_only_fields = fields
+
+    def get_chapters(self, batch):
+        return BatchChapterSerializer(batch_chapters(batch), many=True).data
+
+
+class BatchOrderSerializer(serializers.Serializer):
+    sort_mode = serializers.ChoiceField(choices=SortMode.choices)
+    chapter_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
+
+    def validate(self, attrs):
+        if attrs["sort_mode"] != SortMode.MANUAL:
+            return attrs
+        batch_ids = {chapter.id for chapter in batch_chapters(self.context["batch"])}
+        ids = attrs.get("chapter_ids")
+        if ids is None or len(ids) != len(batch_ids) or set(ids) != batch_ids:
+            raise serializers.ValidationError({"chapter_ids": ["List every chapter of this batch exactly once."]})
+        return attrs
+
+
+class BatchChapterUpdateSerializer(ChapterContentSerializer):
+    title = serializers.CharField(max_length=300, required=False)
+    content_html = serializers.CharField(max_length=CONTENT_MAX_LENGTH, required=False)
+    reviewed = serializers.BooleanField(required=False)
+
+
+class BatchScheduleSerializer(serializers.Serializer):
+    mode = serializers.ChoiceField(choices=ScheduleMode.choices)
+
+    def validate_mode(self, mode):
+        if mode != ScheduleMode.NOW:
+            # Scheduled batches (req_022) arrive in Phase 5.
+            raise serializers.ValidationError("Only NOW is available for now.")
+        return mode
+
+
+class BatchConfirmSerializer(serializers.Serializer):
+    schedule = BatchScheduleSerializer(required=False)

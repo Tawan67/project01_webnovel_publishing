@@ -68,6 +68,7 @@ export default function NovelPage() {
           {canManage && (
             <div className="flex flex-wrap gap-2">
               <Link to={`/novels/${novel.id}/chapters/new`} className={buttonClasses()}>Add chapter</Link>
+              <Link to={`/novels/${novel.id}/chapters/upload`} className={buttonClasses("secondary")}>Upload files</Link>
               <Link to={`/novels/${novel.id}/edit`} className={buttonClasses("secondary")}>Edit novel</Link>
               <Button variant="danger" onClick={handleDelete}>Delete novel</Button>
             </div>

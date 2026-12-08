@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { chapterDetail, novelDetail } from "../test/fixtures.js";
 import { callsTo, mockApi, signedIn } from "../test/mockApi.js";
@@ -98,5 +98,46 @@ describe("ChapterEditorPage", () => {
     expect(callsTo(fetchMock, "PATCH", "/chapters/301/")).toEqual([
       { title: "New", content_html: "<p>Line one</p><p>Line two</p>" },
     ]);
+  });
+});
+
+describe("ChapterEditorPage images (req_010)", () => {
+  const IMAGE = { id: 88, url: "/media/chapters/0a1b2c3d.webp", width: 1200, height: 800, size_bytes: 1000 };
+
+  it("TC-004-07 inserts an uploaded image where the cursor is and previews it", async () => {
+    const fetchMock = mockApi({
+      ...signedIn(),
+      "POST /images/": { status: 201, body: IMAGE },
+      "POST /chapters/preview/": (body) => ({ body }),
+    });
+    renderPage("/novels/12/chapters/new");
+    const content = await screen.findByLabelText("Content");
+    fireEvent.change(screen.getByLabelText("Chapter title"), { target: { value: "Chapter 1" } });
+    fireEvent.change(content, { target: { value: "First paragraph\n\nSecond paragraph" } });
+    content.setSelectionRange(15, 15); // end of "First paragraph"
+
+    const file = new File(["x"], "map.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Insert image"), { target: { files: [file] } });
+
+    await waitFor(() => expect(content.value).toBe(
+      "First paragraph\n\n[image: /media/chapters/0a1b2c3d.webp]\n\nSecond paragraph",
+    ));
+    expect(callsTo(fetchMock, "POST", "/images/")[0].get("file")).toBe(file);
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("heading", { name: "Preview" });
+    expect(screen.getByTestId("chapter-content").querySelector("img").getAttribute("src")).toBe(IMAGE.url);
+  });
+
+  it("rejects a GIF before uploading it", async () => {
+    const fetchMock = mockApi(signedIn());
+    renderPage("/novels/12/chapters/new");
+    await screen.findByLabelText("Content");
+
+    fireEvent.change(screen.getByLabelText("Insert image"), {
+      target: { files: [new File(["x"], "anim.gif", { type: "image/gif" })] },
+    });
+
+    expect(await screen.findByText("Only JPG, PNG and WebP images are accepted.")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "POST", "/images/")).toEqual([]);
   });
 });
