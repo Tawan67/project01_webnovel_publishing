@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
+import { linkClasses } from "../components/buttonClasses.js";
 import ChapterContent from "../components/ChapterContent.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
+import PageTitle from "../components/PageTitle.jsx";
+import Panel from "../components/Panel.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
 import TextField from "../components/TextField.jsx";
+import { useAction } from "../hooks/useAction.js";
 import {
   cancelBatch, confirmBatch, createBatch, reorderBatch, updateBatchChapter,
 } from "../services/chapters.js";
@@ -39,20 +43,7 @@ function ChapterUpload() {
   const [view, setView] = useState({ mode: "list" }); // or { mode: "review" | "edit", index }
   const [edit, setEdit] = useState(null);
   const [dragId, setDragId] = useState(null);
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  async function run(action) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { run, busy, error, setError } = useAction();
 
   function handleFiles(event) {
     const chosen = [...event.target.files];
@@ -108,7 +99,7 @@ function ChapterUpload() {
     });
   };
 
-  const back = <Link to={`/novels/${novelId}`} className="text-sm text-brand-600 hover:underline">Back to novel</Link>;
+  const back = <Link to={`/novels/${novelId}`} className={`text-sm ${linkClasses()}`}>Back to novel</Link>;
   const errorBox = error && <ErrorMessage>{errorText(error)}</ErrorMessage>;
 
   // Step 1: choose files
@@ -117,7 +108,7 @@ function ChapterUpload() {
       <form onSubmit={handleUpload} className="mx-auto max-w-2xl space-y-5" noValidate>
         <div>
           {back}
-          <h1 className="text-2xl font-bold text-slate-900">Upload chapter files</h1>
+          <PageTitle>Upload chapter files</PageTitle>
           <p className="text-sm text-slate-600">
             Each file becomes one chapter: the file name is the title, the text is the content. .txt (UTF-8) or .docx, up to 2 MB each, 50 files at a time.
           </p>
@@ -149,7 +140,7 @@ function ChapterUpload() {
   if (view.mode === "edit") {
     return (
       <form onSubmit={saveEdit} className="mx-auto max-w-2xl space-y-5" noValidate>
-        <h1 className="text-2xl font-bold text-slate-900">Edit chapter {view.index + 1} of {chapters.length}</h1>
+        <PageTitle>Edit chapter {view.index + 1} of {chapters.length}</PageTitle>
         {errorBox}
         <TextField label="Chapter title" value={edit.title} maxLength={300} error={error?.details?.title}
           onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
@@ -174,7 +165,7 @@ function ChapterUpload() {
           <p>Nothing is published until you click Publish all or Skip.</p>
         </div>
         {errorBox}
-        <h2 className="text-2xl font-bold text-slate-900">{chapter.title}</h2>
+        <PageTitle as="h2">{chapter.title}</PageTitle>
         <ChapterContent html={chapter.content_html} />
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => markReviewedAndNext(view.index)} disabled={busy}>
@@ -195,14 +186,14 @@ function ChapterUpload() {
     <section aria-labelledby="batch-heading" className="mx-auto max-w-2xl space-y-5">
       <div>
         {back}
-        <h1 id="batch-heading" className="text-2xl font-bold text-slate-900">Check {chapters.length} chapters</h1>
+        <PageTitle id="batch-heading">Check {chapters.length} chapters</PageTitle>
         <p className="text-sm text-slate-600">Chapters are published in this order. Drag a row or use the arrows to move it.</p>
       </div>
       {errorBox}
       <TextField as="select" label="Order" value={batch.sort_mode} disabled={busy} onChange={(e) => sortBy(e.target.value)}>
         {SORT_MODES.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
       </TextField>
-      <ol className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" aria-label="Chapters to publish">
+      <Panel as="ol" divided aria-label="Chapters to publish">
         {chapters.map((chapter, index) => (
           <li key={chapter.id} draggable={!busy}
             onDragStart={() => setDragId(chapter.id)}
@@ -224,7 +215,7 @@ function ChapterUpload() {
               onClick={() => setView({ mode: "review", index })}>Review</Button>
           </li>
         ))}
-      </ol>
+      </Panel>
       <Button variant="secondary" onClick={() => setView({ mode: "review", index: 0 })} disabled={busy}>
         Review one by one
       </Button>

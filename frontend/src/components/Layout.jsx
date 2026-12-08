@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth.js";
+import { linkClasses } from "./buttonClasses.js";
 import RoleSwitch from "./RoleSwitch.jsx";
 
 export default function Layout() {
@@ -20,14 +21,14 @@ export default function Layout() {
           <Link to="/" className="text-lg font-bold text-brand-700">Web Novel</Link>
           <div className="ml-auto flex items-center gap-3">
             {!loading && !me && (
-              <Link to={`/signin?next=${next}`} className="text-sm font-medium text-brand-600 hover:underline">
+              <Link to={`/signin?next=${next}`} className={`text-sm font-medium ${linkClasses()}`}>
                 Sign in
               </Link>
             )}
             {me && (
               <>
                 {me.active_role === "WRITER" && (
-                  <Link to="/dashboard" className="text-sm font-medium text-brand-600 hover:underline">Dashboard</Link>
+                  <Link to="/dashboard" className={`text-sm font-medium ${linkClasses()}`}>Dashboard</Link>
                 )}
                 {me.is_admin && (
                   <Link to="/admin" className="text-sm font-medium text-red-700 hover:underline">Admin</Link>

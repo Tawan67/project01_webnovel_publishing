@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAction } from "../../hooks/useAction.js";
 import { useApi } from "../../hooks/useApi.js";
 import { createTag, deleteTag, getTags } from "../../services/admin.js";
 import Button from "../Button.jsx";
@@ -10,28 +11,19 @@ import TextField from "../TextField.jsx";
 export default function AdminTags() {
   const { data, error, loading, reload } = useApi(getTags, "tags");
   const [name, setName] = useState("");
-  const [actionError, setActionError] = useState(null);
-
-  async function run(action) {
-    setActionError(null);
-    try {
-      await action();
-      reload();
-      return true;
-    } catch (err) {
-      setActionError(err);
-      return false;
-    }
-  }
+  const { run, error: actionError } = useAction();
 
   async function handleAdd(event) {
     event.preventDefault();
-    if (await run(() => createTag(name))) setName("");
+    if (await run(() => createTag(name))) {
+      setName("");
+      reload();
+    }
   }
 
-  function handleDelete(tag) {
+  async function handleDelete(tag) {
     if (!window.confirm(`Delete the tag "${tag.name}"? It will be removed from every novel.`)) return;
-    run(() => deleteTag(tag.id));
+    if (await run(() => deleteTag(tag.id))) reload();
   }
 
   return (

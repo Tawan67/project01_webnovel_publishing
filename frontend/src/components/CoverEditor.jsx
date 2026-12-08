@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useAction } from "../hooks/useAction.js";
 import { removeCover, uploadCover } from "../services/novels.js";
 import Button from "./Button.jsx";
 import ErrorMessage from "./ErrorMessage.jsx";
@@ -8,19 +8,10 @@ const PLACEHOLDER = "/static/placeholder-cover.webp";
 
 /** Cover image of a novel: upload (saved right away, cropped to 2:3) or remove (req_011). */
 export default function CoverEditor({ novelId, coverUrl, onChange }) {
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const { run: runAction, busy, error, setError } = useAction();
 
-  async function run(action) {
-    setBusy(true);
-    setError(null);
-    try {
-      onChange((await action()).cover_url);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
+  function run(action) {
+    runAction(async () => onChange((await action()).cover_url));
   }
 
   return (

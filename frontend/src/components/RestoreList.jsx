@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAction } from "../hooks/useAction.js";
 import { formatDate } from "../utils/formatDate.js";
 import Button from "./Button.jsx";
 import ErrorMessage from "./ErrorMessage.jsx";
@@ -9,19 +10,13 @@ import ErrorMessage from "./ErrorMessage.jsx";
  */
 export default function RestoreList({ title, label, items, onRestore }) {
   const [busyId, setBusyId] = useState(null);
-  const [error, setError] = useState(null);
+  const { run, error } = useAction();
   if (!items?.length) return null;
 
   async function handleRestore(item) {
     setBusyId(item.id);
-    setError(null);
-    try {
-      await onRestore(item);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusyId(null);
-    }
+    await run(() => onRestore(item));
+    setBusyId(null);
   }
 
   return (

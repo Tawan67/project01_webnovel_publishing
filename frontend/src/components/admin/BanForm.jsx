@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAction } from "../../hooks/useAction.js";
 import { createBan } from "../../services/admin.js";
 import Button from "../Button.jsx";
 import ErrorMessage from "../ErrorMessage.jsx";
@@ -11,27 +12,19 @@ export default function BanForm({ user, onDone, onCancel }) {
   const [days, setDays] = useState("7");
   const [permanent, setPermanent] = useState(false);
   const [reason, setReason] = useState("");
-  const [error, setError] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const { run, busy: saving, error } = useAction();
   const fields = error?.details ?? {};
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      await createBan({
+    const done = await run(() => createBan({
         user_id: user.id,
         scope,
         novel_id: scope === "NOVEL" ? Number(novelId) || null : null,
         reason,
         duration_days: permanent ? null : Number(days),
-      });
-      onDone();
-    } catch (err) {
-      setError(err);
-      setSaving(false);
-    }
+      }));
+    if (done) onDone();
   }
 
   return (

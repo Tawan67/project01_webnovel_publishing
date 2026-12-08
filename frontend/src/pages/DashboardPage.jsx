@@ -1,11 +1,21 @@
 import { Link } from "react-router";
 import { buttonClasses } from "../components/buttonClasses.js";
+import NovelCard from "../components/NovelCard.jsx";
 import PageState from "../components/PageState.jsx";
+import PageTitle from "../components/PageTitle.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
 import RestoreList from "../components/RestoreList.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { getDeletedNovels, getMyNovels, restoreNovel } from "../services/novels.js";
-import { formatDate } from "../utils/formatDate.js";
+
+/** "No chapters published yet · 2 drafts · 1 scheduled" (only the parts that apply). */
+function writerNotes(novel) {
+  return [
+    !novel.last_published_at && "No chapters published yet",
+    novel.draft_count > 0 && `${novel.draft_count} drafts`,
+    novel.scheduled_count > 0 && `${novel.scheduled_count} scheduled`,
+  ].filter(Boolean).join(" · ");
+}
 
 /** Writer dashboard (req_017, Phase 2 part): my novels, create novel, add / upload chapters. */
 function Dashboard() {
@@ -21,7 +31,7 @@ function Dashboard() {
   return (
     <section aria-labelledby="dashboard-heading" className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 id="dashboard-heading" className="text-2xl font-bold text-slate-900">Writer dashboard</h1>
+        <PageTitle id="dashboard-heading">Writer dashboard</PageTitle>
         <Link to="/novels/new" className={`ml-auto ${buttonClasses()}`}>Create novel</Link>
       </div>
       <RestoreList
@@ -37,18 +47,10 @@ function Dashboard() {
       ) : (
         <ul className="space-y-3" aria-label="My novels">
           {data.results.map((novel) => (
-            <li key={novel.id} className="flex gap-4 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-              <img src={novel.cover_url} alt="" className="aspect-[2/3] w-16 flex-none self-start rounded object-cover" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <h2 className="font-semibold text-slate-900">
-                  <Link to={`/novels/${novel.id}`} className="hover:text-brand-600 hover:underline">{novel.title}</Link>
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {novel.last_published_at ? `Updated ${formatDate(novel.last_published_at)}` : "No chapters published yet"}
-                  {novel.draft_count > 0 && ` · ${novel.draft_count} drafts`}
-                  {novel.scheduled_count > 0 && ` · ${novel.scheduled_count} scheduled`}
-                </p>
-                <div className="flex flex-wrap gap-2">
+            <li key={novel.id}>
+              <NovelCard novel={novel} headingLevel={2}>
+                <p className="mt-1 text-xs text-slate-500">{writerNotes(novel)}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
                   <Link to={`/novels/${novel.id}/chapters/new`} aria-label={`Add chapter to ${novel.title}`}
                     className={buttonClasses("secondary")}>Add chapter</Link>
                   <Link to={`/novels/${novel.id}/chapters/upload`} aria-label={`Upload files to ${novel.title}`}
@@ -56,7 +58,7 @@ function Dashboard() {
                   <Link to={`/novels/${novel.id}/edit`} aria-label={`Edit ${novel.title}`}
                     className={buttonClasses("secondary")}>Edit</Link>
                 </div>
-              </div>
+              </NovelCard>
             </li>
           ))}
         </ul>

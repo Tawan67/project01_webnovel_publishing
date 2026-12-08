@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { useAction } from "../hooks/useAction.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { likeNovel, unlikeNovel } from "../services/social.js";
 import Button from "./Button.jsx";
@@ -14,20 +15,13 @@ function countText(total) {
 export default function LikeButton({ novel }) {
   const { me } = useAuth();
   const [state, setState] = useState({ liked: Boolean(novel.is_liked), total: novel.total_likes });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const { run, busy, error } = useAction();
 
-  async function toggle() {
-    setBusy(true);
-    setError(null);
-    try {
+  function toggle() {
+    run(async () => {
       const result = state.liked ? await unlikeNovel(novel.id) : await likeNovel(novel.id);
       setState({ liked: result.is_liked, total: result.total_likes });
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
