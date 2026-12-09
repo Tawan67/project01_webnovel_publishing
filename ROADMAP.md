@@ -105,7 +105,7 @@ Based on PRD v0.9. Every req_id (001–032) is assigned to exactly one phase; a 
 | 2 | 020 (rest) | `PUT /novels/{id}/tags/` (7-day cooldown), `GET /novels/` list with filters (`tags`, `writer`, `type`, `status`, `sort`); tag picker on the novel form; tags on novel pages / cards link to the filtered list |
 | 3 | 015 | `title_tokens` + backfill migration, PyThaiNLP (`newmm`) tokeniser; candidates filtered in PostgreSQL through the ORM (array overlap), ranked in Python (more words → same order → closer together; at most 500 candidates); `/search` page with tag filter; search box in the header (icon on mobile) |
 | 4 | 016, 021 | `GET /writers/{id}/` + `/writers/:id` (linked from the Writer field on the novel page); `GET /me/likes/` + `/likes` (linked from the Profile page) — done 2026-12-10 |
-| 5 | 018 (rest) | `PATCH /comments/{id}/` (`is_edited`), Edit button and "(edited)" label |
+| 5 | 018 (rest) | `PATCH /comments/{id}/` (`is_edited`), Edit button and "(edited)" label — done 2026-12-10 |
 | 6 | 024 | `Report` model, `POST /reports/` (one open report per user per item → 409; 10 per hour per user; reason 1–500 chars), admin review queue, admin **Unban** in the UI (Phase 3 gap) |
 | 7 | 028, 030 | Phase close: security re-check (new write endpoints in `ACCESS_MATRIX`, throttles, `pip-audit`), new pages in `responsive.spec.js`, "Done when" check |
 

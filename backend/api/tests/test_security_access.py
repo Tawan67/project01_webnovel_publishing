@@ -43,6 +43,7 @@ ACCESS_MATRIX = [
     ("api/v1/novels/<int:pk>/like/", "put", False, False),
     ("api/v1/novels/<int:pk>/like/", "delete", False, False),
     ("api/v1/chapters/<int:pk>/comments/", "post", False, False),
+    ("api/v1/comments/<int:pk>/", "patch", False, True),  # owner = comment author (admins cannot edit)
     ("api/v1/comments/<int:pk>/", "delete", False, True),  # owner = comment author (or an admin)
 ]
 

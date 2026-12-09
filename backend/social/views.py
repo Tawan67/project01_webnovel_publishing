@@ -86,9 +86,30 @@ class ChapterCommentListView(generics.ListCreateAPIView):
 
 
 class CommentDetailView(APIView):
-    """DELETE /comments/{id}/ — soft delete by the author or an admin (req_018; editing arrives in Phase 4)."""
+    """PATCH /comments/{id}/ — the author edits (req_018) · DELETE — soft delete by the author or an admin."""
 
-    http_method_names = ["delete", "options"]
+    http_method_names = ["patch", "delete", "options"]
+
+    @property
+    def write_throttle_scope(self):
+        # Editing changes what others read: same 5 per minute as posting (req_028 A06). Deleting is not
+        # limited, so an admin can remove a burst of spam.
+        return "comment" if self.request.method == "PATCH" else None
+
+    def patch(self, request, pk):
+        comment = get_object_or_404(Comment.objects.filter(is_deleted=False), pk=pk)
+        if comment.user_id != request.user.id:  # admins can delete, not edit (TC-018-05)
+            raise NotOwner()
+        chapter = readable_chapter_or_404(comment.chapter_id)  # same rules as posting
+        check_novel_access(request.user, chapter.novel)
+        serializer = CommentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        body = serializer.validated_data["body"]
+        if body != comment.body:
+            comment.body = body
+            comment.is_edited = True
+            comment.save(update_fields=["body", "is_edited", "updated_at"])
+        return Response(CommentSerializer(comment, context={"request": request}).data)
 
     def delete(self, request, pk):
         comment = get_object_or_404(Comment, pk=pk)
