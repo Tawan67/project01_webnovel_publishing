@@ -167,9 +167,11 @@ NovelCard fields, plus:
   "title": "Chapter 12 — The Exam",
   "status": "PUBLISHED",
   "publish_at": null,
-  "published_at": "2026-12-07T11:30:00Z"
+  "published_at": "2026-12-07T11:30:00Z",
+  "is_read": true
 }
 ```
+`is_read` (req_007): the viewer has opened this chapter before (a `ChapterRead` row: by user when signed in, by the `anon_id` cookie for guests; never set by this request). `false` for a guest without an `anon_id` cookie.
 
 ### ChapterDetail
 ```json

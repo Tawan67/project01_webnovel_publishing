@@ -26,6 +26,13 @@ def anon_id(request):
     return request._anon_id
 
 
+def existing_anon_id(request):
+    """The visitor's id only if the cookie already holds a valid one; never creates a new id (no cookie is set)."""
+    request = getattr(request, "_request", request)
+    value = request.COOKIES.get(COOKIE_NAME, "")
+    return value if _VALID.match(value) else None
+
+
 class AnonymousIdMiddleware:
     """Sets the `anon_id` cookie when a view created a new id for this request."""
 

@@ -16,7 +16,7 @@ from api.permissions import IsOwner, IsWriter
 from novels.models import ModerationState, Novel
 from moderation.services import check_novel_access, site_banned_user_ids
 from novels.services import mark_published, restorable, restore, soft_delete, visible_novels
-from stats.services import record_chapter_read
+from stats.services import read_chapter_ids, record_chapter_read
 
 from .models import Chapter, ChapterImage, ChapterStatus
 from .serializers import (
@@ -79,6 +79,12 @@ class NovelChapterListView(generics.ListAPIView):
         if self.request.method == "GET" and self._include(self._novel()) == "deleted":
             return DeletedChapterSerializer
         return ChapterListItemSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        if self.request.method == "GET":
+            context["read_ids"] = read_chapter_ids(self.request, self._novel())  # "✓ Read" mark (req_007)
+        return context
 
     def post(self, request, novel_id):
         novel = self._novel()

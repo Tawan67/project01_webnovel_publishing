@@ -4,10 +4,11 @@ import { useApi } from "../hooks/useApi.js";
 import { getNovelChapters } from "../services/novels.js";
 import Button from "./Button.jsx";
 import ErrorMessage from "./ErrorMessage.jsx";
+import ReadMark from "./ReadMark.jsx";
 
 /**
  * "Contents" pop-up of the reader page (req_006): every published chapter of the novel, the current one
- * highlighted and scrolled into view. A native modal <dialog>: Esc closes it and focus stays inside.
+ * highlighted and scrolled into view; other chapters opened before show "✓ Read" (req_007). A native modal <dialog>: Esc closes it and focus stays inside.
  * Render it only while open; `onClose` is called for Esc, Close, a click outside or choosing a chapter.
  */
 export default function ChapterContentsDialog({ novel, currentId, onClose }) {
@@ -49,8 +50,9 @@ export default function ChapterContentsDialog({ novel, currentId, onClose }) {
                 return (
                   <li key={chapter.id}>
                     <Link to={`/chapters/${chapter.id}`} onClick={onClose} aria-current={current ? "page" : undefined}
-                      className={`block px-4 py-3 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 ${current ? "bg-brand-50 font-semibold text-brand-700" : "text-fg-soft"}`}>
-                      {chapter.title}
+                      className={`flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 ${current ? "bg-brand-50 font-semibold text-brand-700" : chapter.is_read ? "text-fg-muted" : "text-fg-soft"}`}>
+                      <span className="min-w-0">{chapter.title}</span>
+                      {chapter.is_read && !current && <ReadMark />}
                     </Link>
                   </li>
                 );

@@ -175,6 +175,9 @@ Google is always mocked in tests — never call real Google.
 | TC-007-04 | A | Create `ORIGINAL` novel with `original_title` | 400 `VALIDATION_ERROR` |
 | TC-007-05 | A | Create `TRANSLATED` novel without `translator` | `translator` = writer's `display_name` |
 | TC-007-06 | E | Novel form / page with type ORIGINAL vs TRANSLATED | Translated fields shown only for TRANSLATED |
+| TC-007-07 | A | `GET /novels/{id}/chapters/` after the viewer opened chapter 1 (signed in; guest with the same `anon_id`); another user; guest without `anon_id` | `is_read` true only for chapter 1 of that viewer; false for everyone else; no `anon_id` cookie is set by the list |
+| TC-007-08 | U | Novel page chapter list and reader Contents pop-up with `is_read` true / false | Read chapters show "✓ Read" (and a dimmed title); unread ones do not; in Contents the current chapter has no mark (it is already highlighted) |
+| TC-007-09 | E | Reader opens chapter 1, goes back to the novel page | Chapter 1 shows "✓ Read", chapter 2 does not |
 
 ## req_008 — Home page
 

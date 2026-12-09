@@ -70,3 +70,26 @@ test("TC-007-06 translated fields only for TRANSLATED (form and page)", async ({
   await expect(page.getByText("Original title")).toHaveCount(0);
   await expect(page.getByText("Translator", { exact: true })).toHaveCount(0);
 });
+
+// req_007: a chapter the reader opened is marked "✓ Read" on the novel page (guests: by the anon_id cookie).
+test("TC-007-09 an opened chapter shows ✓ Read on the novel page; the others do not", async ({ page, browser, baseURL }) => {
+  const writerContext = await browser.newContext({ baseURL });
+  await signIn(writerContext, baseURL, { role: "WRITER", name: "E2E Read Mark Writer" });
+  const writer = await api(writerContext, baseURL);
+  const novel = await writer.createNovel();
+  await writer.addChapter(novel.id, "Chapter one");
+  await writer.addChapter(novel.id, "Chapter two");
+  await writerContext.close();
+
+  await page.goto(`/novels/${novel.id}`);
+  const chapters = page.getByRole("region", { name: "Chapters" });
+  const row = (title) => chapters.getByRole("listitem").filter({ has: page.getByRole("link", { name: title }) });
+  await expect(row("Chapter one").getByText("Read", { exact: true })).toHaveCount(0);
+
+  await chapters.getByRole("link", { name: "Chapter one" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Chapter one" })).toBeVisible();
+  await page.goto(`/novels/${novel.id}`);
+
+  await expect(row("Chapter one").getByText("Read", { exact: true })).toBeVisible();
+  await expect(row("Chapter two").getByText("Read", { exact: true })).toHaveCount(0);
+});

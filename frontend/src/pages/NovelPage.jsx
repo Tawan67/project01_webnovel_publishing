@@ -5,6 +5,7 @@ import { buttonClasses, linkClasses } from "../components/buttonClasses.js";
 import LikeButton from "../components/LikeButton.jsx";
 import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
+import ReadMark from "../components/ReadMark.jsx";
 import Panel from "../components/Panel.jsx";
 import RestoreList from "../components/RestoreList.jsx";
 import TagChip from "../components/TagChip.jsx";
@@ -130,10 +131,14 @@ export default function NovelPage() {
           <Panel as="ol" divided>
             {chapters.map((chapter) => (
               <li key={chapter.id} className="flex items-center justify-between gap-4 px-4 py-2">
-                <Link to={`/chapters/${chapter.id}`} className={`text-fg ${linkClasses("subtle")}`}>
+                {/* Opened before: dimmed title + "✓ Read" (req_007) */}
+                <Link to={`/chapters/${chapter.id}`} className={`${chapter.is_read ? "text-fg-muted" : "text-fg"} ${linkClasses("subtle")}`}>
                   {chapter.title}
                 </Link>
-                <span className="flex-none text-xs text-fg-subtle">{formatDate(chapter.published_at)}</span>
+                <span className="flex flex-none items-center gap-2 text-xs text-fg-subtle">
+                  {chapter.is_read && <ReadMark />}
+                  {formatDate(chapter.published_at)}
+                </span>
               </li>
             ))}
           </Panel>

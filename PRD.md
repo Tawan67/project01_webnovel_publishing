@@ -187,6 +187,7 @@ Shows:
 - **Status** (ongoing / completed) — new
 - **Synopsis** — new
 - **Chapter list** with links to each chapter — new
+  - Chapters the viewer has already opened are marked **"✓ Read"** and their title is dimmed (added 2026-12-10). Signed-in users: by account; guests: by browser (the `anon_id` cookie). "Read" means the chapter page was opened, not read to the end. The reader page's Contents pop-up (req_006) shows the same mark, except on the chapter being read (already highlighted).
 - **For translated novels only** (shown when Type = Translated) — new:
   - Original title
   - Original language
@@ -195,6 +196,7 @@ Shows:
 **Acceptance criteria**
 - The translated-novel fields appear on the page only when Type = Translated.
 - When creating / editing a novel, the writer sees these fields only after choosing Type = Translated.
+- After opening a chapter, going back to the novel page shows that chapter as "✓ Read"; other viewers do not see the mark.
 
 ---
 
