@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 from accounts.tests.factories import create_admin, create_user, create_writer
 from chapters.models import ChapterStatus
 from chapters.tests.factories import create_chapter
+from moderation.models import Ban, BanScope
 from novels.models import ModerationState
 from novels.tests.factories import create_novel
 from social.models import Comment
@@ -167,3 +168,86 @@ class CommentDeleteTests(TestCase):
 
     def test_unknown_comment_is_404(self):
         self.assertEqual(client_for(self.author).delete("/api/v1/comments/999999/").status_code, 404)
+
+
+class CommentEditTests(TestCase):
+    def setUp(self):
+        self.author = create_user()
+        self.novel = create_novel(create_writer())
+        self.chapter = create_chapter(self.novel, 1)
+        self.comment = Comment.objects.create(chapter=self.chapter, user=self.author, body="Hello")
+        self.url = f"/api/v1/comments/{self.comment.id}/"
+        self.client = client_for(self.author)
+
+    def edit(self, body, client=None):
+        return (client or self.client).patch(self.url, {"body": body}, format="json")
+
+    def test_tc_018_01_author_edits_comment(self):
+        """TC-018-01: author PATCH → 200, body updated (trimmed), is_edited = true; the list shows it."""
+        response = self.edit("  Hello again!  ")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.json()["body"], response.json()["is_edited"]), ("Hello again!", True))
+        self.assertTrue(response.json()["can_edit"])
+        listed = self.client.get(f"/api/v1/chapters/{self.chapter.id}/comments/").json()["results"][0]
+        self.assertEqual((listed["body"], listed["is_edited"]), ("Hello again!", True))
+
+    def test_tc_018_02_other_user_cannot_edit(self):
+        """TC-018-02 (PATCH): another user → 403 NOT_OWNER; the comment is unchanged."""
+        response = self.edit("Hacked", client=client_for(create_user()))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "NOT_OWNER")
+        self.comment.refresh_from_db()
+        self.assertEqual((self.comment.body, self.comment.is_edited), ("Hello", False))
+
+    def test_tc_018_05_admin_cannot_edit_someone_elses_comment(self):
+        """TC-018-05: admin PATCH another user's comment → 403 NOT_OWNER."""
+        response = self.edit("Moderated", client=client_for(create_admin()))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "NOT_OWNER")
+
+    def test_tc_018_06_invalid_body_is_rejected(self):
+        """TC-018-06: empty / spaces only / 2001 characters → 400 VALIDATION_ERROR (details.body)."""
+        for body in ("", "   ", "x" * 2001):
+            with self.subTest(length=len(body)):
+                response = self.edit(body)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["error"]["code"], "VALIDATION_ERROR")
+                self.assertIn("body", response.json()["error"]["details"])
+        self.comment.refresh_from_db()
+        self.assertEqual(self.comment.body, "Hello")
+
+    def test_tc_018_06_same_text_is_not_marked_edited(self):
+        """TC-018-06: sending the same text → 200, is_edited stays false."""
+        response = self.edit(" Hello ")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["is_edited"])
+
+    def test_tc_018_06_deleted_comment_is_404(self):
+        """TC-018-06: editing a deleted comment → 404."""
+        self.comment.soft_delete()
+
+        self.assertEqual(self.edit("Back").status_code, 404)
+
+    def test_tc_018_06_hidden_chapter_is_404(self):
+        """TC-018-06: the chapter was banned → 404 (same rules as posting)."""
+        self.chapter.state = ModerationState.BANNED
+        self.chapter.save()
+
+        self.assertEqual(self.edit("Still here?").status_code, 404)
+
+    def test_tc_018_06_author_banned_from_novel_gets_403(self):
+        """TC-018-06: the author is banned from the novel → 403 NOVEL_BANNED_FOR_USER."""
+        Ban.objects.create(user=self.author, scope=BanScope.NOVEL, novel=self.novel)
+
+        response = self.edit("Let me in")
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["error"]["code"], "NOVEL_BANNED_FOR_USER")
+
+    def test_guest_cannot_edit(self):
+        self.assertEqual(self.edit("x", client=APIClient()).status_code, 401)

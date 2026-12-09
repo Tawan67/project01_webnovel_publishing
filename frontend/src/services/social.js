@@ -8,4 +8,5 @@ export const getComments = (chapterId, page = 1) =>
 export const postComment = (chapterId, body) =>
   apiFetch(`/chapters/${chapterId}/comments/`, { method: "POST", body: { body } });
 export const deleteComment = (id) => apiFetch(`/comments/${id}/`, { method: "DELETE" });
+export const updateComment = (id, body) => apiFetch(`/comments/${id}/`, { method: "PATCH", body: { body } }); // req_018
 export const getMyLikes = (page = 1) => apiFetch(`/me/likes/${page > 1 ? `?page=${page}` : ""}`); // req_021

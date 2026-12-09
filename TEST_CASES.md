@@ -344,6 +344,9 @@ Google is always mocked in tests — never call real Google.
 | TC-018-03 | A | Author `DELETE` | 204; list shows `is_deleted = true`, `body = null`; DB row kept |
 | TC-018-04 | A | Admin `DELETE` any comment | 204 |
 | TC-018-05 | A | Admin `PATCH` someone else's comment | 403 |
+| TC-018-06 | A | Author `PATCH` with empty / spaces-only / 2001-char body; the same text; a deleted comment; chapter banned; author banned from the novel | 400 `VALIDATION_ERROR` ×3; 200 with `is_edited` unchanged; 404; 404; 403 `NOVEL_BANNED_FOR_USER` |
+| TC-018-07 | U | Comment section: Edit on the user's own comment (not on others') → change text → Save; Cancel; invalid text | Text replaced in place with "(edited)" after the date; Cancel restores the comment; API error shown under the field |
+| TC-018-08 | E | User posts a comment, edits it, reloads the chapter | New text with "(edited)" |
 
 ## req_019 — Admin: back-office statistics
 

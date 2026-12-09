@@ -613,7 +613,8 @@ No body. Idempotent.
 ```json
 { "body": "Great chapter!! (edited)" }
 ```
-→ **200** `Comment` (`is_edited = true`) · **403** `NOT_OWNER`
+`body`: same rules as posting (plain text, 1–2000 characters after trimming). Only the author can edit (admins can delete, not edit). Sending the same text again changes nothing (`is_edited` stays as it was). Counts toward the `comment` rate limit (5 per minute per user); deleting does not. No edit history is kept.
+→ **200** `Comment` (`is_edited = true`) · **400** `VALIDATION_ERROR` · **401** · **403** `NOT_OWNER` / `NOVEL_BANNED_FOR_USER` · **404** (unknown or deleted comment; chapter no longer readable) · **429**
 
 ### DELETE `/comments/{id}/`
 → **204** (soft delete; deleting again also → 204) · **403** `NOT_OWNER` (neither the author nor an admin) · **404**

@@ -10,6 +10,7 @@ from rest_framework.throttling import SimpleRateThrottle
 from accounts.tests.factories import create_user, create_writer
 from chapters.tests.factories import create_chapter
 from novels.tests.factories import create_novel
+from social.models import Comment
 
 TEST_RATES = {"anon": "100/min", "user": "100/min", "comment": "2/min", "like": "3/min"}
 
@@ -66,3 +67,16 @@ class WriteRateLimitTests(TestCase):
                     for i in range(5)]
 
         self.assertEqual(statuses, [200] * 5)
+
+    def test_tc_028_20_comment_edits_share_the_comment_limit_but_deletes_do_not(self):
+        """TC-028-20: editing counts toward the comment rate; deleting (e.g. an admin removing spam) does not."""
+        user = create_user()
+        client = self.client_for(user)
+        comments = [Comment.objects.create(chapter=self.chapter, user=user, body=f"c{i}") for i in range(5)]
+        edit_url = f"/api/v1/comments/{comments[0].id}/"
+
+        edits = [client.patch(edit_url, {"body": f"edit {i}"}, format="json").status_code for i in range(3)]
+        deletes = [client.delete(f"/api/v1/comments/{c.id}/").status_code for c in comments[1:]]
+
+        self.assertEqual(edits, [200, 200, 429])
+        self.assertEqual(deletes, [204] * 4)

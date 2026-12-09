@@ -78,3 +78,26 @@ test("TC-031-06 a new display name shows on the user's old comment", async ({ pa
   await expect(comments.getByText("ชื่อใหม่ New")).toBeVisible();
   await expect(comments.getByText("Old Name")).toHaveCount(0);
 });
+
+// req_018: the author edits their comment; the new text and "(edited)" are stored, not just local state.
+test("TC-018-08 user edits their comment and sees the new text with (edited) after a reload", async ({ page, browser, baseURL }) => {
+  const { chapter } = await novelWithChapter(browser, baseURL);
+  await signIn(page.context(), baseURL, { role: "READER", name: "E2E Editor" });
+  await page.goto(`/chapters/${chapter.id}`);
+  await page.getByLabel("Your comment").fill("Frist!");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  const comments = page.getByRole("list", { name: "Comments" });
+  await expect(comments.getByText("Frist!")).toBeVisible();
+  await expect(comments.getByText("(edited)")).toHaveCount(0);
+
+  await comments.getByRole("button", { name: "Edit comment" }).click();
+  await comments.getByLabel("Edit your comment").fill("First! (typo fixed)");
+  await comments.getByRole("button", { name: "Save" }).click();
+  await expect(comments.getByLabel("Edit your comment")).toHaveCount(0);
+  await expect(comments.getByText("First! (typo fixed)")).toBeVisible();
+
+  await page.reload();
+  await expect(comments.getByText("First! (typo fixed)")).toBeVisible();
+  await expect(comments.getByText("(edited)")).toBeVisible();
+  await expect(comments.getByText("Frist!")).toHaveCount(0);
+});
