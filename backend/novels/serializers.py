@@ -10,6 +10,7 @@ from chapters.services import published_chapters
 from social.services import is_liked
 
 from .models import RESTORE_WINDOW, Novel, NovelStatus, NovelType, RelatedLink, Tag
+from .search import QUERY_MAX_LENGTH, query_words
 
 TRANSLATED_ONLY_FIELDS = ["original_title", "original_language", "translator"]
 SYNOPSIS_MAX_LENGTH = 5000
@@ -216,16 +217,28 @@ class NovelTagsSerializer(serializers.Serializer):
 
 
 class NovelListQuerySerializer(serializers.Serializer):
-    """Query params of GET /novels/ (req_020). `q` / `sort=relevance` come with title search (req_015)."""
+    """Query params of GET /novels/: filters (req_020) and title search `q` (req_015)."""
 
+    q = serializers.CharField(required=False, allow_blank=True, trim_whitespace=True, max_length=QUERY_MAX_LENGTH)
     tags = serializers.CharField(required=False, allow_blank=True)
     writer = serializers.IntegerField(required=False, min_value=1)
     type = serializers.ChoiceField(choices=NovelType.choices, required=False)
     status = serializers.ChoiceField(choices=NovelStatus.choices, required=False)
-    sort = serializers.ChoiceField(choices=["recent", "likes", "reads"], required=False, default="recent")
+    sort = serializers.ChoiceField(choices=["relevance", "recent", "likes", "reads"], required=False)
 
     def validate_tags(self, value):
         slugs = [s.strip() for s in value.split(",") if s.strip()]
         if len(slugs) > 10:
             raise serializers.ValidationError("At most 10 tags.")
         return slugs
+
+    def validate(self, attrs):
+        # A query with no words (empty, only spaces or punctuation) means "no search".
+        words = query_words(attrs.pop("q", ""))
+        if words:
+            attrs["words"] = words
+        sort = attrs.get("sort")
+        if sort == "relevance" and not words:
+            raise serializers.ValidationError({"sort": ["relevance needs a search query (q)."]})
+        attrs["sort"] = sort or ("relevance" if words else "recent")
+        return attrs

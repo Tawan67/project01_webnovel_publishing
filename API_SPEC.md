@@ -315,17 +315,18 @@ Query params (all optional):
 
 | Param | Example | Meaning |
 |---|---|---|
-| `q` | `dark magic` / `ระบบเวทมนตร์` | Title search (word-based, PyThaiNLP for Thai) |
+| `q` | `dark magic` / `ระบบเวทมนตร์` | Title search (word-based, PyThaiNLP for Thai), at most 200 characters |
 | `tags` | `romance,drama` | Tag slugs; novel must have **all** listed tags |
 | `writer` | `5` | Only this writer's novels |
 | `type` | `TRANSLATED` | ORIGINAL / TRANSLATED |
 | `status` | `COMPLETED` | ONGOING / COMPLETED |
 | `sort` | `recent` | `relevance` (default when `q` is set), `recent` (default otherwise), `likes`, `reads` |
 
-→ **200** paginated `NovelCard`. Ranking with `q`: more matched words first, then words in the same order and closer together. · **400** `VALIDATION_ERROR` (unknown `type` / `status` / `sort`, non-numeric `writer`, more than 10 `tags`)
+→ **200** paginated `NovelCard`. Ranking with `q`: more matched words first, then words in the same order and closer together. · **400** `VALIDATION_ERROR` (unknown `type` / `status` / `sort`, non-numeric `writer`, more than 10 `tags`, `q` over 200 characters, `sort=relevance` without `q`)
 - Lists only novels readers can see (not deleted / banned, writer not site-banned). An unknown tag slug gives an empty list, not an error.
 - `recent` = newest published chapter first; novels with no published chapter come last (newest created first). Ties are broken by id.
-- **Built in Phase 4 Part 2 without `q`:** `q` and `sort=relevance` arrive with title search (req_015, Part 3); until then `q` is ignored and `sort=relevance` → 400.
+- Search (req_015): `q` and every title are split into words the same way (lower case, punctuation dropped, Thai segmented with PyThaiNLP `newmm`); titles are split when the novel is saved (`title_tokens`). A novel matches if its title has **any** query word; other filters still apply. A `q` with no words (only spaces / punctuation) means no search.
+- `relevance` looks at the 500 most recent matches only (`recent` order), then ranks them: more matched words → more neighbouring query words in the same order → shortest stretch of the title holding them; ties stay in `recent` order. `q` with `sort=likes` / `reads` / `recent` lists every match in that order.
 
 ### POST `/novels/`
 ```json

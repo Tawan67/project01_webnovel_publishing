@@ -32,6 +32,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | django-allauth | 65.23.1 | Google sign-in only (req_002); pulls in requests, oauthlib, PyJWT, cryptography (all pinned) |
 | nh3 | 0.3.8 | sanitises chapter HTML (`chapters/sanitize.py`); preview and storage use the same function |
 | Pillow | 13.0.0 | checks and re-encodes uploaded covers / chapter images to WebP (`api/images.py`) |
+| pythainlp | 5.4.1 | Thai word segmentation for title search (`novels/search.py`, engine `newmm`, bundled dictionary, no network); `Novel.title_tokens` + GIN index (needs `django.contrib.postgres`) |
 | python-docx | 1.2.0 | reads `.docx` chapter files in Mode 2 (`chapters/importing.py`); pulls in lxml 6.2.1, typing_extensions 4.16.0 |
 | Others | asgiref 3.13.0, sqlparse 0.6.1, tzdata 2026.6 | |
 
@@ -62,7 +63,7 @@ This file holds the project's context and rules. Read it before starting any tas
 | Node (build) | 22 (`node:22-alpine`) | |
 | Web server (prod) | nginx:alpine | serves `dist/` and proxies `/api/` → `backend:8000` with `Host $http_host` (keeps the port; needed for CSRF and the Google redirect URI) |
 
-- Not Next.js — a plain Vite SPA. Pages: `/`, `/signin`, `/dashboard`, `/novels` (browse with tag / type / status filters in the URL), `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/novels/:id/chapters/upload` (Mode 2), `/chapters/:id`, `/chapters/:id/edit`, `/profile` (avatar at the top right of the header: display name, role switch, sign out), `/admin` (admins only: users, bans, tags; admin Ban / Delete buttons live on the novel and chapter pages).
+- Not Next.js — a plain Vite SPA. Pages: `/`, `/signin`, `/dashboard`, `/novels` (browse with tag / type / status filters in the URL), `/search` (title search + tag filter, `?q=&tags=`; search box in the header, an icon on mobile), `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/novels/:id/chapters/upload` (Mode 2), `/chapters/:id`, `/chapters/:id/edit`, `/profile` (avatar at the top right of the header: display name, role switch, sign out), `/admin` (admins only: users, bans, tags; admin Ban / Delete buttons live on the novel and chapter pages).
 - The signed-in user comes from `useAuth()` (`AuthProvider` loads `/me/` once; `me` is `null` for guests). API calls go through `services/api.js` (`apiFetch` adds the CSRF header and throws `ApiError` with `code` / `details`; pass a `FormData` as `body` for file uploads).
 - In the Mode 1 editor an image is a paragraph of its own written as `[image: /media/chapters/<name>.webp]` (`utils/chapterText.js`); the "Insert image" button (`components/ImagePicker.jsx`) uploads it and adds that line.
 - Chapter HTML is rendered only by `components/ChapterContent.jsx` (preview and reader page share it, req_004). It is already sanitised by the backend; never render other user HTML with `dangerouslySetInnerHTML`.

@@ -2,8 +2,12 @@ import secrets
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.core.validators import URLValidator
 from django.db import models
+
+from .search import tokenize
 
 PLACEHOLDER_COVER_URL = "/static/placeholder-cover.webp"
 TAG_COOLDOWN = timedelta(days=7)
@@ -55,6 +59,8 @@ class Tag(models.Model):
 class Novel(models.Model):
     writer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="novels")
     title = models.CharField(max_length=200)
+    # Words of the title for search (req_015), set by save() whenever the title is saved.
+    title_tokens = ArrayField(models.CharField(max_length=200), default=list, blank=True, editable=False)
     synopsis = models.TextField(blank=True)
     type = models.CharField(max_length=20, choices=NovelType.choices)
     status = models.CharField(max_length=20, choices=NovelStatus.choices)
@@ -80,10 +86,21 @@ class Novel(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        indexes = [models.Index(fields=["state", "last_published_at"])]
+        indexes = [
+            models.Index(fields=["state", "last_published_at"]),
+            GinIndex(fields=["title_tokens"], name="novel_title_tokens_gin"),
+        ]
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "title" in update_fields:
+            self.title_tokens = tokenize(self.title)
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "title_tokens"}
+        super().save(*args, **kwargs)
 
     @property
     def cover_url(self):

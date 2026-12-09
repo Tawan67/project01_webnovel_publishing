@@ -597,7 +597,7 @@ None open.
 - Django REST Framework — API layer (req_014).
 - Google OAuth 2.0 library, e.g. `django-allauth` with the Google provider (req_002). Needs a Google Cloud OAuth client ID / secret in `.env`.
 - Background job runner for scheduled publishing, ranking recalculation and ban expiry, e.g. Celery + Redis or a periodic task (req_022, req_008, req_013).
-- `pythainlp` — Thai word segmentation for search (req_015).
+- `pythainlp` 5.4.1 — Thai word segmentation for search (req_015).
 - `python-docx` for `.docx` file upload (req_005).
 - Media storage for images (local volume first, object storage later) and `Pillow` for image validation (req_010, req_011).
 - HTML sanitization for chapter content, e.g. `nh3` (req_004, req_005).

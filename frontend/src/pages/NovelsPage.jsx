@@ -1,6 +1,5 @@
-import { Link, useSearchParams } from "react-router";
-import { buttonClasses } from "../components/buttonClasses.js";
-import NovelCard from "../components/NovelCard.jsx";
+import { useSearchParams } from "react-router";
+import NovelResults from "../components/NovelResults.jsx";
 import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import TagPicker from "../components/TagPicker.jsx";
@@ -67,27 +66,7 @@ export default function NovelsPage() {
       {!novels.data ? (
         <PageState loading={novels.loading} error={novels.error} />
       ) : (
-        <section aria-label="Results" className="space-y-4">
-          <p className="text-sm text-fg-muted" aria-live="polite">
-            {novels.data.count === 1 ? "1 novel" : `${novels.data.count} novels`}
-          </p>
-          {novels.data.results.length === 0 ? (
-            <p className="text-fg-muted">No novels match these filters.</p>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {novels.data.results.map((novel) => (
-                <li key={novel.id}><NovelCard novel={novel} headingLevel={2} /></li>
-              ))}
-            </ul>
-          )}
-          {(novels.data.previous || novels.data.next) && (
-            <nav aria-label="Pages" className="flex flex-wrap items-center gap-3">
-              {novels.data.previous && <Link to={pageLink(page - 1)} className={buttonClasses("secondary")}>Previous page</Link>}
-              <span className="text-sm text-fg-muted">Page {page}</span>
-              {novels.data.next && <Link to={pageLink(page + 1)} className={buttonClasses("secondary")}>Next page</Link>}
-            </nav>
-          )}
-        </section>
+        <NovelResults data={novels.data} page={page} pageLink={pageLink} emptyText="No novels match these filters." />
       )}
     </div>
   );

@@ -1,13 +1,17 @@
 import { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth.js";
 import { useHideOnScroll } from "../hooks/useHideOnScroll.js";
 import { FOCUS_RING, buttonClasses, linkClasses } from "./buttonClasses.js";
+import SearchForm from "./SearchForm.jsx";
+import SearchIcon from "./icons/SearchIcon.jsx";
 import UserAvatar from "./UserAvatar.jsx";
 
 export default function Layout() {
   const { me, loading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const onSearchPage = location.pathname === "/search"; // it has its own search box
   const next = encodeURIComponent(location.pathname + location.search);
   // Set by the reader page (useReaderHeader): show "Novel info" and hide the header while scrolling down.
   const [readerNovelId, setReaderNovelId] = useState(null);
@@ -28,7 +32,18 @@ export default function Layout() {
               <span aria-hidden="true">ℹ Info</span>
             </Link>
           )}
-          <div className="ml-auto flex items-center gap-3">
+          {/* Title search (req_015): a box on wider screens, an icon linking to /search on mobile. */}
+          {!onSearchPage && (
+            <div className="ml-auto hidden w-56 sm:block lg:w-72">
+              <SearchForm compact onSearch={(q) => navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search")} />
+            </div>
+          )}
+          <div className={`flex items-center gap-3 ${onSearchPage ? "ml-auto" : "ml-auto sm:ml-0"}`}>
+            {!onSearchPage && (
+              <Link to="/search" aria-label="Search" className={`${buttonClasses("secondary", "compact")} sm:hidden`}>
+                <SearchIcon />
+              </Link>
+            )}
             <Link to="/novels" className={`text-sm font-medium ${linkClasses()}`}>Browse</Link>
             {!loading && !me && (
               <Link to={`/signin?next=${next}`} className={`text-sm font-medium ${linkClasses()}`}>
