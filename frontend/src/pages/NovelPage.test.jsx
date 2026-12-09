@@ -28,14 +28,14 @@ describe("NovelPage", () => {
     mockApi({
       ...GUEST, ...CHAPTERS,
       "GET /novels/12/": {
-        body: novelDetail({ type: "TRANSLATED", original_title: "暗黒魔法学院", original_language: "Japanese", translator: "Tawan" }),
+        body: novelDetail({ type: "TRANSLATED", original_title: "暗黒魔法学院", original_language: "Japanese", translator: "Ploy" }),
       },
     });
     renderPage("/novels/12");
 
     expect(await screen.findByText("暗黒魔法学院")).toBeInTheDocument();
     expect(screen.getByText("Japanese")).toBeInTheDocument();
-    expect(screen.getByText("Tawan")).toBeInTheDocument();
+    expect(screen.getByText("Ploy")).toBeInTheDocument();
   });
 
   it("lists chapters in order with links and Thai-time dates", async () => {

@@ -1,6 +1,6 @@
 """Interface other apps use for novels (req_014)."""
 
-from django.db.models import F
+from django.db.models import Count, F, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -15,6 +15,12 @@ from .models import RESTORE_WINDOW, ModerationState, Novel
 def visible_novels():
     """Novels readers can see: ACTIVE, and the writer has no active site-wide ban (req_013)."""
     return Novel.objects.filter(state=ModerationState.ACTIVE).exclude(writer__in=site_banned_user_ids())
+
+
+def writer_stats(writer):
+    """Writer info page (req_016): how many visible novels `writer` has and their likes in total."""
+    totals = visible_novels().filter(writer=writer).aggregate(novel_count=Count("id"), total_likes=Sum("total_likes"))
+    return {"novel_count": totals["novel_count"], "total_likes": totals["total_likes"] or 0}
 
 
 def recently_updated(limit):

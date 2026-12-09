@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -10,10 +11,12 @@ from api.security import log_security_event
 from chapters.services import readable_chapter_or_404
 from moderation.services import check_novel_access, site_banned_user_ids
 from novels.models import Novel
+from novels.serializers import NovelCardSerializer
 from novels.services import add_to_counter, visible_novels
 
 from .models import Comment, Like
 from .serializers import CommentCreateSerializer, CommentSerializer
+from .services import liked_novel_ids
 
 
 class NovelLikeView(APIView):
@@ -97,3 +100,19 @@ class CommentDetailView(APIView):
             if not is_author:
                 log_security_event("comment_deleted_by_admin", request, comment_id=comment.pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MyLikesView(generics.ListAPIView):
+    """GET /me/likes/ — novels the user likes, most recently updated first (req_021).
+    Banned / deleted novels and novels of site-banned writers drop out (visible_novels)."""
+
+    serializer_class = NovelCardSerializer
+
+    def get_queryset(self):
+        return (
+            visible_novels()
+            .filter(id__in=liked_novel_ids(self.request.user))
+            .select_related("writer")
+            .prefetch_related("tags")
+            .order_by(F("last_published_at").desc(nulls_last=True), "-id")
+        )

@@ -1,4 +1,5 @@
-from django.contrib.auth import logout
+from django.contrib.auth import get_user_model, logout
+from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import generics, status
@@ -7,8 +8,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.security import log_security_event
+from moderation.services import site_banned_user_ids
+from novels.services import writer_stats
 
-from .serializers import MeSerializer, RoleSerializer
+from .serializers import MeSerializer, RoleSerializer, UserPublicSerializer
 
 
 class CsrfView(APIView):
@@ -46,3 +49,19 @@ class RoleView(APIView):
         request.user.switch_role(serializer.validated_data["role"])
         log_security_event("role_switch", request, old=old_role, new=request.user.active_role)
         return Response(MeSerializer(request.user).data)
+
+
+class WriterView(APIView):
+    """GET /writers/{id}/ — Writer info page (req_016). The novels come from GET /novels/?writer={id}.
+    404 for unknown or deactivated users and for site-banned ones (their content is hidden, req_013)."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        users = get_user_model().objects.filter(is_active=True).exclude(pk__in=site_banned_user_ids())
+        writer = get_object_or_404(users, pk=pk)
+        return Response({
+            "writer": UserPublicSerializer(writer).data,
+            **writer_stats(writer),
+            "joined_at": writer.date_joined,
+        })

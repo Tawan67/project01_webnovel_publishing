@@ -315,6 +315,7 @@ Google is always mocked in tests — never call real Google.
 | TC-016-01 | A | `GET /writers/{id}/` | `writer`, `novel_count` (visible novels only), `total_likes`, `joined_at` |
 | TC-016-02 | A | `GET /novels/?writer={id}` | Only that writer's visible novels |
 | TC-016-03 | A | Unknown id / site-banned writer | 404 |
+| TC-016-04 | U | `/writers/:id` page; writer name on the novel page | Avatar, display name, "N novels · N likes · Member since", the writer's novels from `GET /novels/?writer=` with `?page=` in the URL; unknown writer → "Not found"; the novel page's Writer field links to `/writers/:id` |
 
 ## req_017 — Additional pages
 
@@ -380,6 +381,8 @@ Google is always mocked in tests — never call real Google.
 | TC-021-01 | A | `GET /me/likes/` | Only liked novels, most recently updated first |
 | TC-021-02 | A | Unlike a novel / novel gets banned | Disappears from the list |
 | TC-021-03 | A | Guest | 401 |
+| TC-021-04 | U | `/likes` page; Profile page | Liked novels as `NovelCard`s (or "You have not liked any novels yet"); guest sees a sign-in link with `next=/likes`; Profile links to `/likes` and to the user's own writer page |
+| TC-021-05 | E | Reader likes a novel, opens Liked novels from the Profile page, then the novel's Writer link | Only the liked novel is listed; the writer page shows the writer's name, "2 novels · 1 like" and both novels |
 
 ## req_022 — Scheduled chapter publishing
 
