@@ -11,11 +11,16 @@ PHASE_1_MODES = {"NOW"}
 
 
 class ChapterListItemSerializer(serializers.ModelSerializer):
-    """`ChapterListItem` in API_SPEC.md."""
+    """`ChapterListItem` in API_SPEC.md. `is_read` comes from context["read_ids"] (the viewer's opened chapters)."""
+
+    is_read = serializers.SerializerMethodField()
 
     class Meta:
         model = Chapter
-        fields = ["id", "position", "title", "status", "publish_at", "published_at"]
+        fields = ["id", "position", "title", "status", "publish_at", "published_at", "is_read"]
+
+    def get_is_read(self, chapter):
+        return chapter.id in self.context.get("read_ids", ())
 
 
 class DeletedChapterSerializer(ChapterListItemSerializer):

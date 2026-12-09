@@ -193,3 +193,24 @@ describe("NovelPage", () => {
     expect(screen.queryByRole("region", { name: "Admin actions" })).toBeNull();
   });
 });
+
+describe("NovelPage read mark (TC-007-08)", () => {
+  it("TC-007-08 chapters the viewer opened before show ✓ Read; the others do not", async () => {
+    mockApi({
+      ...GUEST,
+      "GET /novels/12/": { body: novelDetail() },
+      "GET /novels/12/chapters/": {
+        body: [
+          { id: 300, position: 1, title: "Chapter 1", status: "PUBLISHED", publish_at: null, published_at: "2026-12-07T13:00:00Z", is_read: true },
+          { id: 301, position: 2, title: "Chapter 2", status: "PUBLISHED", publish_at: null, published_at: "2026-12-08T13:00:00Z", is_read: false },
+        ],
+      },
+    });
+    renderPage("/novels/12");
+
+    const rows = within(await screen.findByRole("region", { name: "Chapters" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("Read")).toBeInTheDocument();
+    expect(within(rows[1]).queryByText("Read")).toBeNull();
+  });
+});

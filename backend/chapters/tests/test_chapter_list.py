@@ -26,7 +26,7 @@ class NovelChapterListTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([c["position"] for c in response.json()], [1, 3])
         self.assertEqual(
-            set(response.json()[0]), {"id", "position", "title", "status", "publish_at", "published_at"}
+            set(response.json()[0]), {"id", "position", "title", "status", "publish_at", "published_at", "is_read"}
         )
 
     def test_owner_include_all_adds_drafts_and_scheduled(self):

@@ -240,3 +240,25 @@ describe("ChapterPage", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("ChapterPage Contents read mark (TC-007-08)", () => {
+  it("TC-007-08 Contents shows ✓ Read on other chapters the viewer opened before (not on the current one)", async () => {
+    mockApi({
+      ...GUEST, ...NO_COMMENTS,
+      "GET /chapters/301/": { body: chapterDetail() },
+      "GET /novels/12/chapters/": {
+        body: [300, 301, 302].map((id, i) => ({
+          id, position: i + 1, title: `Chapter ${i + 1}`, status: "PUBLISHED", published_at: "2026-12-07T13:00:00Z", is_read: id !== 302,
+        })),
+      },
+    });
+    renderPage("/chapters/301");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Contents" }));
+
+    const list = await within(screen.getByRole("dialog", { name: "Contents" })).findByRole("list", { name: "Chapters" });
+    expect(within(list).getByRole("link", { name: /^Chapter 1.*Read$/ })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: "Chapter 2" })).toHaveAttribute("aria-current", "page"); // current: no mark
+    expect(within(list).getByRole("link", { name: "Chapter 3" })).toBeInTheDocument();
+  });
+});
