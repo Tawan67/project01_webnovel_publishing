@@ -411,7 +411,7 @@ Query: `?include=all` (owner only; ignored for others) adds DRAFT and SCHEDULED 
   "joined_at": "2026-12-01T03:00:00Z"
 }
 ```
-The writer's novels: `GET /novels/?writer=5`. → **200** · **404**
+Any active user has a writer page (a user with no novels gets `novel_count: 0`). `novel_count` and `total_likes` count visible novels only (not banned / deleted). The writer's novels: `GET /novels/?writer=5`. → **200** · **404** (unknown or deactivated user, or the user has an active site-wide ban)
 
 ---
 
@@ -596,7 +596,7 @@ No body. Idempotent.
 → **200** · **401** `NOT_AUTHENTICATED` (frontend → `/signin?next=/novels/{id}` → Google sign-in) · **403** `NOVEL_BANNED_FOR_USER` · **404** (novel banned / deleted)
 
 ### GET `/me/likes/`
-→ **200** paginated `NovelCard`, most recently updated first
+→ **200** paginated `NovelCard`, most recently updated first (`last_published_at`, novels without a published chapter last). Banned / deleted novels and novels of site-banned writers are left out. · **401**
 
 ### GET `/chapters/{id}/comments/`
 → **200** paginated `Comment`, oldest first (deleted comments stay in the list with `body = null`) · **404** (chapter not published, banned or deleted)

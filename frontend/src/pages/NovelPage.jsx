@@ -73,6 +73,9 @@ export default function NovelPage() {
           )}
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Field label="Author" value={novel.author_name} />
+            <Field label="Writer" value={
+              <Link to={`/writers/${novel.writer.id}`} className={linkClasses()}>{novel.writer.display_name}</Link>
+            } />
             <Field label="Illustrator" value={novel.illustrator} />
             <Field label="Type" value={LABELS[novel.type]} />
             <Field label="Status" value={LABELS[novel.status]} />

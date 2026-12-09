@@ -63,7 +63,8 @@ test("TC-007-06 translated fields only for TRANSLATED (form and page)", async ({
   await page.goto(`/novels/${translated.id}`);
   await expect(page.getByText("暗黒魔法学院")).toBeVisible();
   await expect(page.getByText("Japanese")).toBeVisible();
-  await expect(page.getByRole("article").getByText("Translator Tawan")).toBeVisible(); // translator defaults to the writer's name
+  // translator defaults to the writer's name (the Writer field links the same name, so check the Translator field itself)
+  await expect(page.getByRole("article").locator('dt:text-is("Translator") + dd')).toHaveText("Translator Tawan");
 
   await page.goto(`/novels/${original.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

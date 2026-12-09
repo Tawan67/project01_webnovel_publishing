@@ -38,6 +38,15 @@ class NovelListTests(TestCase):
         self.assertEqual(titles(response), ["Both"])
         self.assertEqual(titles(self.get("?tags=romance")), ["Romance only", "Both"])
 
+    def test_tc_016_02_writer_filter_lists_only_visible_novels(self):
+        """TC-016-02: ?writer={id} → only that writer's visible novels."""
+        create_novel(self.writer, title="Mine")
+        create_novel(self.writer, title="Banned", state=ModerationState.BANNED)
+        create_novel(self.writer, title="Deleted", state=ModerationState.DELETED)
+        create_novel(create_writer(), title="Someone else's")
+
+        self.assertEqual(titles(self.get(f"?writer={self.writer.id}")), ["Mine"])
+
     def test_tc_020_11_filters_combine(self):
         """TC-020-11: writer, type, status and tags together; the result is a paginated NovelCard list."""
         match = create_novel(self.writer, title="Match", type="TRANSLATED", status="COMPLETED")

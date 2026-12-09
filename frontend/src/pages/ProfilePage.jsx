@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import Button from "../components/Button.jsx";
+import { linkClasses } from "../components/buttonClasses.js";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
@@ -79,6 +80,14 @@ export default function ProfilePage() {
             </div>
           </form>
         )}
+      </Panel>
+
+      <Panel as="section" aria-labelledby="reading-heading" className="space-y-3 p-4">
+        <h2 id="reading-heading" className="font-semibold text-fg">Reading</h2>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2">
+          <li><Link to="/likes" className={linkClasses()}>Liked novels</Link></li>
+          <li><Link to={`/writers/${me.id}`} className={linkClasses()}>Your writer page</Link></li>
+        </ul>
       </Panel>
 
       <Panel as="section" aria-labelledby="role-heading" className="space-y-3 p-4">

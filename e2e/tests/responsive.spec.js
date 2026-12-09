@@ -42,7 +42,10 @@ test("TC-030-01 public pages have no horizontal scroll at 360, 768 and 1440 px",
   const chapter = await writer.addChapter(novel.id, LONG, `<p>${LONG}</p><p>https://example.com/${LONG}</p>`);
   await writerContext.close();
 
-  await checkPages(page, ["/", "/signin", "/novels", `/search?q=${encodeURIComponent(LONG.slice(0, 50))}`, `/novels/${novel.id}`, `/chapters/${chapter.id}`]);
+  await checkPages(page, [
+    "/", "/signin", "/novels", `/search?q=${encodeURIComponent(LONG.slice(0, 50))}`, `/novels/${novel.id}`, `/chapters/${chapter.id}`,
+    `/writers/${novel.writer.id}`,
+  ]);
 });
 
 test("TC-030-01 writer pages have no horizontal scroll at 360, 768 and 1440 px", async ({ page, baseURL }) => {
@@ -54,11 +57,16 @@ test("TC-030-01 writer pages have no horizontal scroll at 360, 768 and 1440 px",
     data: { body: LONG },
     headers: { "X-CSRFToken": (await page.context().cookies(baseURL)).find((c) => c.name === "csrftoken").value, Origin: baseURL, Referer: `${baseURL}/` },
   });
+  await page.context().request.put(`/api/v1/novels/${novel.id}/like/`, {
+    headers: { "X-CSRFToken": (await page.context().cookies(baseURL)).find((c) => c.name === "csrftoken").value, Origin: baseURL, Referer: `${baseURL}/` },
+  });
 
   await checkPages(page, [
     "/",
     "/dashboard",
     "/profile",
+    "/likes",
+    `/writers/${novel.writer.id}`,
     "/novels/new",
     `/novels/${novel.id}`,
     `/novels/${novel.id}/edit`,
