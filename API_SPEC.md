@@ -322,7 +322,10 @@ Query params (all optional):
 | `status` | `COMPLETED` | ONGOING / COMPLETED |
 | `sort` | `recent` | `relevance` (default when `q` is set), `recent` (default otherwise), `likes`, `reads` |
 
-→ **200** paginated `NovelCard`. Ranking with `q`: more matched words first, then words in the same order and closer together.
+→ **200** paginated `NovelCard`. Ranking with `q`: more matched words first, then words in the same order and closer together. · **400** `VALIDATION_ERROR` (unknown `type` / `status` / `sort`, non-numeric `writer`, more than 10 `tags`)
+- Lists only novels readers can see (not deleted / banned, writer not site-banned). An unknown tag slug gives an empty list, not an error.
+- `recent` = newest published chapter first; novels with no published chapter come last (newest created first). Ties are broken by id.
+- **Built in Phase 4 Part 2 without `q`:** `q` and `sort=relevance` arrive with title search (req_015, Part 3); until then `q` is ignored and `sort=relevance` → 400.
 
 ### POST `/novels/`
 ```json
@@ -379,7 +382,8 @@ No body. Brings back a novel the owner deleted less than 72 h ago, with its chap
 ```json
 { "tag_ids": [1, 3] }
 ```
-Replaces the novel's tags. Tag ids must exist in the admin-managed list.
+Replaces the novel's tags (owner in Writer role). Tag ids must exist in the admin-managed list; `[]` removes all tags.
+- A change sets `tags_changed_at` and blocks further changes on this novel for 7 days. Sending the set the novel already has is not a change: **200**, nothing moves (also during the cooldown).
 ```json
 {
   "tags": [{ "id": 1, "name": "romance", "slug": "romance" }, { "id": 3, "name": "glue", "slug": "glue" }],
@@ -387,7 +391,7 @@ Replaces the novel's tags. Tag ids must exist in the admin-managed list.
   "next_tag_change_at": "2026-12-14T15:00:00Z"
 }
 ```
-→ **200** · **409** `TAG_COOLDOWN`
+→ **200** · **400** `VALIDATION_ERROR` (unknown tag id) · **401** · **403** `WRITER_ROLE_REQUIRED` / `NOT_OWNER` / `NOVEL_BANNED_FOR_USER` · **404** · **409** `TAG_COOLDOWN` (`details.next_tag_change_at`)
 
 ### GET `/novels/{id}/chapters/`
 Query: `?include=all` (owner only; ignored for others) adds DRAFT and SCHEDULED chapters. Banned / deleted chapters are never listed, except:

@@ -29,6 +29,7 @@ export default function Layout() {
             </Link>
           )}
           <div className="ml-auto flex items-center gap-3">
+            <Link to="/novels" className={`text-sm font-medium ${linkClasses()}`}>Browse</Link>
             {!loading && !me && (
               <Link to={`/signin?next=${next}`} className={`text-sm font-medium ${linkClasses()}`}>
                 Sign in

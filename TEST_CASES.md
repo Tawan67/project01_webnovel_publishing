@@ -360,6 +360,14 @@ Google is always mocked in tests — never call real Google.
 | TC-020-07 | A | Changing tags on novel A, then novel B | B allowed (cooldown is per novel) |
 | TC-020-08 | A | Non-owner `PUT /tags/`; unknown tag id | 403 / 400 |
 | TC-020-09 | A | `GET /novels/?tags=romance,drama` | Only novels having **both** tags |
+| TC-020-10 | A | Owner `PUT /tags/` with the same tags it already has, during the cooldown | 200; `tags_changed_at` unchanged (not a change) |
+| TC-020-11 | A | `GET /novels/` with `writer`, `type`, `status`, combined with `tags` | Only novels matching every filter; paginated `NovelCard` |
+| TC-020-12 | A | `GET /novels/?sort=recent|likes|reads` | Newest chapter first (novels with no chapter last) / most likes / most reads |
+| TC-020-13 | A | `GET /novels/` with a deleted, banned or site-banned writer's novel; unknown tag slug | Hidden novels never listed; unknown slug → empty list |
+| TC-020-14 | A | `GET /novels/?type=X`, `?sort=X`, `?writer=abc`, more than 10 tags | 400 `VALIDATION_ERROR` |
+| TC-020-15 | U | Novel form: pick tags when creating; edit page saves tags on their own; during the cooldown | Create sends `tag_ids`; edit calls `PUT /tags/`; during the cooldown the tags cannot be changed and the date they can is shown |
+| TC-020-16 | U | `/novels?tags=romance` page; tag on a novel page | Filters come from the URL and are sent to `GET /novels/`; changing one updates the URL; a tag links to `/novels?tags=<slug>` |
+| TC-020-17 | E | Writer sets tags on a novel; reader filters by that tag; writer tries again | Novel listed under the tag; second change blocked with the date shown |
 
 ## req_021 — Liked novels list
 

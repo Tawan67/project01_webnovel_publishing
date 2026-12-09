@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import Button from "../components/Button.jsx";
 import CoverEditor from "../components/CoverEditor.jsx";
+import NovelTagsEditor from "../components/NovelTagsEditor.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import RequireWriter from "../components/RequireWriter.jsx";
+import TagPicker from "../components/TagPicker.jsx";
 import TextField from "../components/TextField.jsx";
-import { createNovel, getNovel, updateNovel } from "../services/novels.js";
+import { useApi } from "../hooks/useApi.js";
+import { createNovel, getNovel, getTags, updateNovel } from "../services/novels.js";
 
 const MAX_LINKS = 10;
 const EMPTY = {
@@ -25,11 +28,11 @@ function toForm(novel) {
   return form;
 }
 
-function toPayload(form, isNew) {
+function toPayload(form, tagIds) {
   const payload = { ...form, related_links: form.related_links.filter((l) => l.url.trim()) };
   if (form.type === "ORIGINAL") TRANSLATED_ONLY.forEach((key) => delete payload[key]);
   else if (!payload.translator.trim()) delete payload.translator; // backend defaults it to the writer's name
-  if (isNew) payload.tag_ids = [];
+  if (tagIds) payload.tag_ids = tagIds; // only when creating: an existing novel changes tags with PUT /tags/
   return payload;
 }
 
@@ -38,7 +41,9 @@ function NovelForm() {
   const isNew = !novelId;
   const navigate = useNavigate();
   const [form, setForm] = useState(isNew ? EMPTY : null);
-  const [coverUrl, setCoverUrl] = useState(null);
+  const [novel, setNovel] = useState(null);
+  const [newTagIds, setNewTagIds] = useState([]);
+  const tags = useApi(getTags, "tags");
   const [loadError, setLoadError] = useState(null);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -49,7 +54,7 @@ function NovelForm() {
     getNovel(novelId)
       .then((novel) => {
         setForm(toForm(novel));
-        setCoverUrl(novel.cover_url);
+        setNovel(novel);
       })
       .catch(setLoadError);
   }, [isNew, novelId]);
@@ -66,7 +71,7 @@ function NovelForm() {
     setErrors({});
     setSubmitError(null);
     try {
-      const payload = toPayload(form, isNew);
+      const payload = toPayload(form, isNew ? newTagIds : null);
       const novel = isNew ? await createNovel(payload) : await updateNovel(novelId, payload);
       navigate(`/novels/${novel.id}`);
     } catch (error) {
@@ -85,7 +90,10 @@ function NovelForm() {
       {isNew ? (
         <p className="text-sm text-fg-subtle">You can add a cover image after creating the novel.</p>
       ) : (
-        coverUrl && <CoverEditor novelId={novelId} coverUrl={coverUrl} onChange={setCoverUrl} />
+        novel && (
+          <CoverEditor novelId={novelId} coverUrl={novel.cover_url}
+            onChange={(coverUrl) => setNovel((n) => ({ ...n, cover_url: coverUrl }))} />
+        )
       )}
 
       <TextField label="Title" value={form.title} onChange={set("title")} error={errors.title} required maxLength={200} />
@@ -116,6 +124,13 @@ function NovelForm() {
             hint="Leave empty to use your display name." />
         </fieldset>
       )}
+
+      {tags.data && (isNew ? (
+        <TagPicker tags={tags.data} selected={newTagIds} onChange={setNewTagIds}
+          hint="What the story is about. Picking tags now does not lock them." />
+      ) : (
+        novel && <NovelTagsEditor novel={novel} tags={tags.data} />
+      ))}
 
       <TextField as="textarea" rows={6} label="Synopsis" value={form.synopsis} onChange={set("synopsis")}
         error={errors.synopsis} maxLength={5000} />

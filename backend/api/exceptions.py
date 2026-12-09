@@ -142,3 +142,16 @@ class RestoreExpired(APIError):
         from rest_framework.fields import DateTimeField
 
         super().__init__(details={"restore_until": DateTimeField().to_representation(restore_until)})
+
+
+class TagCooldown(APIError):
+    """req_020: the novel's tags were changed less than 7 days ago. `details.next_tag_change_at`."""
+
+    status_code = 409
+    default_code = "TAG_COOLDOWN"
+    default_detail = "Tags can be changed again after the cooldown."
+
+    def __init__(self, next_tag_change_at):
+        from rest_framework.fields import DateTimeField
+
+        super().__init__(details={"next_tag_change_at": DateTimeField().to_representation(next_tag_change_at)})

@@ -202,6 +202,7 @@
   * `18+` → `bg-danger-50 text-danger-700 border-danger-200`
   * `Completed` → `bg-brand-50 text-brand-700`
   * `Translated` / `Original` → `bg-surface-muted text-fg-muted`
+* **Tag** (req_020) แถวแยกใต้ badge: `TagChip` ขนาด `small` (`rounded-full border-brand-100 bg-brand-50 text-brand-700 text-xs`, สูง 28px บนเมาส์ / 40px บนจอสัมผัสด้วย `pointer-coarse:min-h-10`) เป็นลิงก์ไป `/novels?tags=<slug>`
 
 ### 5.4 Home (`HomePage.jsx`, req_008)
 * **Hero "The Breakthrough Showcase":** แถบเต็มความกว้าง `bg-canvas` + กราฟิก Vortex mesh จาง (ไฟล์ SVG/WebP ใน `public/` หรือ CSS gradient) มี tagline และ CTA หลัก ไม่ต้องใช้ข้อมูลใหม่จาก API
@@ -233,6 +234,7 @@
 ### 5.8 ส่วนอื่นๆ
 * **Dialog** (`ChapterContentsDialog` และ dialog ใหม่ๆ): `bg-surface` + `backdrop:bg-overlay/50`, มือถือเต็มจอ, `sm:` ขึ้นไปเป็นกล่องกลางจอ `rounded-lg`
 * **ยืนยันอายุ 18+** (req_025): dialog แบบเดียวกับข้างบน, ป้าย `18+` ตาม §5.3, ปุ่ม primary "I am 18 or older" และปุ่ม secondary สำหรับย้อนกลับ
+* **Tag** (req_020): `TagChip` = ลิงก์รูปเม็ดยา `bg-brand-50 text-brand-700 border-brand-100`, hover ขอบ `accent-500`, สูง ≥ 40px (หน้านิยาย) · `TagPicker` = checkbox ที่ซ่อนไว้ใน `<label>` รูปเม็ดยาเดียวกัน ยังไม่เลือก `border-line-strong text-fg-soft`, เลือกแล้ว `has-checked:border-brand-600 bg-brand-50 text-brand-700` + ✓, focus ring ผ่าน `has-focus-visible:` · ใช้ทั้งฟอร์มนิยายและตัวกรองหน้า `/novels`
 * **Comments** (`CommentSection.jsx`): รายการใน `Panel divided`; ชื่อ `font-medium text-fg`, วันที่ `text-fg-subtle`, เนื้อหา `text-fg-body`, comment ที่ลบแล้ว `italic text-fg-subtle`; ปุ่ม Edit / Delete แสดงตลอด ไม่ใช่เฉพาะตอน hover
 * **ตาราง / รายการ admin:** อยู่ใน `overflow-x-auto`; หัวตาราง `bg-surface-muted text-fg-muted text-xs font-medium`, แถว `divide-line hover:bg-surface-muted`, ปุ่ม Ban / Delete เป็น variant `danger`
 * **Loading:** ข้อความ "Loading…" `text-fg-subtle` (ผ่าน `PageState`); ถ้าทำ skeleton ใช้ `bg-surface-strong motion-safe:animate-pulse rounded-md`

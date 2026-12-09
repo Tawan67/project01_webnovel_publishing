@@ -22,3 +22,11 @@ export const comment = (fields = {}) => ({
   is_edited: false, is_deleted: false, created_at: "2026-12-07T12:00:00Z", updated_at: "2026-12-07T12:00:00Z",
   can_edit: false, can_delete: false, ...fields,
 });
+
+/** The starter tags (GET /tags/, by name). */
+export const TAGS = [
+  { id: 2, name: "comedy", slug: "comedy" },
+  { id: 4, name: "drama", slug: "drama" },
+  { id: 3, name: "glue", slug: "glue" },
+  { id: 1, name: "romance", slug: "romance" },
+];

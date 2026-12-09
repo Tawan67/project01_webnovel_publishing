@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useAction } from "../../hooks/useAction.js";
 import { useApi } from "../../hooks/useApi.js";
-import { createTag, deleteTag, getTags } from "../../services/admin.js";
+import { createTag, deleteTag } from "../../services/admin.js";
+import { getTags } from "../../services/novels.js";
 import Button from "../Button.jsx";
 import ErrorMessage from "../ErrorMessage.jsx";
 import PageState from "../PageState.jsx";
