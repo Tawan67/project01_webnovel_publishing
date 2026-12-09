@@ -19,7 +19,7 @@ from api.security import log_security_event
 from moderation.services import check_novel_access
 
 from .models import ModerationState, Novel, Tag
-from . import services
+from . import search, services
 from .serializers import (
     DeletedNovelSerializer,
     MyNovelSerializer,
@@ -48,7 +48,7 @@ LIST_ORDER = {
 
 
 class NovelListCreateView(generics.ListCreateAPIView):
-    """GET /novels/ — public list with filters (req_020) · POST /novels/ — Writer only (req_003)."""
+    """GET /novels/ — list with filters (req_020) and title search (req_015) · POST /novels/ — Writer (req_003)."""
 
     pagination_class = StandardPagination
 
@@ -72,6 +72,12 @@ class NovelListCreateView(generics.ListCreateAPIView):
         for field in ("type", "status"):
             if field in filters:
                 novels = novels.filter(**{field: filters[field]})
+        words = filters.get("words")
+        if words:  # title search (req_015): any query word in the title (GIN index on title_tokens)
+            novels = novels.filter(title_tokens__overlap=words)
+        if filters["sort"] == "relevance":
+            candidates = novels.order_by(*LIST_ORDER["recent"])[:search.MAX_CANDIDATES]
+            return search.rank(words, candidates)
         return novels.order_by(*LIST_ORDER[filters["sort"]])
 
     def perform_create(self, serializer):

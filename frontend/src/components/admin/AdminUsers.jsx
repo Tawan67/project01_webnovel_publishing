@@ -25,7 +25,7 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-4">
-      <form role="search" onSubmit={handleSearch} className="flex flex-wrap items-end gap-3">
+      <form role="search" aria-label="Search users" onSubmit={handleSearch} className="flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
           <TextField label="Email or name" type="search" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
         </div>

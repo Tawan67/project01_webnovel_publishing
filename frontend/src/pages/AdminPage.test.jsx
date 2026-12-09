@@ -65,7 +65,7 @@ describe("AdminPage (req_017)", () => {
     renderPage("/admin");
     await screen.findByRole("listitem", { name: "spam@gmail.com" });
 
-    const search = screen.getByRole("search");
+    const search = screen.getByRole("search", { name: "Search users" });
     fireEvent.change(within(search).getByLabelText("Email or name"), { target: { value: "taw" } });
     fireEvent.change(within(search).getByLabelText("Role"), { target: { value: "WRITER" } });
     fireEvent.change(within(search).getByLabelText("Site ban"), { target: { value: "false" } });

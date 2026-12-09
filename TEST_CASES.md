@@ -303,6 +303,10 @@ Google is always mocked in tests — never call real Google.
 | TC-015-06 | A | `q` + `tags` together | Only novels matching both |
 | TC-015-07 | A | Banned / deleted novels; query with no match | Excluded; 200 with empty `results` |
 | TC-015-08 | A | Thai query `ระบบเวทมนตร์` vs title "ระบบเวทมนตร์ไร้ขีดจำกัด" | Match found |
+| TC-015-09 | A | `q` with only spaces / punctuation; `sort=relevance` without `q`; `q` longer than 200 characters; `q` with `sort=likes` | No search (normal list); 400 `VALIDATION_ERROR`; 400 `VALIDATION_ERROR`; matches ordered by likes |
+| TC-015-10 | U | Tokenize `"Re:Zero — เกิดใหม่!"` | Punctuation dropped: `["re", "zero", …Thai words]`, no empty or punctuation-only words |
+| TC-015-11 | U | `/search?q=magic&tags=romance` page; search box in the header | Query and tags come from the URL and are sent to `GET /novels/`; submitting the header box opens `/search?q=…`; on mobile the header shows a search icon linking to `/search` |
+| TC-015-12 | E | Writer creates a novel with a Thai title (no spaces) and a tag; reader searches part of the title with that tag | Novel listed first |
 
 ## req_016 — Writer info page
 

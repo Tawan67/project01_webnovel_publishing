@@ -13,7 +13,7 @@ test("TC-001-03 writer publishes a chapter that a guest can read (TC-004-05, TC-
   await page.getByRole("link", { name: "Dashboard" }).click();
   await page.getByRole("link", { name: "Create novel" }).click();
   const title = `Phase One Novel ${Date.now()}`;
-  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Title", { exact: true }).fill(title);
   await page.getByLabel("Author name").fill("Mira");
   await page.getByRole("button", { name: "Create novel" }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

@@ -42,7 +42,7 @@ test("TC-030-01 public pages have no horizontal scroll at 360, 768 and 1440 px",
   const chapter = await writer.addChapter(novel.id, LONG, `<p>${LONG}</p><p>https://example.com/${LONG}</p>`);
   await writerContext.close();
 
-  await checkPages(page, ["/", "/signin", "/novels", `/novels/${novel.id}`, `/chapters/${chapter.id}`]);
+  await checkPages(page, ["/", "/signin", "/novels", `/search?q=${encodeURIComponent(LONG.slice(0, 50))}`, `/novels/${novel.id}`, `/chapters/${chapter.id}`]);
 });
 
 test("TC-030-01 writer pages have no horizontal scroll at 360, 768 and 1440 px", async ({ page, baseURL }) => {
@@ -81,7 +81,7 @@ test("TC-030-02 header links and role switch stay inside a 360 px screen", async
   await page.goto("/");
 
   const header = page.getByRole("banner");
-  const controls = header.locator("a, button");
+  const controls = header.locator("a:visible, button:visible"); // the header search box is display:none on phones
   await expect(controls.first()).toBeVisible();
   for (const control of await controls.all()) {
     const box = await control.boundingBox();

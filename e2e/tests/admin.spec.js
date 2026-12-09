@@ -23,7 +23,7 @@ test("TC-017-05 admin finds a user, copies the email, bans and lifts the ban", a
 
   await page.goto("/");
   await page.getByRole("link", { name: "Admin" }).click();
-  const search = page.getByRole("search");
+  const search = page.getByRole("search", { name: "Search users" });
   await search.getByLabel("Email or name").fill(email);
   await search.getByRole("button", { name: "Search" }).click();
   const row = page.getByRole("listitem", { name: email });
