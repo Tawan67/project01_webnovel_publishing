@@ -372,6 +372,7 @@ Google is always mocked in tests — never call real Google.
 | TC-020-15 | U | Novel form: pick tags when creating; edit page saves tags on their own; during the cooldown | Create sends `tag_ids`; edit calls `PUT /tags/`; during the cooldown the tags cannot be changed and the date they can is shown |
 | TC-020-16 | U | `/novels?tags=romance` page; tag on a novel page | Filters come from the URL and are sent to `GET /novels/`; changing one updates the URL; a tag links to `/novels?tags=<slug>` |
 | TC-020-17 | E | Writer sets tags on a novel; reader filters by that tag; writer tries again | Novel listed under the tag; second change blocked with the date shown |
+| TC-020-18 | E | Click a novel card's cover / author text; its tag chip; a dashboard button on it | Cover and text open `/novels/:id`; the tag opens `/novels?tags=<slug>`; the button opens its own page |
 
 ## req_021 — Liked novels list
 
