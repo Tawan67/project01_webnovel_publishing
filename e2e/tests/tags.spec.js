@@ -33,3 +33,35 @@ test("TC-020-17 writer sets tags, a reader finds the novel by them, and the tags
   await expect(writerPage.getByRole("button", { name: "Save tags" })).toBeDisabled();
   await writerContext.close();
 });
+
+// A real mouse click in the middle of `locator`. (locator.click() refuses here: the card's stretched title link is on top, which is the point.)
+async function mouseClick(page, locator) {
+  const box = await locator.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// NovelCard: the whole card opens the novel; tag chips and the dashboard buttons on it still go to their own pages.
+test("TC-020-18 clicking anywhere on a novel card opens the novel; its tag and buttons keep their own links", async ({ page, baseURL }) => {
+  await signIn(page.context(), baseURL, { role: "WRITER", name: "E2E Card Writer" });
+  const writer = await api(page.context(), baseURL);
+  const glue = (await (await page.context().request.get("/api/v1/tags/")).json()).find((tag) => tag.slug === "glue");
+  const novel = await writer.createNovel({ tag_ids: [glue.id] });
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: novel.title }) });
+  const results = `/search?q=${encodeURIComponent(novel.title)}`; // a list of NovelCards that has this novel
+
+  await page.goto(results);
+  await mouseClick(page, card.locator("img")); // the cover (alt="", so no img role), not the title
+  await expect(page).toHaveURL(`/novels/${novel.id}`);
+
+  await page.goto(results);
+  await mouseClick(page, card.getByText("E2E Author"));
+  await expect(page).toHaveURL(`/novels/${novel.id}`);
+
+  await page.goto(results);
+  await card.getByRole("link", { name: "glue" }).click();
+  await expect(page).toHaveURL("/novels?tags=glue");
+
+  await page.goto("/dashboard");
+  await card.getByRole("link", { name: `Edit ${novel.title}` }).click();
+  await expect(page).toHaveURL(`/novels/${novel.id}/edit`);
+});
