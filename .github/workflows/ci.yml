@@ -101,6 +101,7 @@ jobs:
           DJANGO_SECRET_KEY=ci-insecure-secret
           DJANGO_DEBUG=0
           DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+          DJANGO_THROTTLE_ANON=1000/min
           ENV
       - name: Build and start the stack
         run: docker compose up -d --build

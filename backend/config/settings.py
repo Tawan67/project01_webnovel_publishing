@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -162,6 +163,11 @@ MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
 
 # Django REST Framework (req_014, API_SPEC.md → Conventions)
 
+# Guest rate limit. Only test stacks (CI / local E2E) raise it, through .env; production keeps 120/min.
+ANON_THROTTLE_RATE = os.environ.get("DJANGO_THROTTLE_ANON", "").strip() or "120/min"
+if not re.fullmatch(r"[1-9][0-9]*/(s|sec|m|min|h|hour|d|day)", ANON_THROTTLE_RATE):
+    raise ImproperlyConfigured("DJANGO_THROTTLE_ANON must look like 1000/min (<n>/<sec|min|hour|day>).")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["api.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -176,8 +182,8 @@ REST_FRAMEWORK = {
         "api.throttling.UserRateThrottle",
         "api.throttling.WriteRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "120/min", "user": "300/min", "comment": "5/min", "like": "30/min",
-                              "report": "10/hour"},
+    "DEFAULT_THROTTLE_RATES": {"anon": ANON_THROTTLE_RATE, "user": "300/min", "comment": "5/min", "like": "30/min",
+                              "report": "10/hour", "profile": "10/hour"},
 }
 
 

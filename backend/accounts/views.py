@@ -34,6 +34,7 @@ class LogoutView(APIView):
 class MeView(generics.RetrieveUpdateAPIView):
     serializer_class = MeSerializer
     http_method_names = ["get", "patch", "options"]
+    write_throttle_scope = "profile"  # req_028 A06: the display name is public, 10 changes per hour (GET not counted)
 
     def get_object(self):
         return self.request.user

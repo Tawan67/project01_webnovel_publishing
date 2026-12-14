@@ -495,6 +495,8 @@ Google is always mocked in tests — never call real Google.
 | TC-028-18 | E | A02 | Load the SPA through nginx (home, client-side routes, chapter reader, editor preview) | `Content-Security-Policy` (with `frame-ancestors 'none'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` present; page renders with no CSP violations; `Server` header has no nginx version |
 | TC-028-19 | U | A06 | Settings with `REDIS_URL` set / not set | Default cache is Redis / local memory |
 | TC-028-20 | A | A06 | One user posts comments / toggles likes over the limit; another user; reading comments | 429 `THROTTLED` with `retry_after`; other users and GET requests are not affected |
+| TC-028-21 | A | A06 | One user sends `PATCH /me/` 11 times within an hour (LocMemCache); `GET /me/`; another user | 11th → 429 `THROTTLED`; GET and other users not affected |
+| TC-028-22 | U | A06 | Settings with `DJANGO_THROTTLE_ANON` unset / `1000/min` / `abc` | Guest rate 120/min / 1000/min / the app refuses to start (`ImproperlyConfigured`) |
 
 Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `state` (callback tests in req_002), CSRF (TC-G-04), password URLs absent (TC-002-09).
 
@@ -517,8 +519,9 @@ Related checks already covered elsewhere: open redirect (TC-002-05), OAuth `stat
 
 | TC | Level | Scenario | Expected |
 |---|---|---|---|
-| TC-030-01 | E | Every page (`/`, `/signin`, `/dashboard`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/novels/:id/chapters/upload`, `/chapters/:id`, `/chapters/:id/edit`, `/admin`) at 360, 768 and 1440 px, with a long unbroken novel title, synopsis, chapter text, comment and display name (Thai + Latin, no spaces) | No horizontal scroll (`scrollWidth <= innerWidth`) |
+| TC-030-01 | E | Every page (`/`, `/signin`, `/banned`, `/novels`, `/search`, `/dashboard`, `/profile`, `/likes`, `/writers/:id`, `/novels/new`, `/novels/:id`, `/novels/:id/edit`, `/novels/:id/chapters/new`, `/novels/:id/chapters/upload`, `/chapters/:id`, `/chapters/:id/edit`, `/admin` and each of its tabs) at 360, 768 and 1440 px, with a long unbroken novel title, synopsis, chapter text, comment and display name (Thai + Latin, no spaces) | No horizontal scroll (`scrollWidth <= innerWidth`) |
 | TC-030-02 | E | Signed-in writer opens Home at 360 px | Every header link and button is fully inside the screen |
+| TC-030-03 | E | Reader opens the Report dialog on a chapter at 360 px | Dialog and its buttons fully inside the screen; no horizontal scroll |
 
 ## req_031 — Profile page: display name, role switch, account info
 

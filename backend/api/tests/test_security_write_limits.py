@@ -12,7 +12,7 @@ from chapters.tests.factories import create_chapter
 from novels.tests.factories import create_novel
 from social.models import Comment
 
-TEST_RATES = {"anon": "100/min", "user": "100/min", "comment": "2/min", "like": "3/min"}
+TEST_RATES = {"anon": "100/min", "user": "100/min", "comment": "2/min", "like": "3/min", "profile": "10/hour"}
 
 
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
@@ -80,3 +80,16 @@ class WriteRateLimitTests(TestCase):
 
         self.assertEqual(edits, [200, 200, 429])
         self.assertEqual(deletes, [204] * 4)
+
+    def test_tc_028_21_profile_changes_are_limited_per_user(self):
+        """TC-028-21: 11th PATCH /me/ within an hour → 429; GET /me/ and other users are not affected."""
+        client = self.client_for()
+        statuses = [client.patch("/api/v1/me/", {"display_name": f"Name {i}"}, format="json").status_code
+                    for i in range(11)]
+        read = client.get("/api/v1/me/")
+        other = self.client_for().patch("/api/v1/me/", {"display_name": "Someone"}, format="json")
+
+        self.assertEqual(statuses, [200] * 10 + [429])
+        self.assertEqual(read.status_code, 200)
+        self.assertEqual(read.json()["display_name"], "Name 9")
+        self.assertEqual(other.status_code, 200)

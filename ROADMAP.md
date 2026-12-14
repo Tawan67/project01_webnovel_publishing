@@ -76,7 +76,7 @@ Based on PRD v0.9. Every req_id (001–032) is assigned to exactly one phase; a 
 
 **Done when:** all P0 reqs (001–014) pass their acceptance criteria → **MVP launch**.
 
-**MVP check (2026-12-08):** every TC of req 001–014, 028, 029 and 030 has a test and passes (backend, Vitest, Playwright). The TCs still without tests belong to Phase 4–5 (017-03, 017-06, 018-01/05, 019, 020-04..09). Known gap: an admin cannot unban content from the UI yet (banned content is 404 for admins too); the API works, and the UI comes with Reports (req_024, Phase 4).
+**MVP check (2026-12-08):** every TC of req 001–014, 028, 029 and 030 has a test and passes (backend, Vitest, Playwright). The TCs still without tests belong to Phase 4–5 (017-03, 017-06, 018-01/05, 019, 020-04..09). Known gap: an admin cannot unban content from the UI yet (banned content is 404 for admins too); the API works, and the UI comes with Reports (req_024, Phase 4). *Closed in Phase 4 Part 6: the Banned tab on `/admin`.*
 
 ---
 
@@ -107,11 +107,13 @@ Based on PRD v0.9. Every req_id (001–032) is assigned to exactly one phase; a 
 | 4 | 016, 021 | `GET /writers/{id}/` + `/writers/:id` (linked from the Writer field on the novel page); `GET /me/likes/` + `/likes` (linked from the Profile page) — done 2026-12-10 |
 | 5 | 018 (rest) | `PATCH /comments/{id}/` (`is_edited`), Edit button and "(edited)" label — done 2026-12-10 |
 | 6 | 024 | `Report` model, `POST /reports/` (one open report per user per item → 409; 10 per hour per user; reason 1–500 chars), admin review queue, admin **Unban** in the UI (Phase 3 gap). Decided 2026-12-14: a **Banned** tab on `/admin` lists banned novels / chapters (`GET /admin/banned-content/`) instead of letting admins open banned pages; reporting a target the user cannot see → 400; a resolved report can be reported again |
-| 7 | 028, 030 | Phase close: security re-check (new write endpoints in `ACCESS_MATRIX`, throttles, `pip-audit`), new pages in `responsive.spec.js`, "Done when" check |
+| 7 | 028, 030 | Phase close: security re-check (new write endpoints in `ACCESS_MATRIX`, throttles, `pip-audit`), new pages in `responsive.spec.js`, "Done when" check — done 2026-12-14 |
 
 Display name (req_031): used everywhere (comments, writer name, Writer page), 1–50 characters, can be changed any time (no cooldown).
 
 **Done when:** searching a Thai title with no spaces returns the right novel first, and filtering by a tag combined with search works.
+
+**Phase 4 check (2026-12-14):** done. Every TC of the Phase 4 reqs (006 more, 015, 016, 018, 020, 021, 024, 031) has a test and passes (backend, Vitest, Playwright); the "Done when" flow is TC-015-12. Security re-check (Part 7): every write endpoint is in `ACCESS_MATRIX` / admin routes; per-user limits on public writes (comments, likes, reports 10/hour, `PATCH /me/` 10/hour, TC-028-21); `pip-audit` / `npm audit` clean in CI. Guest limit can be raised for test stacks only with `DJANGO_THROTTLE_ANON` (TC-028-22; CI uses `1000/min`). Every page and admin tab is in `responsive.spec.js` (plus `/banned` and the Report dialog, TC-030-03). TCs still without tests belong to Phase 5 (017-03, 017-06, 019, 022, 023, 025–027, 032).
 
 ---
 
