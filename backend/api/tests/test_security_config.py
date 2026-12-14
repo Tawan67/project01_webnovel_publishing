@@ -135,3 +135,36 @@ class CacheBackendTests(TestCase):
     def test_tc_028_19_local_memory_cache_without_redis_url(self):
         """TC-028-19: no REDIS_URL → per-process memory cache."""
         self.assertEqual(self._cache_backend(), "django.core.cache.backends.locmem.LocMemCache")
+
+
+class AnonThrottleRateTests(TestCase):
+    """TC-028-22: test stacks can raise the guest limit with DJANGO_THROTTLE_ANON; bad values stop startup."""
+
+    def _settings(self, **env):
+        full_env = {k: v for k, v in os.environ.items() if k != "DJANGO_THROTTLE_ANON"}
+        full_env.update(DJANGO_DEBUG="0", DJANGO_SECRET_KEY="x" * 50, **env)
+        return subprocess.run(
+            [sys.executable, "-c",
+             "import config.settings as s; print(s.REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['anon'])"],
+            cwd=BACKEND_DIR, env=full_env, capture_output=True, text=True, timeout=60,
+        )
+
+    def test_tc_028_22_default_guest_rate(self):
+        result = self._settings()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "120/min")
+
+    def test_tc_028_22_guest_rate_from_env(self):
+        result = self._settings(DJANGO_THROTTLE_ANON="1000/min")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "1000/min")
+
+    def test_tc_028_22_invalid_guest_rate_refuses_to_start(self):
+        for value in ("abc", "0/min", "100/week", "100"):
+            with self.subTest(value=value):
+                result = self._settings(DJANGO_THROTTLE_ANON=value)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("DJANGO_THROTTLE_ANON", result.stderr)

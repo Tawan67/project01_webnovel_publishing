@@ -43,7 +43,7 @@ test("TC-030-01 public pages have no horizontal scroll at 360, 768 and 1440 px",
   await writerContext.close();
 
   await checkPages(page, [
-    "/", "/signin", "/novels", `/search?q=${encodeURIComponent(LONG.slice(0, 50))}`, `/novels/${novel.id}`, `/chapters/${chapter.id}`,
+    "/", "/signin", "/banned?until=permanent", "/novels", `/search?q=${encodeURIComponent(LONG.slice(0, 50))}`, `/novels/${novel.id}`, `/chapters/${chapter.id}`,
     `/writers/${novel.writer.id}`,
   ]);
 });
@@ -98,4 +98,27 @@ test("TC-030-02 header links and role switch stay inside a 360 px screen", async
     expect(box.x + box.width, await control.textContent()).toBeLessThanOrEqual(360);
   }
   await expectNoHorizontalScroll(page, "header at 360 px");
+});
+
+test("TC-030-03 the Report dialog fits a 360 px screen", async ({ page, browser, baseURL }) => {
+  const writerContext = await browser.newContext({ baseURL });
+  await signIn(writerContext, baseURL, { role: "WRITER", name: LONG_NAME });
+  const writer = await api(writerContext, baseURL);
+  const novel = await writer.createNovel({ title: LONG });
+  const chapter = await writer.addChapter(novel.id, LONG);
+  await writerContext.close();
+  await signIn(page.context(), baseURL, { role: "READER", name: LONG_NAME });
+  await page.setViewportSize({ width: 360, height: 800 });
+
+  await page.goto(`/chapters/${chapter.id}`);
+  await page.getByRole("button", { name: "Report chapter" }).click();
+  const dialog = page.getByRole("dialog", { name: "Report this chapter" });
+  await dialog.getByLabel("Why are you reporting it?").fill(LONG);
+
+  for (const control of [dialog, dialog.getByRole("button", { name: "Send report" }), dialog.getByRole("button", { name: "Cancel" })]) {
+    const box = await control.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
+  await expectNoHorizontalScroll(page, "Report dialog at 360 px");
 });
