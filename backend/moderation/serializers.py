@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from accounts.serializers import UserPublicSerializer
 
-from .models import Ban, BanScope
+from .models import Ban, BanScope, Report, ReportStatus, ReportTarget
 
 MAX_BAN_DAYS = 36500  # ~100 years; use null for permanent
 
@@ -76,3 +76,78 @@ class AdminUserSerializer(serializers.ModelSerializer):
     def get_active_site_ban(self, user):
         ban = self.context["site_bans"].get(user.id)
         return ActiveBanSerializer(ban).data if ban else None
+
+
+class ReportCreateSerializer(serializers.Serializer):
+    """POST /reports/ body (req_024). Whether the target exists is checked by the view."""
+
+    target_type = serializers.ChoiceField(choices=ReportTarget.choices)
+    target_id = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(max_length=500, trim_whitespace=True)
+
+
+class ReportCreatedSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Report
+        fields = ["id", "status", "created_at"]
+        read_only_fields = fields
+
+
+class ReportLinkSerializer(serializers.Serializer):
+    novel_id = serializers.IntegerField(allow_null=True)
+    chapter_id = serializers.IntegerField(allow_null=True)
+
+
+class ReportSerializer(serializers.ModelSerializer):
+    """Report object of GET /admin/reports/. `context["targets"]` comes from reports.target_info()."""
+
+    reporter = UserPublicSerializer(read_only=True)
+    target_preview = serializers.SerializerMethodField()
+    target_state = serializers.SerializerMethodField()
+    target_link = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = ["id", "reporter", "target_type", "target_id", "target_preview", "target_state", "target_link",
+                  "reason", "status", "created_at", "resolved_at"]
+        read_only_fields = fields
+
+    def _target(self, report):
+        return self.context["targets"][(report.target_type, report.target_id)]
+
+    def get_target_preview(self, report):
+        return self._target(report)["preview"]
+
+    def get_target_state(self, report):
+        return self._target(report)["state"]
+
+    def get_target_link(self, report):
+        return ReportLinkSerializer(self._target(report)["link"]).data
+
+
+class ReportResolveSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=[ReportStatus.RESOLVED, ReportStatus.DISMISSED])
+
+
+class BannedContentSerializer(serializers.Serializer):
+    """A row of GET /admin/banned-content/: a banned novel or chapter."""
+
+    type = serializers.SerializerMethodField()
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    novel = serializers.SerializerMethodField()
+    writer = serializers.SerializerMethodField()
+    updated_at = serializers.DateTimeField()
+
+    def _is_chapter(self, obj):
+        return hasattr(obj, "novel_id")
+
+    def get_type(self, obj):
+        return ReportTarget.CHAPTER if self._is_chapter(obj) else ReportTarget.NOVEL
+
+    def get_novel(self, obj):
+        return BanNovelSerializer(obj.novel).data if self._is_chapter(obj) else None
+
+    def get_writer(self, obj):
+        writer = obj.novel.writer if self._is_chapter(obj) else obj.writer
+        return UserPublicSerializer(writer).data

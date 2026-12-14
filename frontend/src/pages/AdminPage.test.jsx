@@ -45,7 +45,7 @@ describe("AdminPage (req_017)", () => {
           active_site_ban: { id: 3, reason: "", expires_at: null } }),
       ]),
     });
-    renderPage("/admin");
+    renderPage("/admin?tab=users");
 
     expect(await screen.findByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
     const row = await screen.findByRole("listitem", { name: "tawan@gmail.com" });
@@ -62,7 +62,7 @@ describe("AdminPage (req_017)", () => {
       "GET /admin/users/?page=1": page([user()]),
       "GET /admin/users/?q=taw&role=WRITER&banned=false&page=1": page([]),
     });
-    renderPage("/admin");
+    renderPage("/admin?tab=users");
     await screen.findByRole("listitem", { name: "spam@gmail.com" });
 
     const search = screen.getByRole("search", { name: "Search users" });
@@ -85,7 +85,7 @@ describe("AdminPage (req_017)", () => {
         return { status: 201, body: ban({ scope: "NOVEL", novel: { id: 12, title: "Dark Magic Academy" } }) };
       },
     });
-    renderPage("/admin");
+    renderPage("/admin?tab=users");
 
     fireEvent.click(await screen.findByRole("button", { name: "Ban spam@gmail.com" }));
     const form = screen.getByRole("form", { name: "Ban Spammer" });
@@ -103,7 +103,7 @@ describe("AdminPage (req_017)", () => {
 
   it("does not offer a Ban button for admins", async () => {
     mockApi({ ...ADMIN, "GET /admin/users/?page=1": page([user({ is_admin: true, email: "boss@example.com" })]) });
-    renderPage("/admin");
+    renderPage("/admin?tab=users");
 
     const row = await screen.findByRole("listitem", { name: "boss@example.com" });
     expect(within(row).queryByRole("button", { name: /^Ban/ })).toBeNull();
@@ -175,5 +175,123 @@ describe("AdminPage (req_017)", () => {
 
     await waitFor(() => expect(screen.queryByText("comedy")).toBeNull());
     expect(confirm.mock.calls[0][0]).toMatch(/removed from every novel/);
+  });
+});
+
+const report = (fields = {}) => ({
+  id: 40, reporter: { id: 9, display_name: "Ploy", avatar_url: "" }, target_type: "CHAPTER", target_id: 301,
+  target_preview: "Chapter 12 — The Exam (Dark Magic Academy)", target_state: "ACTIVE",
+  target_link: { novel_id: 12, chapter_id: 301 }, reason: "Copied from another site", status: "OPEN",
+  created_at: "2026-12-07T15:10:00Z", resolved_at: null, ...fields,
+});
+
+describe("AdminPage reports and banned content (req_024)", () => {
+  it("TC-024-14 Reports is the first tab and filters the queue", async () => {
+    const fetchMock = mockApi({
+      ...ADMIN,
+      "GET /admin/reports/?status=OPEN&page=1": page([report()]),
+      "GET /admin/reports/?status=OPEN&target_type=COMMENT&page=1": page([]),
+    });
+    renderPage("/admin");
+
+    expect(await screen.findByRole("tab", { name: "Reports" })).toHaveAttribute("aria-selected", "true");
+    const row = await screen.findByRole("listitem", { name: "Report 40" });
+    expect(within(row).getByRole("link", { name: "Chapter 12 — The Exam (Dark Magic Academy)" }))
+      .toHaveAttribute("href", "/chapters/301");
+    expect(within(row).getByText("“Copied from another site”")).toBeInTheDocument();
+    expect(row).toHaveTextContent("By Ploy · 7 Dec 2026, 22:10 · Open");
+
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "COMMENT" } });
+
+    expect(await screen.findByText("No reports.")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "GET", "/admin/reports/?status=OPEN&target_type=COMMENT&page=1")).toHaveLength(1);
+  });
+
+  it("TC-024-14 resolves and dismisses a report", async () => {
+    let status = "OPEN";
+    const fetchMock = mockApi({
+      ...ADMIN,
+      "GET /admin/reports/?status=OPEN&page=1": () => page(status === "OPEN" ? [report(), report({ id: 41 })] : [report({ id: 41 })]),
+      "POST /admin/reports/40/resolve/": (body) => {
+        status = body.status;
+        return { body: report({ status: body.status, resolved_at: "2026-12-08T00:00:00Z" }) };
+      },
+    });
+    renderPage("/admin");
+
+    const row = await screen.findByRole("listitem", { name: "Report 40" });
+    fireEvent.click(within(row).getByRole("button", { name: "Resolve" }));
+
+    await waitFor(() => expect(callsTo(fetchMock, "GET", "/admin/reports/?status=OPEN&page=1")).toHaveLength(2));
+    const other = await screen.findByRole("listitem", { name: "Report 41" }); // the reloaded list
+    expect(screen.queryByRole("listitem", { name: "Report 40" })).toBeNull();
+    expect(within(other).getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+    expect(callsTo(fetchMock, "POST", "/admin/reports/40/resolve/")).toEqual([{ status: "RESOLVED" }]);
+  });
+
+  it("TC-024-14 unbans the reported chapter from its row", async () => {
+    let state = "BANNED";
+    const fetchMock = mockApi({
+      ...ADMIN,
+      "GET /admin/reports/?status=OPEN&page=1": () => page([report({ target_state: state })]),
+      "POST /admin/chapters/301/unban/": () => {
+        state = "ACTIVE";
+        return { body: { id: 301, state: "ACTIVE" } };
+      },
+    });
+    renderPage("/admin");
+
+    const row = await screen.findByRole("listitem", { name: "Report 40" });
+    expect(within(row).getByText("BANNED")).toBeInTheDocument();
+    expect(within(row).queryByRole("link")).toBeNull(); // banned content is 404, so no link
+    fireEvent.click(within(row).getByRole("button", { name: "Unban chapter" }));
+
+    const reloaded = await screen.findByRole("button", { name: "Ban chapter" }); // the list reloads
+    expect(reloaded.closest("li")).toHaveTextContent("ACTIVE");
+    expect(callsTo(fetchMock, "POST", "/admin/chapters/301/unban/")).toHaveLength(1);
+  });
+
+  it("TC-024-14 bans the reported novel with the report reason as default", async () => {
+    vi.spyOn(window, "prompt").mockReturnValue("Plagiarism");
+    const fetchMock = mockApi({
+      ...ADMIN,
+      "GET /admin/reports/?status=OPEN&page=1": page([report({ target_type: "NOVEL", target_id: 12,
+        target_preview: "Dark Magic Academy", target_link: { novel_id: 12, chapter_id: null } })]),
+      "POST /admin/novels/12/ban/": { body: { id: 12, state: "BANNED" } },
+    });
+    renderPage("/admin");
+
+    const row = await screen.findByRole("listitem", { name: "Report 40" });
+    expect(within(row).getByRole("link", { name: "Dark Magic Academy" })).toHaveAttribute("href", "/novels/12");
+    fireEvent.click(within(row).getByRole("button", { name: "Ban novel" }));
+
+    await waitFor(() => expect(callsTo(fetchMock, "POST", "/admin/novels/12/ban/")).toEqual([{ reason: "Plagiarism" }]));
+    expect(window.prompt.mock.calls[0][1]).toBe("Copied from another site");
+  });
+
+  it("TC-024-15 Banned tab lists banned novels / chapters and unbans one", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    let unbanned = false;
+    const chapter = { type: "CHAPTER", id: 301, title: "The Exam", novel: { id: 12, title: "Dark Magic Academy" },
+      writer: { id: 5, display_name: "Mira", avatar_url: "" }, updated_at: "2026-12-07T15:20:00Z" };
+    const fetchMock = mockApi({
+      ...ADMIN,
+      "GET /admin/banned-content/?type=NOVEL&page=1": page([]),
+      "GET /admin/banned-content/?type=CHAPTER&page=1": () => page(unbanned ? [] : [chapter]),
+      "POST /admin/chapters/301/unban/": () => {
+        unbanned = true;
+        return { body: { id: 301, state: "ACTIVE" } };
+      },
+    });
+    renderPage("/admin?tab=banned");
+
+    expect(await screen.findByText("No banned novels.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Chapters" }));
+    const row = await screen.findByRole("listitem", { name: "The Exam" });
+    expect(within(row).getByText(/In Dark Magic Academy · By Mira/)).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Unban The Exam" }));
+
+    expect(await screen.findByText("No banned chapters.")).toBeInTheDocument();
+    expect(callsTo(fetchMock, "POST", "/admin/chapters/301/unban/")).toHaveLength(1);
   });
 });

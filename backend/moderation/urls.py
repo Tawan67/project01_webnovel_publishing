@@ -13,4 +13,8 @@ urlpatterns = [
     path("admin/users/", views.AdminUserListView.as_view(), name="admin-users"),
     path("admin/bans/", views.BanListCreateView.as_view(), name="admin-bans"),
     path("admin/bans/<int:pk>/lift/", views.BanLiftView.as_view(), name="admin-ban-lift"),
+    path("admin/reports/", views.AdminReportListView.as_view(), name="admin-reports"),
+    path("admin/reports/<int:pk>/resolve/", views.AdminReportResolveView.as_view(), name="admin-report-resolve"),
+    path("admin/banned-content/", views.AdminBannedContentView.as_view(), name="admin-banned-content"),
+    path("reports/", views.ReportCreateView.as_view(), name="reports"),
 ]

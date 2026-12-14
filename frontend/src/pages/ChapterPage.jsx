@@ -8,6 +8,7 @@ import ChapterContentsDialog from "../components/ChapterContentsDialog.jsx";
 import CommentSection from "../components/CommentSection.jsx";
 import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
+import ReportButton from "../components/ReportButton.jsx";
 import StickyActions from "../components/StickyActions.jsx";
 import { useApi } from "../hooks/useApi.js";
 import { useAuth } from "../hooks/useAuth.js";
@@ -103,6 +104,7 @@ export default function ChapterPage() {
           </div>
         )}
         <AdminContentActions kind="chapters" item={chapter} after={`/novels/${chapter.novel.id}`} />
+        <ReportButton key={chapter.id} targetType="CHAPTER" targetId={chapter.id} owned={chapter.is_owner} />
       </header>
       <ChapterContent html={chapter.content_html} />
       <ChapterNav chapter={chapter} where="bottom" />

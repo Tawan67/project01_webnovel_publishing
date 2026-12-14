@@ -176,7 +176,8 @@ REST_FRAMEWORK = {
         "api.throttling.UserRateThrottle",
         "api.throttling.WriteRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "120/min", "user": "300/min", "comment": "5/min", "like": "30/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "120/min", "user": "300/min", "comment": "5/min", "like": "30/min",
+                              "report": "10/hour"},
 }
 
 

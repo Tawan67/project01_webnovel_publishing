@@ -71,3 +71,54 @@ class BlockedEmail(models.Model):
     def is_active(self, now=None):
         now = now or timezone.now()
         return self.expires_at is None or self.expires_at > now
+
+
+class ReportTarget(models.TextChoices):
+    NOVEL = "NOVEL", "Novel"
+    CHAPTER = "CHAPTER", "Chapter"
+    COMMENT = "COMMENT", "Comment"
+
+
+class ReportStatus(models.TextChoices):
+    OPEN = "OPEN", "Open"
+    RESOLVED = "RESOLVED", "Resolved"
+    DISMISSED = "DISMISSED", "Dismissed"
+
+
+class Report(models.Model):
+    """A user's report of a novel, chapter or comment for admins to review (req_024).
+
+    Points to its target by type + id (no foreign key), so the report outlives the content.
+    """
+
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports")
+    target_type = models.CharField(max_length=10, choices=ReportTarget.choices)
+    target_id = models.PositiveBigIntegerField()
+    reason = models.CharField(max_length=500)
+    status = models.CharField(max_length=10, choices=ReportStatus.choices, default=ReportStatus.OPEN)
+    created_at = models.DateTimeField(default=timezone.now)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="reports_resolved")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["status", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reporter", "target_type", "target_id"], condition=Q(status="OPEN"),
+                name="one_open_report_per_user_per_target",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Report {self.pk} on {self.target_type} {self.target_id}"
+
+    def resolve(self, by_admin, status):
+        """Close an OPEN report. Returns False (and changes nothing) if it was not OPEN any more."""
+        now = timezone.now()
+        closed = Report.objects.filter(pk=self.pk, status=ReportStatus.OPEN).update(
+            status=status, resolved_at=now, resolved_by=by_admin)
+        if closed:
+            self.status, self.resolved_at, self.resolved_by = status, now, by_admin
+        return bool(closed)

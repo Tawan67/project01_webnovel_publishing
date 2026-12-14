@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { api, signIn } from "../support/session.js";
 
-// req_017: the admin dashboard. Users, bans and tags at /admin; content moderation on the novel page.
+// req_017: the admin dashboard at /admin (reports, users, bans, banned content, tags); Ban / Delete also on the novel page.
 
 test("TC-017-07 a non-admin cannot open the admin dashboard", async ({ page, baseURL }) => {
   await signIn(page.context(), baseURL, { role: "WRITER" });
@@ -23,6 +23,7 @@ test("TC-017-05 admin finds a user, copies the email, bans and lifts the ban", a
 
   await page.goto("/");
   await page.getByRole("link", { name: "Admin" }).click();
+  await page.getByRole("tab", { name: "Users" }).click();
   const search = page.getByRole("search", { name: "Search users" });
   await search.getByLabel("Email or name").fill(email);
   await search.getByRole("button", { name: "Search" }).click();

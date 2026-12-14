@@ -372,6 +372,7 @@ StatsService ..> User : uses
 | ChapterRead | index (`chapter`, `user`, `read_at`) and (`chapter`, `anonymous_id`, `read_at`) for 24 h de-duplication; index (`read_at`) for 30-day windows |
 | SiteVisit | unique (`anonymous_id`, `visit_date`) |
 | Ban | index (`user`, `scope`, `lifted_at`, `expires_at`) |
+| Report | unique (`reporter`, `target_type`, `target_id`) where `status = OPEN`; index (`status`, `created_at`) |
 | Novel | index (`state`, `last_published_at`) for Home; GIN index on `title_tokens` for search |
 
 ## Design notes
@@ -397,5 +398,5 @@ StatsService ..> User : uses
 - **UploadBatch (Mode 2):** fields `novel`, `created_by`, `status`, `sort_mode`, `schedule_mode`, `created_at` (Phase 2); `base_publish_at`, `interval_value`, `interval_unit` come with scheduling (Phase 5). `Chapter.batch` (SET_NULL), `file_name`, `upload_order` and `reviewed` are filled only for Mode 2 chapters. Chapters get positions when uploaded; reordering swaps positions within the batch. Cancelling deletes the batch's drafts and sets `CANCELLED`. Chapters stay DRAFT until `confirm()`. FIXED_INTERVAL allows max 7 chapters, one unit only, interval 1 to 2 days / 48 h / 2880 min. The +3-day limit applies to `base_publish_at` only.
 - **Chapter (Mode 1)** uses `publish_at` directly without an UploadBatch.
 - **Delete & restore (req_029):** `Novel` / `Chapter` get `deleted_at` and `deleted_by` (User, SET_NULL) when `state` becomes DELETED. The owner can restore (back to ACTIVE, both fields cleared) while `deleted_by` is the owner and less than 72 h have passed (`RESTORE_WINDOW`); admin deletions are not restorable. Rows are never purged.
-- **Report** points to its target by `target_type` + `target_id` (a Django GenericForeignKey can be used instead).
+- **Report** points to its target by `target_type` + `target_id` (no foreign key, so a report outlives its target). `reporter` → User (CASCADE), `resolved_by` → User (SET_NULL). Only one OPEN report per reporter per target; once resolved / dismissed the user can report it again (req_024).
 - **18+ confirmation:** stored on `User.age_confirmed` for signed-in users, and in the browser for guests.

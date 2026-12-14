@@ -155,3 +155,19 @@ class TagCooldown(APIError):
         from rest_framework.fields import DateTimeField
 
         super().__init__(details={"next_tag_change_at": DateTimeField().to_representation(next_tag_change_at)})
+
+
+class ReportAlreadyOpen(APIError):
+    """req_024: the user already has an OPEN report on this item."""
+
+    status_code = 409
+    default_code = "REPORT_ALREADY_OPEN"
+    default_detail = "You already reported this. An admin will review it."
+
+
+class ReportNotOpen(APIError):
+    """req_024: the report was already resolved or dismissed."""
+
+    status_code = 409
+    default_code = "REPORT_NOT_OPEN"
+    default_detail = "This report was already resolved or dismissed."

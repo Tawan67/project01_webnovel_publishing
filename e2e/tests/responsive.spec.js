@@ -80,7 +80,7 @@ test("TC-030-01 writer pages have no horizontal scroll at 360, 768 and 1440 px",
 test("TC-030-01 admin dashboard has no horizontal scroll at 360, 768 and 1440 px", async ({ page, baseURL }) => {
   await signIn(page.context(), baseURL, { admin: true, name: LONG_NAME });
 
-  await checkPages(page, ["/admin"]);
+  await checkPages(page, ["/admin", "/admin?tab=users", "/admin?tab=bans", "/admin?tab=banned", "/admin?tab=tags"]);
 });
 
 test("TC-030-02 header links and role switch stay inside a 360 px screen", async ({ page, baseURL }) => {
