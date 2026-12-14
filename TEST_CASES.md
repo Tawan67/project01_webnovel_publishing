@@ -428,6 +428,17 @@ Google is always mocked in tests — never call real Google.
 | TC-024-03 | A | Unknown `target_id` or invalid `target_type` | 400 |
 | TC-024-04 | A | Admin `GET /admin/reports/?status=OPEN&target_type=COMMENT` | Filtered list with `target_preview` |
 | TC-024-05 | A | Admin resolves as RESOLVED / DISMISSED; non-admin tries | `resolved_at` set / 403 |
+| TC-024-06 | A | Same user reports the same item again while their report is OPEN; again after it is resolved | 409 `REPORT_ALREADY_OPEN`; 201 |
+| TC-024-07 | A | `reason` empty / spaces only / 501 characters | 400 `VALIDATION_ERROR` |
+| TC-024-08 | A | 11th report by one user within an hour (LocMemCache) | 429 `THROTTLED`; another user can still report |
+| TC-024-09 | A | Target the reporter cannot see: deleted / banned novel, unpublished / banned chapter, deleted comment, content of a site-banned writer | 400 `VALIDATION_ERROR` (same as an unknown id) |
+| TC-024-10 | A | Resolve a report that is not OPEN | 409 `REPORT_NOT_OPEN`; `resolved_at` unchanged |
+| TC-024-11 | A | Report list after the target was banned / deleted | Report still listed with `target_preview`, `target_state` = `BANNED` / `DELETED` and `target_link` |
+| TC-024-12 | A | `GET /admin/banned-content/?type=NOVEL` / `CHAPTER` after banning; after unbanning | Banned item listed (with novel and writer); gone after unban; deleted items never listed |
+| TC-024-13 | U | Report button on novel / chapter / comment: send a reason; 409; guest or the content's owner | Dialog closes with "Report sent"; "You already reported this" shown; no Report button |
+| TC-024-14 | U | Admin Reports tab: filter, Resolve / Dismiss, Unban from a row | Request sent with the filter; row shows the new status; Unban calls the unban endpoint and the row shows `ACTIVE` |
+| TC-024-15 | U | Admin Banned tab: Novels / Chapters, Unban | Lists banned items; Unban removes the row |
+| TC-024-16 | E | Reader reports a chapter → admin sees it in Reports, bans the chapter, unbans it in the Banned tab, resolves the report | Each step shown in the UI; chapter readable again |
 
 ## req_025 — Content rating (18+)
 

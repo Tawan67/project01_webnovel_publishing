@@ -7,6 +7,7 @@ import { formatDate } from "../utils/formatDate.js";
 import Button from "./Button.jsx";
 import { buttonClasses } from "./buttonClasses.js";
 import ErrorMessage from "./ErrorMessage.jsx";
+import ReportButton from "./ReportButton.jsx";
 import TextField from "./TextField.jsx";
 
 const MAX_LENGTH = 2000;
@@ -59,8 +60,8 @@ function CommentItem({ comment, onDelete, onUpdated }) {
         // Plain text: React escapes it, so HTML in a comment is shown as text, never rendered.
         <p className="whitespace-pre-line break-words text-fg-soft">{comment.body}</p>
       )}
-      {!editing && (comment.can_edit || comment.can_delete) && (
-        <div className="flex flex-wrap gap-2">
+      {!editing && !comment.is_deleted && (
+        <div className="flex flex-wrap items-center gap-2">
           {comment.can_edit && (
             <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => setEditing(true)}>
               Edit comment
@@ -71,6 +72,8 @@ function CommentItem({ comment, onDelete, onUpdated }) {
               Delete comment
             </Button>
           )}
+          {/* can_edit = the user wrote it (admins cannot edit others' comments) */}
+          <ReportButton targetType="COMMENT" targetId={comment.id} owned={comment.can_edit} className="px-2 py-1 text-xs" />
         </div>
       )}
     </li>

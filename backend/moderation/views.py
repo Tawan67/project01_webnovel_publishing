@@ -1,4 +1,4 @@
-"""Admin moderation endpoints under /admin/ (req_013). Every view needs is_admin."""
+"""Moderation endpoints: admin /admin/... (req_013, req_024; every one needs is_admin) and POST /reports/."""
 
 from django.contrib.auth import get_user_model
 from django.db.models import Q
@@ -8,14 +8,19 @@ from rest_framework import generics, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.exceptions import ReportNotOpen
 from api.permissions import IsAdmin
 from api.security import log_security_event
-from chapters.services import chapter_for_moderation, set_chapter_state
+from chapters.services import banned_chapters, chapter_for_moderation, set_chapter_state
 from novels.models import ModerationState
-from novels.services import novel_for_moderation, set_novel_state, soft_delete
+from novels.services import banned_novels, novel_for_moderation, set_novel_state, soft_delete
 
-from .models import Ban
-from .serializers import AdminUserSerializer, BanCreateSerializer, BanSerializer
+from .models import Ban, Report, ReportTarget
+from .reports import create_report, is_reportable, target_info
+from .serializers import (
+    AdminUserSerializer, BanCreateSerializer, BannedContentSerializer, BanSerializer, ReportCreatedSerializer,
+    ReportCreateSerializer, ReportResolveSerializer, ReportSerializer,
+)
 from .services import active_site_bans, create_ban, lift_ban, site_banned_user_ids
 
 
@@ -187,3 +192,65 @@ class AdminUserListView(generics.ListAPIView):
         users = args[0] if args else []
         kwargs["context"] = {**self.get_serializer_context(), "site_bans": active_site_bans([u.id for u in users])}
         return self.serializer_class(*args, **kwargs)
+
+
+class ReportCreateView(APIView):
+    """POST /reports/ — a signed-in user reports a novel, chapter or comment (req_024)."""
+
+    http_method_names = ["post", "options"]
+    write_throttle_scope = "report"  # req_028 A06: 10 per hour per user
+
+    def post(self, request):
+        body = ReportCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        if not is_reportable(data["target_type"], data["target_id"]):
+            raise serializers.ValidationError({"target_id": ["Not found."]})
+        report = create_report(request.user, data["target_type"], data["target_id"], data["reason"])
+        return Response(ReportCreatedSerializer(report).data, status=status.HTTP_201_CREATED)
+
+
+class AdminReportListView(generics.ListAPIView):
+    """GET /admin/reports/?status=&target_type= (paginated, newest first, req_024)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = ReportSerializer
+
+    def get_queryset(self):
+        reports = Report.objects.select_related("reporter")
+        params = self.request.query_params
+        if params.get("status") in ("OPEN", "RESOLVED", "DISMISSED"):
+            reports = reports.filter(status=params["status"])
+        if params.get("target_type") in ReportTarget.values:
+            reports = reports.filter(target_type=params["target_type"])
+        return reports
+
+    def get_serializer(self, *args, **kwargs):
+        reports = list(args[0]) if args else []
+        kwargs["context"] = {**self.get_serializer_context(), "targets": target_info(reports)}
+        return self.serializer_class(reports, *args[1:], **kwargs)
+
+
+class AdminReportResolveView(APIView):
+    """POST /admin/reports/{id}/resolve/ — mark RESOLVED / DISMISSED. Taking action is a separate call."""
+
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk):
+        body = ReportResolveSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        report = get_object_or_404(Report.objects.select_related("reporter"), pk=pk)
+        if not report.resolve(request.user, body.validated_data["status"]):
+            raise ReportNotOpen()
+        log_security_event("report_resolved", request, report_id=report.pk, status=report.status)
+        return Response(ReportSerializer(report, context={"targets": target_info([report])}).data)
+
+
+class AdminBannedContentView(generics.ListAPIView):
+    """GET /admin/banned-content/?type=NOVEL|CHAPTER — banned items to unban (req_013 / req_024)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = BannedContentSerializer
+
+    def get_queryset(self):
+        return banned_chapters() if self.request.query_params.get("type") == "CHAPTER" else banned_novels()

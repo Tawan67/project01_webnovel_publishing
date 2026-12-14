@@ -89,3 +89,14 @@ def restore(item, owner):
     item.deleted_by = None
     item.save(update_fields=["state", "deleted_at", "deleted_by", "updated_at"])
     return item
+
+
+# Reports (req_024) — used by the moderation app.
+def novels_by_ids(ids):
+    """{id: Novel} in any state (admin report queue)."""
+    return Novel.objects.in_bulk(ids)
+
+
+def banned_novels():
+    """Novels an admin banned (not deleted), most recently changed first: the admin Unban list."""
+    return Novel.objects.filter(state=ModerationState.BANNED).select_related("writer").order_by("-updated_at", "-id")

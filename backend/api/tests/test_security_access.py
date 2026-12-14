@@ -45,6 +45,7 @@ ACCESS_MATRIX = [
     ("api/v1/chapters/<int:pk>/comments/", "post", False, False),
     ("api/v1/comments/<int:pk>/", "patch", False, True),  # owner = comment author (admins cannot edit)
     ("api/v1/comments/<int:pk>/", "delete", False, True),  # owner = comment author (or an admin)
+    ("api/v1/reports/", "post", False, False),  # any signed-in user (req_024)
 ]
 
 # Admin-only endpoints (req_013, req_017): guest 401, everyone else 403 ADMIN_REQUIRED (TC-013-15).
@@ -62,6 +63,9 @@ ADMIN_ROUTES = [
     ("api/v1/admin/users/", "get"),
     ("api/v1/admin/tags/", "post"),
     ("api/v1/admin/tags/<int:pk>/", "delete"),
+    ("api/v1/admin/reports/", "get"),
+    ("api/v1/admin/reports/<int:pk>/resolve/", "post"),
+    ("api/v1/admin/banned-content/", "get"),
 ]
 
 # Write endpoints open to guests on purpose: (route, method) → reason. Keep this list short.

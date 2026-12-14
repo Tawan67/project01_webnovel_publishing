@@ -6,6 +6,7 @@ import LikeButton from "../components/LikeButton.jsx";
 import PageState from "../components/PageState.jsx";
 import PageTitle from "../components/PageTitle.jsx";
 import ReadMark from "../components/ReadMark.jsx";
+import ReportButton from "../components/ReportButton.jsx";
 import Panel from "../components/Panel.jsx";
 import RestoreList from "../components/RestoreList.jsx";
 import TagChip from "../components/TagChip.jsx";
@@ -89,7 +90,10 @@ export default function NovelPage() {
               </>
             )}
           </dl>
-          <LikeButton key={novel.id} novel={novel} />
+          <div className="flex flex-wrap items-center gap-2">
+            <LikeButton key={novel.id} novel={novel} />
+            <ReportButton key={`report-${novel.id}`} targetType="NOVEL" targetId={novel.id} owned={novel.is_owner} />
+          </div>
           <AdminContentActions kind="novels" item={novel} after="/" />
           {canManage && (
             <div className="flex flex-wrap gap-2">

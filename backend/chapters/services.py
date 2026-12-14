@@ -74,3 +74,15 @@ def chapter_for_moderation(pk, include_deleted=False):
 def set_chapter_state(chapter, state):
     chapter.state = state
     chapter.save(update_fields=["state", "updated_at"])
+
+
+# Reports (req_024) — used by the moderation app.
+def chapters_by_ids(ids):
+    """{id: Chapter} in any state, with its novel loaded (admin report queue). Text not loaded."""
+    return Chapter.objects.select_related("novel").defer("content_html").in_bulk(ids)
+
+
+def banned_chapters():
+    """Chapters an admin banned (not deleted), most recently changed first: the admin Unban list."""
+    return (Chapter.objects.filter(state=ModerationState.BANNED).select_related("novel__writer")
+            .order_by("-updated_at", "-id"))

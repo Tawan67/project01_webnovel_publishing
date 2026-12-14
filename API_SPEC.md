@@ -67,6 +67,8 @@ Every error has the same shape:
 | 409 | `RESTORE_EXPIRED` | Restoring a deleted novel / chapter more than 72 h after deletion; `details.restore_until` |
 | 409 | `CHAPTER_NUMBER_TAKEN` | Chapter number already used in this novel (req_032); `details.number` |
 | 409 | `BATCH_IN_PREVIEW` | Reordering while a Mode 2 upload of the novel is in preview (req_032) |
+| 409 | `REPORT_ALREADY_OPEN` | The user already has an OPEN report on this item (req_024) |
+| 409 | `REPORT_NOT_OPEN` | Resolving a report that is already RESOLVED / DISMISSED (req_024) |
 | 413 | `FILE_TOO_LARGE` | Image > 5 MB or > 40 megapixels, cover > 2 MB, chapter file (Mode 2) > 2 MB |
 | 415 | `UNSUPPORTED_FILE_TYPE` | Not JPG/PNG/WebP (images; the file content is checked, not the name) or not a readable `.txt` (UTF-8) / `.docx` (chapters) |
 | 429 | `THROTTLED` | Rate limit hit (guests 120/min per IP, signed-in users 300/min per user; also per user: posting comments 5/min, like / unlike 30/min); `details.retry_after` (seconds) and `Retry-After` header |
@@ -629,6 +631,13 @@ No body. Idempotent.
 ```
 → **201** `{ "id": 40, "status": "OPEN", "created_at": "2026-12-07T15:10:00Z" }`
 
+- `target_type`: `NOVEL`, `CHAPTER` or `COMMENT`. The target must be one the reporter can see (a visible novel, a published chapter readers can open, a comment that is not deleted and whose author is not site-banned); otherwise → **400** `VALIDATION_ERROR`, the same as an unknown id.
+- `reason`: 1–500 characters after trimming.
+- One OPEN report per user per item: a second one → **409** `REPORT_ALREADY_OPEN`. After an admin resolves or dismisses it the user can report the item again.
+- At most 10 reports per hour per user (`report` rate) → **429** `THROTTLED`.
+
+→ **400** `VALIDATION_ERROR` · **401** · **409** `REPORT_ALREADY_OPEN` · **429**
+
 ---
 
 ## 10. Writer Dashboard — `novels` / `chapters`
@@ -669,6 +678,7 @@ All endpoints require **Admin** (`403 ADMIN_REQUIRED` otherwise).
 | DELETE | `/admin/tags/{id}/` | 020 |
 | GET | `/admin/reports/` | 024 |
 | POST | `/admin/reports/{id}/resolve/` | 024 |
+| GET | `/admin/banned-content/` | 013, 024 |
 | GET | `/admin/stats/traffic/` | 019 |
 | GET | `/admin/stats/users/` | 019 |
 
@@ -751,6 +761,7 @@ The name is trimmed, inner spaces collapsed and lower-cased (max 50); `slug` is 
 Removes the tag from all novels. → **204**
 
 ### GET `/admin/reports/?status=OPEN&target_type=COMMENT`
+Newest first. Filters are optional. Each report shows its target as it is now, whoever can see it: `target_state` is `ACTIVE`, `BANNED` or `DELETED` (a deleted comment, or a target that no longer exists, is `DELETED`); `target_link` gives `novel_id` / `chapter_id` (null when not applicable or gone) so the UI can link to the content and call ban / unban / delete.
 ```json
 {
   "count": 1, "next": null, "previous": null,
@@ -760,6 +771,8 @@ Removes the tag from all novels. → **204**
     "target_type": "CHAPTER",
     "target_id": 301,
     "target_preview": "Chapter 12 — The Exam (Dark Magic Academy)",
+    "target_state": "ACTIVE",
+    "target_link": { "novel_id": 12, "chapter_id": 301 },
     "reason": "Copied from another site",
     "status": "OPEN",
     "created_at": "2026-12-07T15:10:00Z",
@@ -772,7 +785,24 @@ Removes the tag from all novels. → **204**
 ```json
 { "status": "RESOLVED" }
 ```
-`status`: `RESOLVED` or `DISMISSED`. Taking action (ban, delete) is a separate call. → **200** report object
+`status`: `RESOLVED` or `DISMISSED`. Taking action (ban, delete) is a separate call. → **200** report object · **400** `VALIDATION_ERROR` · **404** · **409** `REPORT_NOT_OPEN` (already resolved / dismissed). Written to the security log.
+
+### GET `/admin/banned-content/?type=NOVEL`
+Novels (`type=NOVEL`, the default) or chapters (`type=CHAPTER`) whose `state` is `BANNED`, most recently changed first, so an admin can unban them (banned content is 404 for admins too). Deleted items are not listed.
+```json
+{
+  "count": 1, "next": null, "previous": null,
+  "results": [{
+    "type": "CHAPTER",
+    "id": 301,
+    "title": "Chapter 12 — The Exam",
+    "novel": { "id": 12, "title": "Dark Magic Academy" },
+    "writer": { "id": 5, "display_name": "Tawan", "avatar_url": "..." },
+    "updated_at": "2026-12-07T15:20:00Z"
+  }]
+}
+```
+`novel` is `null` when `type = NOVEL`. Unban with `POST /admin/novels/{id}/unban/` or `/admin/chapters/{id}/unban/`.
 
 ### GET `/admin/stats/traffic/?period=day&from=2026-12-01&to=2026-12-07`
 `period`: `day` | `week` | `month`. `from` / `to` are dates in UTC+7.
